@@ -1002,6 +1002,57 @@ const MAT = {
   aoStrip: new T.MeshBasicMaterial({ map: TEX.aoStrip, transparent: true, depthWrite: false, side: T.DoubleSide })
 };
 
+// Optional real map texture auto-override (./assets/textures/*.jpg — silent procedural fallback if 404)
+const _texLoader = new T.TextureLoader();
+const _maxAniso = Math.min(4, (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1);
+function tryLoadTexture(path, matProp, targetMat) {
+  if (!targetMat) return;
+  try {
+    _texLoader.load(
+      path,
+      tex => {
+        try {
+          if (!tex) return;
+          tex.wrapS = T.RepeatWrapping;
+          tex.wrapT = T.RepeatWrapping;
+          tex.anisotropy = _maxAniso;
+          if (matProp === 'map') {
+            tex.encoding = T.sRGBEncoding;
+          } else {
+            tex.encoding = T.LinearEncoding;
+            if (matProp === 'normalMap') {
+              targetMat.bumpMap = null;
+              if (targetMat.normalScale) targetMat.normalScale.set(0.7, 0.7);
+            }
+          }
+          targetMat[matProp] = tex;
+          targetMat.needsUpdate = true;
+        } catch (_) {}
+      },
+      undefined,
+      () => { /* optional texture missing — keep procedural canvas texture */ }
+    );
+  } catch (_) {}
+}
+(function loadOptionalMapTextures() {
+  const MAP_OVERRIDES = [
+    ['plaster', ['plaster']],
+    ['stone',   ['stoneBase', 'stoneFloor']],
+    ['grass',   ['grassFloor']],
+    ['dirt',    ['dirtFloor']],
+    ['wood',    ['woodFloor', 'woodBeam']],
+    ['roof',    ['roofTile']]
+  ];
+  for (const [fileBase, matKeys] of MAP_OVERRIDES) {
+    for (const key of matKeys) {
+      const m = MAT[key];
+      if (!m) continue;
+      tryLoadTexture(`./assets/textures/${fileBase}.jpg`, 'map', m);
+      tryLoadTexture(`./assets/textures/${fileBase}_normal.jpg`, 'normalMap', m);
+    }
+  }
+})();
+
 class GeoBatcher {
   constructor() { this.buckets = new Map(); }
   _get(k) { if (!this.buckets.has(k)) this.buckets.set(k, { pos: [], nor: [], uv: [], col: [] }); return this.buckets.get(k); }
@@ -1789,10 +1840,19 @@ for (let i = 0; i < 10; i++) {
   const legL = new T.Mesh(GEO_A.leg, M_AGENT.pants); legL.position.set(0, -0.35, 0); legL.castShadow = true; legLPiv.add(legL);
   const legRPiv = new T.Group(); legRPiv.position.set(0.13, 0.76, 0); rig.add(legRPiv);
   const legR = new T.Mesh(GEO_A.leg, M_AGENT.pants); legR.position.set(0, -0.35, 0); legR.castShadow = true; legRPiv.add(legR);
-  const armL = new T.Mesh(GEO_A.arm, M_AGENT.enCoat); armL.position.set(-0.24, 1.14, 0.18); armL.rotation.set(-1.15, 0.35, 0); rig.add(armL);
-  const armR = new T.Mesh(GEO_A.arm, M_AGENT.enCoat); armR.position.set(0.24, 1.14, 0.16); armR.rotation.set(-1.25, -0.1, 0); rig.add(armR);
-  const rf = new T.Mesh(GEO_A.rifle, M_AGENT.rifle); rf.position.set(0.20, 1.19, 0.42); rig.add(rf);
-  const rfAcc = new T.Mesh(GEO_A.rifleAcc, M_AGENT.rifleGlowE); rfAcc.position.set(0.20, 1.22, 0.44); rig.add(rfAcc);
+  // Two-handed rifle grip: place weapon in front of chest & align both arms from shoulders onto grip/handguard
+  const rf = new T.Mesh(GEO_A.rifle, M_AGENT.rifle); rf.position.set(0.08, 1.15, 0.40); rf.rotation.set(0, -0.14, 0); rig.add(rf);
+  const rfAcc = new T.Mesh(GEO_A.rifleAcc, M_AGENT.rifleGlowE); rfAcc.position.set(0.08, 1.185, 0.40); rfAcc.rotation.set(0, -0.14, 0); rig.add(rfAcc);
+  const _upY = new T.Vector3(0, 1, 0);
+  const _fitArm = (m, ax, ay, az, bx, by, bz) => {
+    const aV = new T.Vector3(ax, ay, az), bV = new T.Vector3(bx, by, bz);
+    const dir = bV.clone().sub(aV), len = dir.length();
+    m.position.copy(aV).add(bV).multiplyScalar(0.5);
+    m.scale.set(1, Math.max(0.75, (len + 0.08) / 0.44), 1);
+    m.quaternion.setFromUnitVectors(_upY, dir.normalize());
+  };
+  const armL = new T.Mesh(GEO_A.arm, M_AGENT.enCoat); _fitArm(armL, -0.28, 1.24, 0.02, 0.05, 1.13, 0.46); rig.add(armL);
+  const armR = new T.Mesh(GEO_A.arm, M_AGENT.enCoat); _fitArm(armR, 0.28, 1.24, 0.02, 0.11, 1.14, 0.28); rig.add(armR);
   const fg = new T.Group(); fg.position.set(0, 1.58, 0.24);
   fg.add(new T.Mesh(flashCoreGeo, flashCoreMat), new T.Mesh(flashHaloGeo, flashHaloMat));
   const r1 = new T.Mesh(flashRayGeo, flashCoreMat), r2 = new T.Mesh(flashRayGeo, flashCoreMat);
@@ -1807,7 +1867,10 @@ for (let i = 0; i < 10; i++) {
     g, rig, legL: legLPiv, legR: legRPiv, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
     coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rfAcc,
     visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf],
-    hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6,
+    hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6, _lastStepIdx: undefined,
+    silent: false, noisy: 0,
+    glbMesh: null, glbKind: '', glbTeamRing: null, glbBadges: null, glbTeamMats: null,
+    mixer: null, animActions: null, animState: '',
     spot: 0, gap: 0, blind: 0, concuss: 0, slowT: 0, reconT: 0, pingT: 0,
     losT: Math.random() * 0.1, sees: false, target: null, spotted: false,
     gunId: 'vandal', eqAmmo: 25, eq: { smoke: 0, flash: 0, concuss: 0, grenade: 0 },
@@ -1827,12 +1890,24 @@ let myId = 'local';
 
 function styleActor(a) {
   const isEnemy = isFFA() || a.team !== myTeam;
+  if (typeof syncActorGlbModel === 'function') syncActorGlbModel(a, isEnemy);
   const coat = isEnemy ? M_AGENT.enCoat : M_AGENT.allyCoat;
   const acc = isEnemy ? M_AGENT.enAccent : M_AGENT.allyAccent;
+  const glow = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
   a.coatMeshes.forEach(m => m.material = coat);
   a.accentMeshes.forEach(m => m.material = acc);
-  a.rfAcc.material = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
-  if (a.glbTeamRing) a.glbTeamRing.material = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
+  a.rfAcc.material = glow;
+  if (a.glbTeamRing) a.glbTeamRing.material = glow;
+  if (a.glbBadges) a.glbBadges.forEach(m => m.material = glow);
+  if (a.glbTeamMats) {
+    const rimHex = isEnemy ? 0x3b0b08 : 0x062d2a;
+    a.glbTeamMats.forEach(mt => {
+      if (mt && mt.emissive) {
+        mt.emissive.setHex(rimHex);
+        if ('emissiveIntensity' in mt) mt.emissiveIntensity = isEnemy ? 0.34 : 0.28;
+      }
+    });
+  }
 }
 
 // Pooled Bullet Tracers, Sparks & Finisher Beam
@@ -1879,15 +1954,15 @@ function spawnFinisher(x, y, z) { finisherBeam.position.set(x, y + 11, z); finis
 // =========================================================================
 // 4. WEAPONS, STYLIZED VIEWMODELS, SMOOTH CAMERA & RADIAL SWIPE WHEEL
 // =========================================================================
-// Per-weapon .glb normalization & framing overrides (tweak scale/pos/rotY in seconds)
+// Per-weapon .glb normalization & framing overrides (realistic lengths in meters, rot: [rx, ry, rz])
 const GUN_GLB_TUNING = {
-  classic:  { len: 0.55, scale: 1.0,  pos: [0.19, -0.175, -0.46], rotY:  Math.PI / 2, rotX: 0, rotZ: 0 },
-  sheriff:  { len: 0.58, scale: 1.0,  pos: [0.19, -0.175, -0.48], rotY:  Math.PI / 2, rotX: 0, rotZ: 0, altFile: 'sherif.glb' },
-  spectre:  { len: 0.85, scale: 1.0,  pos: [0.20, -0.185, -0.56], rotY: -Math.PI / 2, rotX: 0, rotZ: 0 },
-  vandal:   { len: 0.95, scale: 1.0,  pos: [0.20, -0.185, -0.60], rotY:  Math.PI / 2, rotX: 0, rotZ: 0 },
-  marshal:  { len: 1.25, scale: 1.0,  pos: [0.20, -0.180, -0.68], rotY:  Math.PI / 2, rotX: 0, rotZ: 0 },
-  operator: { len: 1.28, scale: 1.0,  pos: [0.20, -0.185, -0.70], rotY:  Math.PI / 2, rotX: 0, rotZ: 0 },
-  knife:    { len: 0.46, scale: 1.0,  pos: [0.20, -0.175, -0.44], rotY:  Math.PI / 2 + 0.35, rotX: -0.25, rotZ: 0.15 }
+  classic:  { len: 0.27, scale: 1.0, pos: [0.19, -0.210, -0.44], rot: [0,  Math.PI / 2, 0] },
+  sheriff:  { len: 0.33, scale: 1.0, pos: [0.19, -0.205, -0.46], rot: [0,  Math.PI / 2, 0], altFile: 'sherif.glb' },
+  spectre:  { len: 0.62, scale: 1.0, pos: [0.20, -0.198, -0.52], rot: [0, -Math.PI / 2, 0] },
+  vandal:   { len: 0.86, scale: 1.0, pos: [0.20, -0.195, -0.56], rot: [0,  Math.PI / 2, 0] },
+  marshal:  { len: 1.04, scale: 1.0, pos: [0.20, -0.190, -0.64], rot: [0,  Math.PI / 2, 0] },
+  operator: { len: 1.16, scale: 1.0, pos: [0.20, -0.192, -0.68], rot: [0,  Math.PI / 2, 0] },
+  knife:    { len: 0.32, scale: 1.0, pos: [0.19, -0.200, -0.42], rot: [-0.25, Math.PI / 2 + 0.35, 0.15] }
 };
 // Full Valorant-Style Weapon Armory with Distinct Head / Body / Legs Damage & Credit Costs
 const GUNS = {
@@ -2155,7 +2230,7 @@ $('buyModal').onpointerdown = e => { if (e.target === $('buyModal')) { e.prevent
 function addCredits(amt) { credits = Math.max(0, Math.min(9000, credits + amt)); }
 
 let cur = 0, lastGun = 0, cd = 0, re = 0, shot = 0, idle = 9, fire = false, fresh = true;
-let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, stepTimer = 0, scope = 0, kills = 0, roundKills = 0;
+let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, isLocalSilent = false, stepTimer = 0, lastBobHalf = 0, scope = 0, kills = 0, roundKills = 0;
 let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgArcT = 0, dmgArcAng = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
 let equipAnim = 0, knifeSlashT = 0, landDip = 0, camRoll = 0, swayX = 0, swayY = 0, recoilKickZ = 0, recoilKickRot = 0;
 let smoothLookX = 0, smoothLookY = 0, myRespawnT = 0;
@@ -2174,10 +2249,11 @@ const VM_MAT = {
   barrel:   new T.MeshStandardMaterial({ color: 0x20262f, roughness: 0.24, metalness: 0.85, envMapIntensity: 1.35 }),
   rubber:   new T.MeshStandardMaterial({ color: 0x15191f, roughness: 0.86, metalness: 0.05 }),
   wood:     new T.MeshStandardMaterial({ color: 0x8d5228, roughness: 0.68, metalness: 0.06 }),
-  sleeve:   new T.MeshStandardMaterial({ color: 0x253244, roughness: 0.82, metalness: 0.08 }),
-  cuff:     new T.MeshStandardMaterial({ color: 0x364962, roughness: 0.68, metalness: 0.18 }),
-  glove:    new T.MeshStandardMaterial({ color: 0x161b22, roughness: 0.72, metalness: 0.12 }),
-  knuckle:  new T.MeshStandardMaterial({ color: 0x3e4856, roughness: 0.42, metalness: 0.55 }),
+  sleeve:   new T.MeshStandardMaterial({ color: 0x222d3c, roughness: 0.84, metalness: 0.08, envMapIntensity: 0.65 }),
+  cuff:     new T.MeshStandardMaterial({ color: 0x22b8a8, roughness: 0.56, metalness: 0.22, emissive: 0x083430, emissiveIntensity: 0.45 }),
+  wrist:    new T.MeshStandardMaterial({ color: 0x1b212a, roughness: 0.78, metalness: 0.10 }),
+  glove:    new T.MeshStandardMaterial({ color: 0x151a22, roughness: 0.72, metalness: 0.14, envMapIntensity: 0.8 }),
+  knuckle:  new T.MeshStandardMaterial({ color: 0x3f4c5e, roughness: 0.40, metalness: 0.58, envMapIntensity: 1.15 }),
   opticGlass: new T.MeshStandardMaterial({ color: 0x7fd8ff, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.28, envMapIntensity: 1.8, depthWrite: false }),
   redDot:   new T.MeshBasicMaterial({ color: 0xff3b30 }),
   cyanDot:  new T.MeshBasicMaterial({ color: 0x38f2e6 }),
@@ -2198,38 +2274,124 @@ function addReflexOptic(x, y, z, dotMat = VM_MAT.redDot) {
   part(0.034, 0.030, 0.004, VM_MAT.opticGlass, x, y + 0.022, z - 0.002);  // reflective glass
   part(0.006, 0.006, 0.006, dotMat, x, y + 0.022, z - 0.005);             // glowing reticle dot
 }
-function addArms(wid) {
-  const isKnife = wid === 'knife';
-  const twoHand = wid === 'vandal' || wid === 'spectre' || wid === 'marshal' || wid === 'operator';
-  // Right tactical sleeve, cuff & armored fingerless glove (primary grip hand)
-  part(0.098, 0.096, 0.34, VM_MAT.sleeve, 0.255, -0.29, -0.10, 0.06, 0.14, -0.05);
-  part(0.088, 0.086, 0.045, VM_MAT.cuff, 0.222, -0.268, -0.265, 0.06, 0.14, -0.05);
-  part(0.078, 0.080, 0.105, VM_MAT.glove, 0.195, -0.242, -0.335, 0.10, 0.06, 0);
-  part(0.076, 0.020, 0.028, VM_MAT.knuckle, 0.195, -0.205, -0.355, 0.10, 0.06, 0);
-  // Left support hand & sleeve for rifles/SMGs/snipers (or pistol cup)
-  if (twoHand) {
-    const fz = wid === 'spectre' ? -0.58 : (wid === 'marshal' || wid === 'operator') ? -0.72 : -0.64;
-    part(0.086, 0.084, 0.34, VM_MAT.sleeve, -0.015, -0.295, fz + 0.26, 0.04, -0.44, 0.06);
-    part(0.080, 0.078, 0.040, VM_MAT.cuff, 0.065, -0.272, fz + 0.11, 0.04, -0.44, 0.06);
-    part(0.074, 0.068, 0.105, VM_MAT.glove, 0.165, -0.232, fz, 0.08, -0.18, 0);
-    part(0.070, 0.018, 0.026, VM_MAT.knuckle, 0.162, -0.198, fz - 0.015, 0.08, -0.18, 0);
-  } else if (!isKnife) {
-    part(0.080, 0.078, 0.26, VM_MAT.sleeve, 0.015, -0.305, -0.18, 0.10, -0.48, 0.08);
-    part(0.068, 0.068, 0.088, VM_MAT.glove, 0.145, -0.248, -0.33, 0.14, -0.25, 0);
+
+// Per-weapon first-person hand stance anchors (in `gun` viewmodel space)
+const GUN_HAND_ANCHORS = {
+  classic:  { stance: 'pistol', gripPos: [0.190, -0.258, -0.365], forePos: [0.168, -0.268, -0.372], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
+  sheriff:  { stance: 'pistol', gripPos: [0.190, -0.252, -0.355], forePos: [0.168, -0.262, -0.362], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
+  spectre:  { stance: 'rifle',  gripPos: [0.200, -0.252, -0.355], forePos: [0.192, -0.240, -0.595], rSh: [0.37, -0.41, -0.02], lSh: [-0.15, -0.42, -0.14] },
+  vandal:   { stance: 'rifle',  gripPos: [0.200, -0.252, -0.350], forePos: [0.190, -0.236, -0.645], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.16] },
+  marshal:  { stance: 'rifle',  gripPos: [0.200, -0.246, -0.360], forePos: [0.190, -0.232, -0.695], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
+  operator: { stance: 'rifle',  gripPos: [0.200, -0.250, -0.370], forePos: [0.190, -0.236, -0.715], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
+  knife:    { stance: 'knife',  gripPos: [0.185, -0.215, -0.360], forePos: [-0.19, -0.310, -0.340], rSh: [0.36, -0.40, -0.02], lSh: [-0.36, -0.46, -0.04] }
+};
+const _fwdZ = new T.Vector3(0, 0, 1);
+
+function _addAlignedBox(parent, startArr, endArr, w, h, matUse, extraLen = 0) {
+  const a = new T.Vector3(startArr[0], startArr[1], startArr[2]);
+  const b = new T.Vector3(endArr[0], endArr[1], endArr[2]);
+  const dir = b.clone().sub(a);
+  const len = Math.max(0.02, dir.length() + extraLen);
+  const m = new T.Mesh(new T.BoxGeometry(w, h, len), matUse);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(_fwdZ, dir.normalize());
+  m.frustumCulled = false;
+  parent.add(m);
+  return m;
+}
+function _addHandCluster(parent, pArr, side, mode) {
+  // side: +1 = right hand, -1 = left hand; mode: 'grip' | 'cup' | 'cradle' | 'counter'
+  const hGrp = new T.Group();
+  hGrp.position.set(pArr[0], pArr[1], pArr[2]);
+  const addB = (w, h, d, mt, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mt);
+    m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); m.frustumCulled = false; hGrp.add(m); return m;
+  };
+  if (mode === 'grip') {
+    // Gloved palm wrapped around rear grip, curled finger block, thumb along inner frame, knuckle bar
+    addB(0.056, 0.068, 0.072, VM_MAT.glove,   0.008 * side, -0.006, 0.010, 0.14, 0, 0);
+    addB(0.058, 0.016, 0.026, VM_MAT.knuckle, 0.008 * side,  0.028, -0.006, 0.18, 0, 0);
+    addB(0.044, 0.046, 0.024, VM_MAT.glove,  -0.014 * side, -0.004, -0.024, 0.16, 0.25 * side, 0); // wrapped fingers
+    addB(0.022, 0.020, 0.048, VM_MAT.glove,  -0.022 * side,  0.018,  0.004, 0.08, -0.22 * side, 0); // thumb
+    addB(0.040, 0.010, 0.014, VM_MAT.wrist,   0.006 * side, -0.020,  0.042, 0.12, 0, 0);
+  } else if (mode === 'cup') {
+    // Two-hand pistol stance: left support hand cupping firmly underneath & wrapping around right hand
+    addB(0.058, 0.042, 0.072, VM_MAT.glove,   0.006, -0.012,  0.006, 0.18, -0.28, 0.10);
+    addB(0.020, 0.052, 0.054, VM_MAT.glove,  -0.022,  0.008, -0.004, 0.12, -0.22, -0.15); // wrapping left fingers wall
+    addB(0.052, 0.014, 0.022, VM_MAT.knuckle,-0.022,  0.026, -0.014, 0.14, -0.28, -0.18);
+    addB(0.018, 0.018, 0.048, VM_MAT.glove,  -0.018,  0.026,  0.016, 0.05, -0.18, 0);    // forward support thumb
+  } else if (mode === 'cradle') {
+    // Rifle / sniper support hand cradling under barrel handguard
+    addB(0.060, 0.032, 0.082, VM_MAT.glove,  -0.004, -0.008, 0.004, 0.08, -0.16, 0.12);
+    addB(0.018, 0.042, 0.056, VM_MAT.glove,  -0.028,  0.014, -0.004, 0.08, -0.10, -0.12); // curled side fingers
+    addB(0.018, 0.016, 0.044, VM_MAT.glove,   0.024,  0.018, -0.002, 0.08,  0.14, 0.14);  // opposing thumb
+    addB(0.056, 0.013, 0.022, VM_MAT.knuckle,-0.004, -0.002, -0.032, 0.08, -0.16, 0);
+  } else {
+    // Counter-balance left hand (knife stance)
+    addB(0.056, 0.052, 0.068, VM_MAT.glove,   0.0, 0.0, 0.0, 0.22, -0.30, 0.25);
+    addB(0.052, 0.014, 0.022, VM_MAT.knuckle, 0.0, 0.026, -0.016, 0.22, -0.30, 0.25);
   }
+  parent.add(hGrp);
+  return hGrp;
+}
+function buildFpsHands(weaponId) {
+  const anc = GUN_HAND_ANCHORS[weaponId] || GUN_HAND_ANCHORS.classic;
+  const grp = new T.Group();
+  grp.name = 'fpsHands';
+  const lerpPt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  // Right arm (primary weapon grip on every stance)
+  const rWrist = lerpPt(anc.rSh, anc.gripPos, 0.84);
+  const rCuffStart = lerpPt(anc.rSh, anc.gripPos, 0.72);
+  _addAlignedBox(grp, anc.rSh, rCuffStart, 0.088, 0.084, VM_MAT.sleeve, 0.04);
+  _addAlignedBox(grp, rCuffStart, rWrist,  0.078, 0.074, VM_MAT.cuff,   0.012);
+  _addAlignedBox(grp, rWrist, anc.gripPos, 0.062, 0.060, VM_MAT.wrist,  0.02);
+  _addHandCluster(grp, anc.gripPos, 1, 'grip');
+
+  // Left arm (cup for pistol, cradle under handguard for rifle/SMG/sniper, lowered counter-balance for knife)
+  const lMode = anc.stance === 'pistol' ? 'cup' : anc.stance === 'rifle' ? 'cradle' : 'counter';
+  const lWrist = lerpPt(anc.lSh, anc.forePos, 0.84);
+  const lCuffStart = lerpPt(anc.lSh, anc.forePos, 0.72);
+  const lSleeveW = anc.stance === 'pistol' ? 0.078 : 0.084;
+  _addAlignedBox(grp, anc.lSh, lCuffStart, lSleeveW, lSleeveW - 0.004, VM_MAT.sleeve, 0.04);
+  _addAlignedBox(grp, lCuffStart, lWrist,  lSleeveW - 0.010, lSleeveW - 0.014, VM_MAT.cuff, 0.012);
+  _addAlignedBox(grp, lWrist, anc.forePos, 0.056, 0.054, VM_MAT.wrist, 0.02);
+  _addHandCluster(grp, anc.forePos, -1, lMode);
+
+  gun.add(grp);
+  return grp;
 }
 
 // === AUTOMATIC .GLB WEAPON & AGENT LOADER WITH AUTO-FIT & SILENT FALLBACK ===
 const GLB_GUNS = Object.create(null);
-let GLB_AGENT_TEMPLATE = null;
+const GLB_AGENTS = { ally: null, enemy: null, shared: null };
+const CHAR_WORLD_HEIGHT = 1.88;
 
 function makeMuzzleFlash(x, y, z, size = 0.15) {
   const m = part(size, size, 0.024, mFlashMat, x, y, z, 0, 0, 0.78);
   m.visible = false;
   return m;
 }
+function getVisibleMeshBox(root) {
+  root.updateMatrixWorld(true);
+  const box = new T.Box3();
+  const tmp = new T.Box3();
+  const isChainVisible = o => {
+    let curO = o;
+    while (curO) { if (curO.visible === false) return false; curO = curO.parent; }
+    return true;
+  };
+  root.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry || !isChainVisible(obj)) return;
+    if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+    if (!obj.geometry.boundingBox || obj.geometry.boundingBox.isEmpty()) return;
+    tmp.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
+    box.union(tmp);
+  });
+  return box;
+}
 function normalizeWeaponGlb(id, rawScene) {
-  const tune = GUN_GLB_TUNING[id] || { len: 0.90, scale: 1.0, pos: [0.20, -0.185, -0.58], rotY: Math.PI / 2, rotX: 0, rotZ: 0 };
+  const tune = GUN_GLB_TUNING[id] || { len: 0.86, scale: 1.0, pos: [0.20, -0.195, -0.56], rot: [0, Math.PI / 2, 0] };
   rawScene.traverse(obj => {
     if (obj.isMesh) {
       obj.frustumCulled = false;
@@ -2246,53 +2408,172 @@ function normalizeWeaponGlb(id, rawScene) {
       });
     }
   });
-  // Measure raw bounds and normalize so longest axis matches target length & center is at origin
-  rawScene.updateMatrixWorld(true);
-  const box = new T.Box3().setFromObject(rawScene);
+  // Compute Box3 strictly from visible Mesh nodes (ignoring cameras/lights/helpers)
+  const box = getVisibleMeshBox(rawScene);
   const size = new T.Vector3(), center = new T.Vector3();
   box.getSize(size); box.getCenter(center);
   const maxDim = Math.max(size.x, size.y, size.z);
   const holder = new T.Group();
   let muzzlePos = new T.Vector3(tune.pos[0], tune.pos[1] + 0.02, tune.pos[2] - (tune.len || 0.8) * 0.52);
 
-  if (maxDim > 0.0001) {
-    const s = ((tune.len || 0.90) / maxDim) * (tune.scale || 1.0);
+  if (!box.isEmpty() && maxDim > 0.0001) {
+    const s = ((tune.len || 0.86) / maxDim) * (tune.scale || 1.0);
     const pivot = new T.Group();
     rawScene.scale.setScalar(s);
     rawScene.position.set(-center.x * s, -center.y * s, -center.z * s);
     pivot.add(rawScene);
 
-    // Default orientation: rotate longest horizontal axis toward -Z unless overridden in GUN_GLB_TUNING
-    const ry = (tune.rotY !== undefined && tune.rotY !== null) ? tune.rotY : (size.x > size.z ? Math.PI / 2 : 0);
-    pivot.rotation.set(tune.rotX || 0, ry, tune.rotZ || 0);
+    const rotArr = Array.isArray(tune.rot) ? tune.rot : null;
+    const rx0 = rotArr ? (rotArr[0] || 0) : (tune.rotX || 0);
+    const ry0 = rotArr ? rotArr[1] : ((tune.rotY !== undefined && tune.rotY !== null) ? tune.rotY : (size.x > size.z ? Math.PI / 2 : 0));
+    const rz0 = rotArr ? (rotArr[2] || 0) : (tune.rotZ || 0);
+    pivot.rotation.set(rx0, ry0, rz0);
     holder.add(pivot);
     holder.position.set(tune.pos[0], tune.pos[1], tune.pos[2]);
 
-    // Compute muzzle tip anchor at the front (-Z) of the oriented weapon
-    holder.updateMatrixWorld(true);
-    const ob = new T.Box3().setFromObject(holder);
+    // Compute muzzle tip anchor at the front (-Z) of the oriented weapon from visible meshes only
+    const ob = getVisibleMeshBox(holder);
     const oc = new T.Vector3(); ob.getCenter(oc);
     muzzlePos.set(oc.x, ob.max.y - (ob.max.y - ob.min.y) * 0.24, ob.min.z - 0.02);
   }
   return { holder, muzzlePos };
 }
 
-function applyAgentGlbToPool() {
-  if (!GLB_AGENT_TEMPLATE) return;
-  for (let i = 0; i < actorPool.length; i++) {
-    const a = actorPool[i];
-    if (a.glbMesh) continue;
-    const clone = GLB_AGENT_TEMPLATE.clone(true);
-    a.rig.add(clone);
-    a.glbMesh = clone;
-    // Hide primitive humanoid blocks while keeping corePack, flashFx, and hitboxes intact
-    a.visMeshes.forEach(m => { m.visible = false; });
-    const ring = new T.Mesh(new T.RingGeometry(0.32, 0.42, 20), (isFFA() || a.team !== myTeam) ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA);
+// Self-contained skinned-mesh-safe GLTF clone (prefers THREE.SkeletonUtils if available)
+function cloneGltfCharacter(src) {
+  if (T.SkeletonUtils && typeof T.SkeletonUtils.clone === 'function') {
+    return T.SkeletonUtils.clone(src);
+  }
+  const sourceLookup = new Map();
+  const cloneLookup = new Map();
+  const clone = src.clone(true);
+  const parallelWalk = (a, b) => {
+    sourceLookup.set(b, a);
+    cloneLookup.set(a, b);
+    for (let i = 0; i < a.children.length; i++) {
+      if (b.children[i]) parallelWalk(a.children[i], b.children[i]);
+    }
+  };
+  parallelWalk(src, clone);
+  clone.traverse(node => {
+    if (!node.isSkinnedMesh) return;
+    const srcMesh = sourceLookup.get(node);
+    if (!srcMesh || !srcMesh.skeleton) return;
+    const bones = srcMesh.skeleton.bones.map(b => cloneLookup.get(b) || b);
+    const inverses = srcMesh.skeleton.boneInverses.map(m => m.clone());
+    node.bind(new T.Skeleton(bones, inverses), srcMesh.bindMatrix.clone());
+  });
+  return clone;
+}
+
+function getAgentTemplateFor(isEnemy) {
+  if (isEnemy && GLB_AGENTS.enemy) return { key: 'enemy', data: GLB_AGENTS.enemy };
+  if (!isEnemy && GLB_AGENTS.ally) return { key: 'ally', data: GLB_AGENTS.ally };
+  if (GLB_AGENTS.shared) return { key: 'shared', data: GLB_AGENTS.shared };
+  if (GLB_AGENTS.enemy) return { key: 'enemy', data: GLB_AGENTS.enemy };
+  if (GLB_AGENTS.ally) return { key: 'ally', data: GLB_AGENTS.ally };
+  return null;
+}
+
+function setupActorAnimations(a, root, clips) {
+  a.mixer = null;
+  a.animActions = null;
+  a.animState = '';
+  if (!clips || !clips.length || !T.AnimationMixer) return;
+  const pick = re => clips.find(c => re.test(c.name));
+  const cIdle = pick(/idle_gun$|idle_gun|idle$/i) || pick(/idle/i) || clips[0];
+  const cRun  = pick(/run_shoot|run$/i) || pick(/run/i) || cIdle;
+  const cWalk = pick(/walk$/i) || pick(/walk/i) || cRun;
+  const cDead = pick(/death|die/i) || null;
+  const mixer = new T.AnimationMixer(root);
+  const actions = {
+    idle: cIdle ? mixer.clipAction(cIdle) : null,
+    run:  cRun  ? mixer.clipAction(cRun)  : null,
+    walk: cWalk ? mixer.clipAction(cWalk) : null,
+    death: cDead ? mixer.clipAction(cDead) : null
+  };
+  if (actions.death) { actions.death.setLoop(T.LoopOnce, 1); actions.death.clampWhenFinished = true; }
+  if (actions.idle) { actions.idle.play(); a.animState = 'idle'; }
+  a.mixer = mixer;
+  a.animActions = actions;
+}
+
+function syncActorGlbModel(a, isEnemy) {
+  const pick = getAgentTemplateFor(isEnemy);
+  if (!pick) return;
+  if (a.glbMesh && a.glbKind === pick.key) return;
+  if (a.glbMesh) { a.rig.remove(a.glbMesh); a.glbMesh = null; }
+  if (a.mixer) { try { a.mixer.stopAllAction(); } catch (_) {} a.mixer = null; a.animActions = null; a.animState = ''; }
+  const clone = cloneGltfCharacter(pick.data.scene);
+  const teamMats = [];
+  clone.traverse(obj => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = false;
+    obj.frustumCulled = false;
+    if (obj.material) {
+      const srcArr = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const clonedArr = srcArr.map(mt => {
+        if (!mt || !mt.clone) return mt;
+        const c = mt.clone();
+        if ('envMapIntensity' in c) c.envMapIntensity = 1.1;
+        teamMats.push(c);
+        return c;
+      });
+      obj.material = Array.isArray(obj.material) ? clonedArr : clonedArr[0];
+    }
+  });
+  a.rig.add(clone);
+  a.glbMesh = clone;
+  a.glbKind = pick.key;
+  a.glbTeamMats = teamMats;
+  setupActorAnimations(a, clone, pick.data.animations);
+  // Hide fallback box limbs while keeping hitboxes, corePack, and flashFx intact
+  a.visMeshes.forEach(m => { m.visible = false; });
+  const glow = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
+  if (!a.glbTeamRing) {
+    const ring = new T.Mesh(new T.RingGeometry(0.32, 0.42, 20), glow);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.04;
     a.rig.add(ring);
     a.glbTeamRing = ring;
-    styleActor(a);
+  } else a.glbTeamRing.material = glow;
+  if (!a.glbBadges) {
+    // Crisp shoulder team badges so allies (teal) & enemies (crimson) read instantly even with shared agent.glb
+    const bGeo = new T.BoxGeometry(0.08, 0.055, 0.14);
+    const bL = new T.Mesh(bGeo, glow); bL.position.set(-0.26, 1.32, 0.02);
+    const bR = new T.Mesh(bGeo, glow); bR.position.set( 0.26, 1.32, 0.02);
+    a.rig.add(bL, bR);
+    a.glbBadges = [bL, bR];
+  } else a.glbBadges.forEach(m => m.material = glow);
+}
+
+function applyAgentGlbToPool() {
+  for (let i = 0; i < actorPool.length; i++) styleActor(actorPool[i]);
+}
+
+function updateActorAnim(a, dt) {
+  if (!a.glbMesh) return;
+  if (a.mixer && a.animActions) {
+    const want = a.down ? 'death' : ((a.moving || (!a.isBot && a.noisy)) ? (a.silent ? 'walk' : 'run') : 'idle');
+    if (want !== a.animState && a.animActions[want]) {
+      const prev = a.animActions[a.animState];
+      const next = a.animActions[want];
+      next.reset();
+      if (want === 'death') { next.setLoop(T.LoopOnce, 1); next.clampWhenFinished = true; }
+      next.fadeIn(0.14).play();
+      if (prev && prev !== next) prev.fadeOut(0.14);
+      a.animState = want;
+    }
+    a.mixer.update(dt);
+  } else if (!a.down) {
+    // No embedded animations: gentle procedural bob/tilt while moving
+    const activeMov = a.moving || a.noisy;
+    a.glbMesh.position.y = activeMov ? Math.abs(Math.sin(a.stride)) * 0.045 : 0;
+    a.glbMesh.rotation.z = activeMov ? Math.sin(a.stride) * 0.032 : a.glbMesh.rotation.z * 0.85;
+  } else {
+    a.glbMesh.position.y = 0;
+    a.glbMesh.rotation.z = 0;
   }
 }
 
@@ -2328,40 +2609,40 @@ function applyAgentGlbToPool() {
     tryLoadWeapon(id, files, 0);
   });
 
-  // Optional character agent.glb (silently keeps procedural humanoid rigs if missing)
-  try {
-    loader.load(
-      './assets/agent.glb',
-      gltf => {
-        try {
-          if (!gltf || !gltf.scene) return;
-          const sc = gltf.scene;
-          sc.traverse(obj => {
-            if (obj.isMesh) {
-              obj.castShadow = true; obj.receiveShadow = false;
-              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-              mats.forEach(mt => { if (mt && 'envMapIntensity' in mt) mt.envMapIntensity = 1.1; });
+  // Optional 3D character models: ./assets/characters/ally.glb, enemy.glb, or shared agent.glb
+  const tryLoadAgent = (slotKey, pathList, idx = 0) => {
+    if (idx >= pathList.length) return;
+    try {
+      loader.load(
+        pathList[idx],
+        gltf => {
+          try {
+            if (!gltf || !gltf.scene) return;
+            const sc = gltf.scene;
+            const b = getVisibleMeshBox(sc);
+            const sz = new T.Vector3(), ct = new T.Vector3();
+            b.getSize(sz); b.getCenter(ct);
+            if (!b.isEmpty() && sz.y > 0.0001) {
+              // Scale so final world height inside actor.rig (which has CHAR_SCALE) is ~1.88m
+              const k = CHAR_WORLD_HEIGHT / (sz.y * CHAR_SCALE);
+              sc.scale.setScalar(k);
+              sc.position.set(-ct.x * k, -b.min.y * k, -ct.z * k);
+              const wrap = new T.Group();
+              wrap.add(sc);
+              GLB_AGENTS[slotKey] = { scene: wrap, animations: Array.isArray(gltf.animations) ? gltf.animations : [] };
+              applyAgentGlbToPool();
             }
-          });
-          sc.updateMatrixWorld(true);
-          const b = new T.Box3().setFromObject(sc);
-          const sz = new T.Vector3(), ct = new T.Vector3();
-          b.getSize(sz); b.getCenter(ct);
-          if (sz.y > 0.001) {
-            const k = 1.72 / sz.y;
-            sc.scale.setScalar(k);
-            sc.position.set(-ct.x * k, -b.min.y * k, -ct.z * k);
-            const wrap = new T.Group();
-            wrap.add(sc);
-            GLB_AGENT_TEMPLATE = wrap;
-            applyAgentGlbToPool();
-          }
-        } catch (_) { /* keep procedural rigs */ }
-      },
-      undefined,
-      () => { /* optional file missing — silent fallback */ }
-    );
-  } catch (_) {}
+          } catch (_) { /* keep procedural rigs */ }
+        },
+        undefined,
+        () => { tryLoadAgent(slotKey, pathList, idx + 1); }
+      );
+    } catch (_) { tryLoadAgent(slotKey, pathList, idx + 1); }
+  };
+
+  tryLoadAgent('ally',   ['./assets/characters/ally.glb'], 0);
+  tryLoadAgent('enemy',  ['./assets/characters/enemy.glb'], 0);
+  tryLoadAgent('shared', ['./assets/characters/agent.glb', './assets/agent.glb'], 0);
 })();
 
 function model() {
@@ -2370,10 +2651,10 @@ function model() {
   const wDef = GUNS[wid] || W[cur] || GUNS.classic;
   const accCol = wDef.col || 0x3dffb8;
 
-  // Stylized first-person sleeves & armored tactical gloves (shared across .glb & procedural)
-  addArms(wid);
+  // Stylized first-person hands, wrists, teal cuffs & dark slate sleeves anchored per weapon stance
+  buildFpsHands(wid);
 
-  // Use normalized .glb weapon if loaded; otherwise render upgraded Deadshot.io procedural viewmodel
+  // Use normalized .glb weapon if loaded; otherwise render upgraded procedural viewmodel
   if (GLB_GUNS[wid]) {
     const entry = GLB_GUNS[wid];
     gun.add(entry.holder);
@@ -2386,14 +2667,15 @@ function model() {
 
   // Upgraded Deadshot.io-style procedural viewmodels (white/matte-black receiver, foregrip, reflex optic)
   if (wid === 'classic') {
-    part(0.048, 0.042, 0.27, VM_MAT.white, 0.18, -0.145, -0.44);          // crisp white slide
-    part(0.046, 0.012, 0.22, VM_MAT.gunmetal, 0.18, -0.124, -0.45);       // top sight rail
-    part(0.052, 0.008, 0.16, accCol, 0.18, -0.144, -0.44, 0, 0, 0, true); // accent stripe
-    part(0.042, 0.034, 0.23, VM_MAT.matteBlk, 0.18, -0.180, -0.42);       // lower polymer frame
-    part(0.038, 0.11, 0.058, VM_MAT.rubber, 0.18, -0.235, -0.35, 0.22, 0, 0); // grip
-    part(0.022, 0.022, 0.055, VM_MAT.barrel, 0.18, -0.150, -0.59);        // barrel tip
-    part(0.008, 0.012, 0.010, VM_MAT.cyanDot, 0.18, -0.116, -0.555);      // front iron dot
-    mFlashMesh = makeMuzzleFlash(0.18, -0.150, -0.64, 0.12);
+    // Compact 0.27m proportions matching GUN_GLB_TUNING.classic ([0.19, -0.21, -0.44])
+    part(0.036, 0.034, 0.22, VM_MAT.white, 0.19, -0.184, -0.44);          // compact white slide
+    part(0.034, 0.010, 0.18, VM_MAT.gunmetal, 0.19, -0.165, -0.445);      // top sight rail
+    part(0.039, 0.006, 0.14, accCol, 0.19, -0.183, -0.44, 0, 0, 0, true); // accent stripe
+    part(0.032, 0.026, 0.185, VM_MAT.matteBlk, 0.19, -0.212, -0.425);     // lower polymer frame
+    part(0.030, 0.092, 0.048, VM_MAT.rubber, 0.19, -0.258, -0.365, 0.22, 0, 0); // compact grip
+    part(0.018, 0.018, 0.045, VM_MAT.barrel, 0.19, -0.188, -0.562);       // barrel tip
+    part(0.007, 0.010, 0.008, VM_MAT.cyanDot, 0.19, -0.158, -0.535);      // front iron dot
+    mFlashMesh = makeMuzzleFlash(0.19, -0.188, -0.605, 0.10);
   } else if (wid === 'sheriff') {
     part(0.050, 0.044, 0.34, VM_MAT.gunmetal, 0.18, -0.144, -0.48);       // heavy top strap & barrel
     part(0.054, 0.014, 0.20, VM_MAT.white, 0.18, -0.122, -0.51);          // white rib
@@ -2886,7 +3168,9 @@ function handleHostMsg(pid, msg) {
   } else if (msg.t === 'in' && !menu) {
     const a = activeActors.find(x => x.id === pid);
     if (a && !a.down && Number.isFinite(msg.x) && Number.isFinite(msg.y) && Number.isFinite(msg.z) && Number.isFinite(msg.yaw)) {
-      a.tx = msg.x; a.ty = msg.y; a.tz = msg.z; a.tyaw = msg.yaw; a.moving = msg.moving ? 1 : 0; a.noisy = msg.noisy ? 1 : 0;
+      a.tx = msg.x; a.ty = msg.y; a.tz = msg.z; a.tyaw = msg.yaw; a.moving = msg.moving ? 1 : 0;
+      a.silent = msg.silent !== undefined ? !!msg.silent : !msg.noisy;
+      a.noisy = msg.noisy ? 1 : (!a.silent && a.moving ? 1 : 0);
       a.g.position.set(msg.x, msg.y, msg.z); a.g.rotation.y = msg.yaw + Math.PI;
     }
   } else if (msg.t === 'shot' && !menu) {
@@ -3025,7 +3309,7 @@ function handleClientMsg(msg) {
     if (msg.gb !== undefined) garageBreached = !!msg.gb;
     if (msg.gc !== undefined) garageCdT = msg.gc;
     for (const row of msg.e) {
-      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE] = row;
+      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE] = row;
       if (id === myId) {
         const wasAlive = hp > 0;
         if (hpE < hp || (shdE != null && shdE < shield)) { dmgVigT = 0.28; }
@@ -3041,6 +3325,7 @@ function handleClientMsg(msg) {
         if (a) {
           a.tx = x; a.ty = y; a.tz = z; a.tyaw = yawE; a.hp = hpE; if (shdE != null) a.shield = shdE;
           a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE; a.noisy = noisyE ? 1 : 0;
+          a.silent = silentE !== undefined ? !!silentE : !noisyE;
           if (concE != null) a.concuss = concE;
           if (downE && !a.down) { a.down = 1; a.fallT = 0.001; }
           else if (!downE && a.down) { a.down = 0; a.fallT = 0; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0); a.g.visible = true; }
@@ -3653,18 +3938,122 @@ function breachAlarmSound(x, z) {
     o.connect(og).connect(g); o.start(s); o.stop(s + 0.27);
   }
 }
+let _stepNoiseBuf = null;
+function _getStepNoiseBuf() {
+  if (!_stepNoiseBuf && ac) {
+    const n = Math.floor(ac.sampleRate * 0.09);
+    _stepNoiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+    const data = _stepNoiseBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1);
+  }
+  return _stepNoiseBuf;
+}
+function playFootstep(x, y, z, isLocal = false) {
+  if (!ac) return;
+  let att = 1.0, pan = 0, behind = false;
+  if (!isLocal) {
+    const dx = x - C.position.x, dy = (y - C.position.y) * 0.7, dz = z - C.position.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d >= 22) return;
+    att = Math.pow(1 - d / 22, 1.35);
+    const hd = Math.hypot(dx, dz) || 1;
+    pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / hd));
+    // Rear check: camera looks along (-sin(camYaw), -cos(camYaw))
+    behind = (-dx * Math.sin(camYaw) - dz * Math.cos(camYaw)) < 0;
+  }
+  const vol = (isLocal ? 0.11 : 0.24 * att);
+  if (vol < 0.008) return;
+
+  const gr = Math.floor(z / CS + ROWS / 2), gc = Math.floor(x / CS + COLS / 2);
+  const ch = cell(gr, gc);
+  const surf = cellFloorMat(ch);
+  const isWood = surf === 'woodFloor' || (INDOOR.has(ch) && surf !== 'grassFloor' && surf !== 'dirtFloor');
+  const isSoft = surf === 'grassFloor' || surf === 'dirtFloor';
+
+  const t0 = ac.currentTime;
+  const master = ac.createGain();
+  master.gain.setValueAtTime(1.0, t0);
+  if (ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    p.pan.value = pan;
+    master.connect(p).connect(ac.destination);
+  } else master.connect(ac.destination);
+
+  const rearMul = behind ? 0.72 : 1.0;
+  const buf = _getStepNoiseBuf();
+  if (buf) {
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const f = ac.createBiquadFilter();
+    const g = ac.createGain();
+    if (isSoft) {
+      // Soft earthy crunch on grass / dirt
+      f.type = 'bandpass';
+      f.frequency.value = (660 + Math.random() * 240) * rearMul;
+      f.Q.value = 1.1;
+      g.gain.setValueAtTime(vol * 0.85, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.075);
+      src.connect(f).connect(g).connect(master);
+      src.start(t0); src.stop(t0 + 0.08);
+    } else if (isWood) {
+      // Crisp tap component for wood / indoor floor knock
+      f.type = 'bandpass';
+      f.frequency.value = (820 + Math.random() * 220) * rearMul;
+      f.Q.value = 1.6;
+      g.gain.setValueAtTime(vol * 0.55, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
+      src.connect(f).connect(g).connect(master);
+      src.start(t0); src.stop(t0 + 0.05);
+    } else {
+      // Crisp stone tap
+      f.type = 'bandpass';
+      f.frequency.value = (1180 + Math.random() * 340) * rearMul;
+      f.Q.value = 2.1;
+      g.gain.setValueAtTime(vol * 0.92, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.042);
+      src.connect(f).connect(g).connect(master);
+      src.start(t0); src.stop(t0 + 0.048);
+    }
+  }
+  // Low impact body / hollow knock oscillator
+  const o = ac.createOscillator(), og = ac.createGain();
+  if (isWood) {
+    o.type = 'triangle';
+    o.frequency.setValueAtTime((165 + Math.random() * 28) * rearMul, t0);
+    o.frequency.exponentialRampToValueAtTime(72, t0 + 0.055);
+    og.gain.setValueAtTime(vol * 0.65, t0);
+    og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.062);
+  } else {
+    o.type = 'sine';
+    o.frequency.setValueAtTime((isSoft ? 105 : 138) + Math.random() * 20, t0);
+    o.frequency.exponentialRampToValueAtTime(48, t0 + 0.045);
+    og.gain.setValueAtTime(vol * (isSoft ? 0.38 : 0.32), t0);
+    og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
+  }
+  o.connect(og).connect(master);
+  o.start(t0); o.stop(t0 + 0.068);
+}
+function tickActorFootstep(a) {
+  const stepIdx = Math.floor(a.stride / Math.PI);
+  if (a._lastStepIdx === undefined) { a._lastStepIdx = stepIdx; return; }
+  if (stepIdx !== a._lastStepIdx) {
+    a._lastStepIdx = stepIdx;
+    if (!a.down && !a.silent && (a.noisy || a.moving)) {
+      playFootstep(a.g.position.x, a.g.position.y, a.g.position.z, false);
+    }
+  }
+}
 function footstepSound(vol, pan = 0) {
   if (!ac) return;
-  const t0 = ac.currentTime, n = Math.floor(ac.sampleRate * 0.055);
-  const buf = ac.createBuffer(1, n, ac.sampleRate), data = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+  const buf = _getStepNoiseBuf(); if (!buf) return;
+  const t0 = ac.currentTime;
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 340 + Math.random() * 140; f.Q.value = 1.6;
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
   src.connect(f).connect(g);
   if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(ac.destination); }
   else g.connect(ac.destination);
-  src.start(t0);
+  src.start(t0); src.stop(t0 + 0.065);
 }
 function setGarageDoorState(closed, recalcFields = true) {
   garageDoorClosed = !!closed;
@@ -5495,8 +5884,6 @@ function step(dt) {
         if (a._ripT <= 0) {
           a._ripT = a.isBot ? 0.50 : 0.42;
           emitSoundRipple(a.g.position.x, a.g.position.z, a.isBot ? '#ff9f5a88' : '#ff5a4d', a.isBot ? 3.8 : 4.6, 0.72);
-          const pan = ((a.g.position.x - C.position.x) * Math.cos(camYaw) - (a.g.position.z - C.position.z) * Math.sin(camYaw)) / (d || 1);
-          footstepSound(Math.max(0.03, (1 - d / maxR) * (a.isBot ? 0.14 : 0.22)), pan);
         }
       }
     }
@@ -5560,11 +5947,13 @@ function step(dt) {
   if (hold) aimWall(dt);
   radarT -= dt; radar();
 
-  // Animate falling eliminated actors & smooth network interpolation for remote humans/clients
+  // Animate falling eliminated actors, GLB AnimationMixer & smooth network interpolation for remote humans/clients
   for (const a of activeActors) {
     if (a.down && a.fallT > 0) {
       a.fallT += dt; const p = Math.min(1, a.fallT / 0.34);
-      a.rig.rotation.x = -p * 1.48; a.rig.position.y = p * 0.22;
+      if (!(a.glbMesh && a.animActions && a.animActions.death)) {
+        a.rig.rotation.x = -p * 1.48; a.rig.position.y = p * 0.22;
+      }
       if (a.fallT > 3.2) { a.g.visible = false; a.fallT = 0; }
     } else if (!a.down && (isClient || !a.isBot)) {
       const k = Math.min(1, dt * 16);
@@ -5574,9 +5963,11 @@ function step(dt) {
       let diff = ((targetRot - a.g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       a.g.rotation.y += diff * k;
       if (a.moving || Math.hypot(dx, dz) > 0.06) {
-        a.stride += dt * 11; a.legL.rotation.x = Math.sin(a.stride) * 0.58; a.legR.rotation.x = -Math.sin(a.stride) * 0.58;
+        a.stride += dt * (a.silent ? 6.5 : 11); a.legL.rotation.x = Math.sin(a.stride) * 0.58; a.legR.rotation.x = -Math.sin(a.stride) * 0.58;
+        tickActorFootstep(a);
       } else { a.legL.rotation.x *= 0.82; a.legR.rotation.x *= 0.82; }
     }
+    if (a.g.visible) updateActorAnim(a, dt);
   }
 
   // Flashed glow fx
@@ -5713,7 +6104,7 @@ function step(dt) {
     NET.inT -= dt;
     if (NET.inT <= 0) {
       NET.inT = 0.062;
-      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0 }, true);
+      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
     }
     NET.pingT -= dt;
     if (NET.pingT <= 0) { NET.pingT = 2.5; netSendHost({ t: 'ping' }); }
@@ -5845,8 +6236,13 @@ function step(dt) {
           const sx = (-dzT / d) * b.strafeDir * stSpd, sz = (dxT / d) * b.strafeDir * stSpd;
           if (navFree(g.x + sx, g.z + sz)) {
             g.x += sx; g.z += sz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
+            const strafeRate = b.gap > 0.14 ? 2.15 : 0.45;
+            b.moving = strafeRate > 0.6 ? 1 : 0;
+            b.silent = strafeRate < 1.8;
+            b.noisy = !b.silent ? 1 : 0;
             b.stride += dt * (bConc ? 5.2 : 8.5) * bSlow; b.legL.rotation.x = Math.sin(b.stride) * 0.45; b.legR.rotation.x = -Math.sin(b.stride) * 0.45;
-          } else { b.strafeDir = -b.strafeDir; b.legL.rotation.x *= 0.8; b.legR.rotation.x *= 0.8; }
+            tickActorFootstep(b);
+          } else { b.strafeDir = -b.strafeDir; b.moving = 0; b.silent = true; b.noisy = 0; b.legL.rotation.x *= 0.8; b.legR.rotation.x *= 0.8; }
 
           if (b.spot > 0.34 && b.gap <= 0) {
             b.gap = (0.44 + Math.random() * 0.18) * (bConc ? 1.82 : 1);
@@ -5870,9 +6266,9 @@ function step(dt) {
           continue;
         }
         b.spot = 0;
-        if (b.holdT > 0) { b.holdT -= dt; b.legL.rotation.x *= 0.85; b.legR.rotation.x *= 0.85; continue; }
+        if (b.holdT > 0) { b.holdT -= dt; b.moving = 0; b.silent = true; b.noisy = 0; b.legL.rotation.x *= 0.85; b.legR.rotation.x *= 0.85; continue; }
 
-        b.noisy = 0;
+        b.noisy = 0; b.moving = 0; b.silent = true;
         // Attacker bots route to pick up a dropped Core if uncarried!
         const seekCore = !isFFA() && !isDefBot && !armed && !coreCarrierId && coreDropped && droppedCoreField;
         if (seekCore) {
@@ -5889,7 +6285,8 @@ function step(dt) {
             g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
             b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
             b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
-            b.noisy = baseSp > 3.0 ? 1 : 0;
+            b.moving = 1; b.noisy = baseSp > 3.0 ? 1 : 0; b.silent = !b.noisy;
+            tickActorFootstep(b);
           }
           continue;
         }
@@ -5912,9 +6309,11 @@ function step(dt) {
             g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
             b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
             b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
-            b.noisy = baseSp > 3.0 ? 1 : 0;
+            b.moving = 1; b.noisy = baseSp > 3.0 ? 1 : 0; b.silent = !b.noisy;
+            tickActorFootstep(b);
           }
         } else {
+          b.moving = 0; b.silent = true; b.noisy = 0;
           b.legL.rotation.x *= 0.82; b.legR.rotation.x *= 0.82;
           if (isFFA()) { go(b, (b.sIdx + 1 + Math.floor(Math.random() * 2)) % 3); }
           else if (b.team !== myTeam) {
@@ -5975,9 +6374,9 @@ function step(dt) {
       NET.snapT -= dt;
       if (NET.snapT <= 0) {
         NET.snapT = 0.066;
-        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0]];
+        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0]];
         for (const a of activeActors) {
-          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving || (a.isBot && !a.down ? 1 : 0), a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0]);
+          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0]);
         }
         netBroadcast({
           t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score,
@@ -6067,11 +6466,8 @@ function loop(now) {
   if (dashT > 0 && hp > 0) { dashT -= dt; vel.set(dash[0] * 22, dash[1] * 22); if (dashT <= 0) vel.set(0, 0); }
 
   const moveSpdNow = vel.length();
-  isLocalNoisy = (hp > 0 && onGround && !low && !silentWalk && moveSpdNow > 3.2);
-  if (isLocalNoisy) {
-    stepTimer -= dt * (moveSpdNow / 5.4);
-    if (stepTimer <= 0) { stepTimer = 0.36; footstepSound(0.11, 0); }
-  } else stepTimer = 0.12;
+  isLocalSilent = !!(low || silentWalk);
+  isLocalNoisy = (hp > 0 && onGround && !isLocalSilent && moveSpdNow > 3.2);
 
   if (hp > 0) {
     let nx = pos.x + vel.x * dt, nz = pos.z + vel.y * dt;
@@ -6133,7 +6529,14 @@ function loop(now) {
   }
 
   const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
-  if (spd > 0.4 && onGround) bob += dt * spd * 2.15;
+  if (spd > 0.4 && onGround) {
+    bob += dt * spd * 2.15;
+    const bobHalf = Math.floor(bob / Math.PI);
+    if (bobHalf !== lastBobHalf) {
+      lastBobHalf = bobHalf;
+      if (isLocalNoisy) playFootstep(pos.x, pos.y, pos.z, true);
+    }
+  } else lastBobHalf = Math.floor(bob / Math.PI);
   const bobAmp = (spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0;
   swayX *= Math.exp(-12 * dt); swayY *= Math.exp(-12 * dt);
   recoilKickZ *= Math.exp(-16 * dt); recoilKickRot *= Math.exp(-14 * dt);

@@ -458,8 +458,10 @@ const C = new T.PerspectiveCamera(75, 1, 0.05, 250);
 C.rotation.order = 'YXZ';
 S.add(C);
 
-S.add(new T.HemisphereLight(0xcfe4ff, 0x86705b, 0.96));
-const sun = new T.DirectionalLight(0xffe0b5, 1.56);
+const BASE_HEMI = 0.96, BASE_SUN = 1.56;
+const hemiLight = new T.HemisphereLight(0xcfe4ff, 0x86705b, BASE_HEMI);
+S.add(hemiLight);
+const sun = new T.DirectionalLight(0xffe0b5, BASE_SUN);
 sun.position.set(-46, 72, 34);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -476,14 +478,35 @@ S.add(coolBounce);
 const blindLight = new T.PointLight(0xffe033, 0, 5.5);
 S.add(blindLight);
 
+const interiorLights = [];
 function addInteriorLight(r, c, y, color, intensity, dist) {
   const l = new T.PointLight(color, intensity, dist, 1.5);
   l.position.set(wx(c), y, wz(r)); S.add(l);
+  interiorLights.push({ l, base: intensity });
 }
 addInteriorLight(15.5, 18.5, 5.2, 0xffd7a1, 1.05, 18);
 addInteriorLight(19.2, 11.0, 4.3, 0xc2f2ff, 1.15, 14); // Garage overhead cyan pods
 addInteriorLight(21.7, 11.0, 3.5, 0xffd596, 0.85, 10); // Garage warm string lights by Mid Doors
 addInteriorLight(26.5, 25.5, 3.6, 0xffcf94, 0.85, 13);
+
+// Phase 3 emergency red strip lights inside Garage & B Site (hidden/dim until blackout)
+const emergMat = new T.MeshBasicMaterial({ color: 0xff2a20, transparent: true, opacity: 0 });
+const emergLights = [];
+{
+  const addEmergStrip = (x, y, z, w, h, d, addPt = false) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), emergMat);
+    m.position.set(x, y, z); S.add(m);
+    if (addPt) {
+      const pl = new T.PointLight(0xff2820, 0, 15, 1.4);
+      pl.position.set(x, y - 0.35, z); S.add(pl);
+      emergLights.push(pl);
+    }
+  };
+  addEmergStrip(wx(11.0), 4.36, wz(18.9), 0.18, 0.08, 2.8, true);  // Garage north strip
+  addEmergStrip(wx(11.0), 4.36, wz(21.1), 0.18, 0.08, 2.6, false); // Garage south strip
+  addEmergStrip(wx(17.5), 4.95, wz(14.0), 2.8, 0.09, 0.18, true);  // B Site north strip
+  addEmergStrip(wx(17.5), 4.95, wz(17.6), 2.6, 0.09, 0.18, false); // B Site south strip
+}
 
 function applyGfx() {
   R.setPixelRatio(Math.min(devicePixelRatio || 1, highGfx ? 1.5 : 1.0));
@@ -1066,11 +1089,57 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   // Metal floor threshold plate under double doors
   B.box('kingdomMetal', gx, 0.03, dz, 4.6, 0.06, 0.9, 2.0);
 
-  // 2) Recessed slightly ajar metallic cyan blast double doors (1.7m clear walk gap in center)
-  B.box('cyanDoor', gx - 1.52, 1.66, dz + 0.12, 1.32, 3.25, 0.18, 1.4, 0.26);
-  addSolid(gx - 1.55, 1.66, dz + 0.12, 1.15, 3.25, 0.42);
-  B.box('cyanDoor', gx + 1.52, 1.66, dz + 0.12, 1.32, 3.25, 0.18, 1.4, -0.26);
-  addSolid(gx + 1.55, 1.66, dz + 0.12, 1.15, 3.25, 0.42);
+  // 2) Dynamic metallic cyan blast double doors (open = 1.76m clear center gap, closed = sealed flush + 60 HP energy lock)
+  const gDoorW = 2.04, gDoorH = 3.25, gDoorT = 0.22;
+  const gDoorGeo = new T.BoxGeometry(gDoorW, gDoorH, gDoorT);
+  const gDoorOpenLX = gx - 1.90, gDoorOpenRX = gx + 1.90, gDoorOpenZ = dz + 0.08;
+  const gDoorShutLX = gx - 1.02, gDoorShutRX = gx + 1.02, gDoorShutZ = dz;
+  window.__OVL_GD = { gx, dz, openLX: gDoorOpenLX, openRX: gDoorOpenRX, openZ: gDoorOpenZ, shutLX: gDoorShutLX, shutRX: gDoorShutRX, shutZ: gDoorShutZ, w: gDoorW, h: gDoorH, d: gDoorT };
+  const gDoorL = new T.Mesh(gDoorGeo, MAT.cyanDoor);
+  const gDoorR = new T.Mesh(gDoorGeo, MAT.cyanDoor);
+  gDoorL.position.set(gDoorOpenLX, 1.66, gDoorOpenZ);
+  gDoorR.position.set(gDoorOpenRX, 1.66, gDoorOpenZ);
+  S.add(gDoorL, gDoorR);
+  const gDoorSolL = addSolid(gDoorOpenLX, 1.66, gDoorOpenZ, gDoorW, gDoorH, 0.34);
+  const gDoorSolR = addSolid(gDoorOpenRX, 1.66, gDoorOpenZ, gDoorW, gDoorH, 0.34);
+  // Glowing center cyan energy lock (60 HP, shootable from either side while doors are shut)
+  const gLockMat = new T.MeshBasicMaterial({ color: 0x58ffe8 });
+  const gLockMesh = new T.Mesh(new T.BoxGeometry(0.46, 0.34, 0.42), gLockMat);
+  gLockMesh.position.set(gx, 1.48, dz);
+  gLockMesh.userData = { gLock: true };
+  gLockMesh.visible = false;
+  S.add(gLockMesh);
+  // Door Control Switch (wall-mounted on East wall just inside Garage, clear of tall cabinet & BFS path)
+  const dSwX = wx(12.36), dSwZ = wz(21.8);
+  const gSwitchLedMat = new T.MeshBasicMaterial({ color: 0x45ff9f });
+  const dSwGrp = new T.Group();
+  dSwGrp.position.set(dSwX, 1.38, dSwZ);
+  const dSwBox = new T.Mesh(new T.BoxGeometry(0.18, 0.72, 0.44), MAT.kingdomMetal);
+  const dSwLed = new T.Mesh(new T.BoxGeometry(0.06, 0.36, 0.24), gSwitchLedMat);
+  dSwLed.position.set(-0.08, 0.06, 0);
+  dSwGrp.add(dSwBox, dSwLed);
+  S.add(dSwGrp);
+  addSolid(dSwX, 1.38, dSwZ, 0.22, 0.78, 0.48);
+  // Power Relay Console (Mid Courtyard / Garage connector South wall face of Mid Pavilion, clear of BFS)
+  const rlyX = wx(14.95), rlyZ = wz(24.68);
+  const relayGlowMat = new T.MeshBasicMaterial({ color: 0x4af5ff });
+  const relayGrp = new T.Group();
+  relayGrp.position.set(rlyX, 0, rlyZ);
+  const rlyBody = new T.Mesh(new T.BoxGeometry(0.88, 1.72, 0.32), MAT.kingdomMetal);
+  rlyBody.position.y = 0.86;
+  const rlyCore = new T.Mesh(new T.BoxGeometry(0.54, 0.68, 0.08), relayGlowMat);
+  rlyCore.position.set(0, 1.12, 0.16);
+  const rlyCap = new T.Mesh(new T.BoxGeometry(0.96, 0.12, 0.38), MAT.hvacBlue);
+  rlyCap.position.y = 1.76;
+  const relayHitMesh = new T.Mesh(new T.BoxGeometry(1.0, 1.85, 0.48), new T.MeshBasicMaterial({ visible: false }));
+  relayHitMesh.position.y = 0.92;
+  relayHitMesh.userData = { relay: true };
+  relayGrp.add(rlyBody, rlyCore, rlyCap, relayHitMesh);
+  S.add(relayGrp);
+  addSolid(rlyX, 0.9, rlyZ, 0.9, 1.8, 0.34);
+  B.box('cable', rlyX - 0.18, 2.65, rlyZ - 0.08, 0.08, 1.7, 0.08, 1.0);
+  B.box('cable', rlyX + 0.18, 2.65, rlyZ - 0.08, 0.08, 1.7, 0.08, 1.0);
+  window.__OVL_MAP_SYS = { gDoorL, gDoorR, gDoorSolL, gDoorSolR, gLockMesh, gLockMat, gSwitchLedMat, dSwX, dSwZ, rlyX, rlyZ, relayGlowMat, relayHitMesh };
 
   // 3) Signature dark slate-blue industrial HVAC / vent duct box bolted above Mid Doors exterior [image_db940b, image_5de236]
   B.box('hvacBlue', gx, 4.65, dz + 0.48, 4.5, 0.78, 0.46, 2.2);
@@ -1890,7 +1959,7 @@ $('buyModal').onpointerdown = e => { if (e.target === $('buyModal')) { e.prevent
 function addCredits(amt) { credits = Math.max(0, Math.min(9000, credits + amt)); }
 
 let cur = 0, lastGun = 0, cd = 0, re = 0, shot = 0, idle = 9, fire = false, fresh = true;
-let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, scope = 0, kills = 0, roundKills = 0;
+let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, stepTimer = 0, scope = 0, kills = 0, roundKills = 0;
 let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgArcT = 0, dmgArcAng = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
 let equipAnim = 0, knifeSlashT = 0, landDip = 0, camRoll = 0, swayX = 0, swayY = 0, recoilKickZ = 0, recoilKickRot = 0;
 let smoothLookX = 0, smoothLookY = 0, myRespawnT = 0;
@@ -1966,6 +2035,7 @@ function button(id, label, css, fn) {
 button('f', 'FIRE', 'right:22px;bottom:94px;width:76px;height:76px;border-color:#ff6b5eaa;background:rgba(130,28,28,.55)', e => { fire = true; fresh = true; look[e.pointerId] = [e.clientX, e.clientY, 1]; });
 button('r', 'RLD', 'right:108px;bottom:84px;width:48px;height:48px', reload);
 button('c', 'CRCH', 'right:104px;bottom:24px;width:48px;height:48px', () => { crouch ^= 1; btn.c.classList.toggle('on', !!crouch); });
+button('w', 'WALK', 'right:220px;bottom:68px;width:46px;height:46px;font-size:10px', () => { walkToggle ^= 1; btn.w.classList.toggle('on', !!walkToggle); });
 button('j', 'JMP', 'right:164px;bottom:68px;width:48px;height:48px', () => { jumpQ = true; });
 button('s', 'ADS', 'right:106px;bottom:144px;width:48px;height:48px', () => { if (cur === 2 && !re) scope ^= 1; });
 button('sp', 'NEXT ALLY', 'bottom:68px;left:50%;transform:translateX(-50%);width:auto;height:36px;border-radius:18px;padding:0 16px;display:none', () => nextSpec());
@@ -2376,7 +2446,7 @@ function handleHostMsg(pid, msg) {
   } else if (msg.t === 'in' && !menu) {
     const a = activeActors.find(x => x.id === pid);
     if (a && !a.down && Number.isFinite(msg.x) && Number.isFinite(msg.y) && Number.isFinite(msg.z) && Number.isFinite(msg.yaw)) {
-      a.tx = msg.x; a.ty = msg.y; a.tz = msg.z; a.tyaw = msg.yaw; a.moving = msg.moving ? 1 : 0;
+      a.tx = msg.x; a.ty = msg.y; a.tz = msg.z; a.tyaw = msg.yaw; a.moving = msg.moving ? 1 : 0; a.noisy = msg.noisy ? 1 : 0;
       a.g.position.set(msg.x, msg.y, msg.z); a.g.rotation.y = msg.yaw + Math.PI;
     }
   } else if (msg.t === 'shot' && !menu) {
@@ -2460,6 +2530,18 @@ function handleHostMsg(pid, msg) {
     } else if (msg.act === 'defuse' && !isAtk && armed) {
       endRound(attackTeam === 0 ? 1 : 0, 'reactor shut down');
     }
+  } else if (msg.t === 'relayHit' && !menu && wait <= 0 && over <= 0) {
+    const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
+    if (Number.isFinite(msg.dmg)) damageRelayHost(shooter.team, pid, Math.max(1, Math.min(200, msg.dmg)));
+  } else if (msg.t === 'relayUse' && !menu && wait <= 0 && over <= 0) {
+    const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
+    if (Math.hypot(a.g.position.x - MAP_SYS.rlyX, a.g.position.z - MAP_SYS.rlyZ) <= 2.9) triggerBlackoutHost(a.team, pid);
+  } else if (msg.t === 'doorUse' && !menu && over <= 0) {
+    const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
+    if (Math.hypot(a.g.position.x - MAP_SYS.dSwX, a.g.position.z - MAP_SYS.dSwZ) <= 2.6) toggleGarageDoorsHost();
+  } else if (msg.t === 'doorLockHit' && !menu && wait <= 0 && over <= 0) {
+    const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
+    if (Number.isFinite(msg.dmg)) damageDoorLockHost(Math.max(1, Math.min(200, msg.dmg)));
   }
 }
 
@@ -2489,8 +2571,21 @@ function handleClientMsg(msg) {
     if (msg.dp !== undefined && !isLocalDefusing) defuseProg = msg.dp;
     if (msg.sh !== undefined) coreSilentHideT = msg.sh ? Math.max(coreSilentHideT, 0.25) : 0;
     if (msg.oc !== undefined) coreOvercharged = !!msg.oc;
+    if (msg.bo !== undefined) blackoutT = msg.bo;
+    if (msg.bt !== undefined) blackoutTeam = msg.bt;
+    if (msg.bb !== undefined) blackoutById = msg.bb || '';
+    if (msg.bu !== undefined) blackoutUsed = !!msg.bu;
+    if (msg.rh !== undefined) relayHP = msg.rh;
+    if (msg.gd !== undefined) {
+      const nextClosed = !!msg.gd;
+      if (nextClosed !== garageDoorClosed) setGarageDoorState(nextClosed, false);
+    }
+    if (msg.gl !== undefined) garageLockT = msg.gl;
+    if (msg.gh !== undefined) garageLockHP = msg.gh;
+    if (msg.gb !== undefined) garageBreached = !!msg.gb;
+    if (msg.gc !== undefined) garageCdT = msg.gc;
     for (const row of msg.e) {
-      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE] = row;
+      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE] = row;
       if (id === myId) {
         const wasAlive = hp > 0;
         if (hpE < hp || (shdE != null && shdE < shield)) { dmgVigT = 0.28; }
@@ -2505,7 +2600,7 @@ function handleClientMsg(msg) {
         const a = activeActors.find(q => q.id === id);
         if (a) {
           a.tx = x; a.ty = y; a.tz = z; a.tyaw = yawE; a.hp = hpE; if (shdE != null) a.shield = shdE;
-          a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE;
+          a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE; a.noisy = noisyE ? 1 : 0;
           if (concE != null) a.concuss = concE;
           if (downE && !a.down) { a.down = 1; a.fallT = 0.001; }
           else if (!downE && a.down) { a.down = 0; a.fallT = 0; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0); a.g.visible = true; }
@@ -2583,6 +2678,24 @@ function handleClientMsg(msg) {
     } else if (msg.kind === 'baitFx') {
       if (msg.mode === 'arm') fakeArmSound(msg.x, msg.z);
       else fakeFootstepSound(msg.x, msg.z);
+    } else if (msg.kind === 'blackout') {
+      blackoutT = msg.dur || 10; blackoutTeam = msg.team ?? -1; blackoutById = msg.byId || ''; blackoutUsed = true; relayHP = 0;
+      blackoutSound(true);
+      const isEnemyScramble = isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam);
+      showBanner(isEnemyScramble ? 'GRID OVERLOADED · RADAR SCRAMBLED (10s)' : 'POWER GRID OVERLOADED · 10s BLACKOUT', isEnemyScramble ? 'red' : 'gold', 2.8);
+    } else if (msg.kind === 'doorState') {
+      garageLockT = msg.lockT || 0; garageLockHP = msg.lockHP ?? 60; garageBreached = !!msg.breached; garageCdT = msg.cd || 0;
+      setGarageDoorState(!!msg.closed, false);
+      if (msg.reason === 'breach') {
+        breachAlarmSound(MAP_GD.gx, MAP_GD.dz);
+        spawnSparks(new T.Vector3(MAP_GD.gx, 1.48, MAP_GD.dz), 'head');
+        showBanner('GARAGE BREACHED', 'red', 2.4);
+      } else if (msg.reason === 'shut') {
+        doorSlamSound(MAP_GD.gx, MAP_GD.dz, false);
+        showBanner('GARAGE DOORS SEALED (8s)', 'gold', 1.8);
+      } else if (msg.reason === 'open' || msg.reason === 'auto') {
+        doorSlamSound(MAP_GD.gx, MAP_GD.dz, true);
+      }
     } else if (msg.kind === 'banner') showBanner(msg.txt, msg.st || 'gold', msg.dur || 2.4);
     else if (msg.kind === 'feed') addFeed(msg.killer, msg.w, msg.hs, msg.victim, msg.kTeam === myTeam ? 0 : 1);
     else if (msg.kind === 'killCredit' && msg.killerId === myId) {
@@ -3046,6 +3159,135 @@ function fakeArmSound(x, z) {
     og.gain.setValueAtTime(0.2 * att, t0 + i * 0.14); og.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.14 + 0.09);
     o.connect(og).connect(g); o.start(t0 + i * 0.14); o.stop(t0 + i * 0.14 + 0.1);
   }
+}
+
+// =========================================================================
+// PHASE 3: POWER GRID BLACKOUT, GARAGE BLAST DOORS & SOUND RIPPLES
+// =========================================================================
+const MAP_SYS = window.__OVL_MAP_SYS;
+const MAP_GD = window.__OVL_GD;
+let blackoutT = 0, blackoutTeam = -1, blackoutById = '', blackoutUsed = false, relayHP = 80, relayHoldT = 0;
+let garageDoorClosed = false, garageLockT = 0, garageLockHP = 60, garageBreached = false, garageCdT = 0, garageAnim = 0;
+const soundRipples = [];
+
+function emitSoundRipple(x, z, col = '#ff6b52', maxR = 4.6, maxLife = 0.72) {
+  if (soundRipples.length >= 24) soundRipples.shift();
+  soundRipples.push({ x, z, r: 0.4, maxR, life: maxLife, maxLife, col });
+}
+function blackoutSound(isDown) {
+  if (!ac) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = isDown ? 'sawtooth' : 'sine';
+  if (isDown) {
+    o.frequency.setValueAtTime(210, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.95);
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(680, t0); f.frequency.exponentialRampToValueAtTime(110, t0 + 0.95);
+    g.gain.setValueAtTime(0.32, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.05);
+    o.connect(f).connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 1.1);
+  } else {
+    o.frequency.setValueAtTime(55, t0); o.frequency.exponentialRampToValueAtTime(240, t0 + 0.45);
+    g.gain.setValueAtTime(0.16, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.58);
+  }
+}
+function doorSlamSound(x, z, isOpen) {
+  if (!ac) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.04) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(); o.type = 'triangle';
+  if (isOpen) { o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(220, t0 + 0.24); }
+  else { o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(48, t0 + 0.26); }
+  g.gain.setValueAtTime(0.34 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.30);
+  o.connect(g); o.start(t0); o.stop(t0 + 0.32);
+}
+function breachAlarmSound(x, z) {
+  if (!ac) return;
+  const g = ac.createGain(), d = Math.hypot(x - C.position.x, z - C.position.z);
+  const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
+  const att = Math.max(0.12, Math.min(1.0, 1.0 - d / 56));
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(ac.destination); } else g.connect(ac.destination);
+  const t0 = ac.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const o = ac.createOscillator(), og = ac.createGain(), s = t0 + i * 0.28;
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(560, s); o.frequency.linearRampToValueAtTime(980, s + 0.13); o.frequency.linearRampToValueAtTime(520, s + 0.25);
+    og.gain.setValueAtTime(0.22 * att, s); og.gain.exponentialRampToValueAtTime(0.001, s + 0.26);
+    o.connect(og).connect(g); o.start(s); o.stop(s + 0.27);
+  }
+}
+function footstepSound(vol, pan = 0) {
+  if (!ac) return;
+  const t0 = ac.currentTime, n = Math.floor(ac.sampleRate * 0.055);
+  const buf = ac.createBuffer(1, n, ac.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 340 + Math.random() * 140; f.Q.value = 1.6;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
+  src.connect(f).connect(g);
+  if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(ac.destination); }
+  else g.connect(ac.destination);
+  src.start(t0);
+}
+function setGarageDoorState(closed, recalcFields = true) {
+  garageDoorClosed = !!closed;
+  const lx = closed ? MAP_GD.shutLX : MAP_GD.openLX;
+  const rx = closed ? MAP_GD.shutRX : MAP_GD.openRX;
+  const dz = closed ? MAP_GD.shutZ : MAP_GD.openZ;
+  const hw = MAP_GD.w / 2, hd = 0.17;
+  MAP_SYS.gDoorSolL.x1 = lx - hw; MAP_SYS.gDoorSolL.x2 = lx + hw; MAP_SYS.gDoorSolL.z1 = dz - hd; MAP_SYS.gDoorSolL.z2 = dz + hd;
+  MAP_SYS.gDoorSolR.x1 = rx - hw; MAP_SYS.gDoorSolR.x2 = rx + hw; MAP_SYS.gDoorSolR.z1 = dz - hd; MAP_SYS.gDoorSolR.z2 = dz + hd;
+  MAP_SYS.gLockMesh.visible = closed && garageLockHP > 0;
+  if (recalcFields && typeof updateFields === 'function') updateFields();
+}
+function triggerBlackoutHost(team, byId) {
+  if (blackoutUsed || blackoutT > 0) return;
+  blackoutUsed = true; blackoutT = 10.0; blackoutTeam = team; blackoutById = byId || ''; relayHP = 0;
+  blackoutSound(true);
+  const isEnemyScramble = isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam);
+  showBanner(isEnemyScramble ? 'GRID OVERLOADED · RADAR SCRAMBLED (10s)' : 'POWER GRID OVERLOADED · 10s BLACKOUT', isEnemyScramble ? 'red' : 'gold', 2.8);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'blackout', team, byId: blackoutById, dur: 10 });
+}
+function damageRelayHost(team, byId, dmg) {
+  if (blackoutUsed || blackoutT > 0 || relayHP <= 0) return;
+  relayHP = Math.max(0, relayHP - dmg);
+  spawnSparks(new T.Vector3(MAP_SYS.rlyX, 1.12, MAP_SYS.rlyZ + 0.18), 'body');
+  if (relayHP <= 0) triggerBlackoutHost(team, byId);
+}
+function toggleGarageDoorsHost() {
+  if (garageCdT > 0 && !garageDoorClosed) return;
+  if (!garageDoorClosed) {
+    garageLockT = 8.0; garageLockHP = 60; garageBreached = false;
+    setGarageDoorState(true, true);
+    doorSlamSound(MAP_GD.gx, MAP_GD.dz, false);
+    showBanner('GARAGE DOORS SEALED (8s)', 'gold', 1.8);
+    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: true, lockT: 8.0, lockHP: 60, breached: false, cd: 0, reason: 'shut' });
+  } else {
+    garageLockT = 0; garageCdT = 2.0;
+    setGarageDoorState(false, true);
+    doorSlamSound(MAP_GD.gx, MAP_GD.dz, true);
+    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: false, lockT: 0, lockHP: garageLockHP, breached: garageBreached, cd: 2.0, reason: 'open' });
+  }
+}
+function damageDoorLockHost(dmg) {
+  if (!garageDoorClosed || garageLockHP <= 0) return;
+  garageLockHP = Math.max(0, garageLockHP - dmg);
+  spawnSparks(new T.Vector3(MAP_GD.gx, 1.48, MAP_GD.dz), 'head');
+  if (garageLockHP <= 0) {
+    garageLockT = 0; garageBreached = true; garageCdT = 3.0;
+    setGarageDoorState(false, true);
+    breachAlarmSound(MAP_GD.gx, MAP_GD.dz);
+    showBanner('GARAGE BREACHED', 'red', 2.4);
+    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: false, lockT: 0, lockHP: 0, breached: true, cd: 3.0, reason: 'breach' });
+  }
+}
+function resetMapSystems() {
+  blackoutT = 0; blackoutTeam = -1; blackoutById = ''; blackoutUsed = false; relayHP = 80; relayHoldT = 0;
+  garageLockT = 0; garageLockHP = 60; garageBreached = false; garageCdT = 0; garageAnim = 0;
+  soundRipples.length = 0;
+  setGarageDoorState(false, false);
+  MAP_SYS.gDoorL.position.set(MAP_GD.openLX, 1.66, MAP_GD.openZ);
+  MAP_SYS.gDoorR.position.set(MAP_GD.openRX, 1.66, MAP_GD.openZ);
+  sun.intensity = BASE_SUN; hemiLight.intensity = BASE_HEMI;
+  interiorLights.forEach(o => { o.l.intensity = o.base; });
+  emergMat.opacity = 0; emergLights.forEach(l => { l.intensity = 0; });
 }
 
 function isArmedVisibleToMe() {
@@ -3680,6 +3922,50 @@ function radar(force = false) {
       }
     }
   });
+  // Phase 3: Garage Door bar & Power Relay marker on minimap
+  g2.strokeStyle = garageDoorClosed ? '#ff5247' : '#58ffe888'; g2.lineWidth = garageDoorClosed ? 6 : 3;
+  g2.beginPath(); g2.moveTo(X(MAP_GD.gx - 2.0), Z(MAP_GD.dz)); g2.lineTo(X(MAP_GD.gx + 2.0), Z(MAP_GD.dz)); g2.stroke();
+  dot(MAP_SYS.rlyX, MAP_SYS.rlyZ, 0.9, blackoutUsed ? '#55606b' : (blackoutT > 0 ? '#ff5247' : '#4af5ff'));
+  // Expanding translucent sound ripples (from nearby noisy players & sprinting bots)
+  for (let i = 0; i < soundRipples.length; i++) {
+    const rp = soundRipples[i];
+    const alpha = Math.max(0, rp.life / rp.maxLife);
+    g2.save(); g2.globalAlpha = alpha * 0.72;
+    g2.strokeStyle = rp.col; g2.lineWidth = 2.5;
+    g2.beginPath(); g2.arc(X(rp.x), Z(rp.z), rp.r * 4, 0, 7); g2.stroke();
+    g2.restore();
+  }
+  const scrambledForMe = blackoutT > 0 && (isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam));
+  if (scrambledForMe) {
+    // Animated static/noise scramble covering radar during enemy Power Grid Blackout
+    g2.fillStyle = 'rgba(18, 8, 12, 0.78)'; g2.fillRect(0, 0, M.width, M.height);
+    for (let y = 0; y < M.height; y += 8) {
+      const band = Math.sin(time * 32 + y * 0.19);
+      if (band > -0.15) {
+        g2.fillStyle = band > 0.65 ? 'rgba(255,70,60,0.34)' : 'rgba(160,185,205,0.22)';
+        const ox = ((Math.sin(time * 41 + y) * 0.5 + 0.5) * 40) | 0;
+        g2.fillRect(ox, y, M.width - 20, 4);
+      }
+    }
+    for (let i = 0; i < 42; i++) {
+      g2.fillStyle = (i & 1) ? 'rgba(255,95,85,0.48)' : 'rgba(220,240,255,0.38)';
+      g2.fillRect(Math.random() * M.width, Math.random() * M.height, 8 + Math.random() * 18, 3);
+    }
+    g2.fillStyle = '#ff6b63'; g2.font = 'bold 20px system-ui'; g2.textAlign = 'center';
+    g2.fillText('RADAR SCRAMBLED', M.width / 2, M.height / 2 - 4);
+    g2.font = 'bold 16px system-ui'; g2.fillStyle = '#ffe27a';
+    g2.fillText(`${Math.ceil(blackoutT)}s`, M.width / 2, M.height / 2 + 18);
+    g2.textAlign = 'start';
+    // Teammate Recon Scan cuts cleanly through blackout static!
+    if (scanT > 0) {
+      activeActors.forEach(a => {
+        if (a.down || (!isFFA() && a.team === myTeam)) return;
+        dot(a.g.position.x, a.g.position.z, 1.55, '#00ffff');
+        g2.strokeStyle = '#58ffe8'; g2.lineWidth = 2.5;
+        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.8 * 4, 0, 7); g2.stroke();
+      });
+    }
+  }
   if (hp > 0) {
     dot(pos.x, pos.z, 1.25, '#ffe27a');
     if (!isFFA() && !armed && coreCarrierId === myId) {
@@ -4154,22 +4440,40 @@ function completeOverchargeHost(planterId) {
   if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'overcharge', clock: +clock.toFixed(1), planterId });
   renderTopBar();
 }
+function isNearDoorSwitch() {
+  return (hp > 0 && over <= 0 && !menu && Math.hypot(pos.x - MAP_SYS.dSwX, pos.z - MAP_SYS.dSwZ) <= 2.0);
+}
+function isNearPowerRelay() {
+  return (hp > 0 && wait <= 0 && over <= 0 && !menu && !blackoutUsed && blackoutT <= 0 && Math.hypot(pos.x - MAP_SYS.rlyX, pos.z - MAP_SYS.rlyZ) <= 2.2);
+}
 function getValidObjTarget() {
-  if (isFFA() || wait > 0 || over > 0 || hp <= 0) return null;
-  if (attack) {
-    if (armed) return overcharging ? armed : null;
-    if (coreCarrierId !== myId) return null;
-    const z0 = getPlantZoneAt(pos.x, pos.z, pos.y);
-    return z0 ? sites[z0.sIdx] : null;
-  } else {
-    return (armed && Math.hypot(pos.x - armed[0], pos.z - armed[1]) < 2.8) ? armed : null;
+  if (over > 0 || hp <= 0) return null;
+  if (!isFFA() && wait <= 0) {
+    if (attack) {
+      if (armed && overcharging) return armed;
+      if (!armed && coreCarrierId === myId) {
+        const z0 = getPlantZoneAt(pos.x, pos.z, pos.y);
+        if (z0) return sites[z0.sIdx];
+      }
+    } else if (armed && Math.hypot(pos.x - armed[0], pos.z - armed[1]) < 2.8) {
+      return armed;
+    }
   }
+  if (isNearDoorSwitch()) return 'door';
+  if (isNearPowerRelay()) return 'relay';
+  return null;
 }
 function onUsePressed() {
-  if (isFFA() || wait > 0 || over > 0 || hp <= 0) return;
+  if (over > 0 || hp <= 0) return;
   const tgt = getValidObjTarget();
   if (!tgt) return;
-  if (!attack && armed) {
+  if (tgt === 'door') {
+    if (NET.role === 'client') netSendHost({ t: 'doorUse' });
+    else toggleGarageDoorsHost();
+    return;
+  }
+  if (tgt === 'relay') return; // Handled via hold timer in step()
+  if (!isFFA() && wait <= 0 && !attack && armed) {
     // Audible start sound immediately (allows tapping for fake-defuse bait!)
     defuseSound(true, armed[0], armed[1]);
     if (NET.role === 'client') netSendHost({ t: 'obj', act: 'defStart' });
@@ -4286,7 +4590,7 @@ function startRoundHost(skipBroadcast = false) {
   over = 0;
   clock = m.ffa ? m.dmTime : m.roundClock;
   armed = null; prog = bp = 0; wasDefusing = false; defTick = 0; hp = 100; roundKills = 0; lastEnemyCall = 0; myRespawnT = 0;
-  resetCoreState(); clearAllDeployables();
+  resetCoreState(); clearAllDeployables(); resetMapSystems();
   slowT = 0; myReconT = 0;
   buyOpen = false; $('buyModal').style.display = 'none';
   resetInputs(); re = 0;
@@ -4365,7 +4669,7 @@ function applyClientRound(msg) {
   score = msg.score || [0, 0]; attackTeam = msg.attackTeam; attack = (myTeam === attackTeam);
   wait = m.ffa ? 0 : m.waitSec; over = 0; clock = m.ffa ? m.dmTime : m.roundClock;
   armed = null; prog = 0; hp = 100; roundKills = 0; myRespawnT = 0;
-  resetCoreState(); clearAllDeployables();
+  resetCoreState(); clearAllDeployables(); resetMapSystems();
   coreCarrierId = msg.coreCarrierId || '';
   slowT = 0; myReconT = 0;
   buyOpen = false; $('buyModal').style.display = 'none';
@@ -4572,9 +4876,17 @@ function shoot() {
       dp.g.updateMatrixWorld(true); hitList.push(dp.hitMesh);
     }
   }
+  if (!blackoutUsed && blackoutT <= 0 && relayHP > 0 && wait <= 0) {
+    MAP_SYS.relayHitMesh.parent.updateMatrixWorld(true);
+    hitList.push(MAP_SYS.relayHitMesh);
+  }
+  if (garageDoorClosed && garageLockHP > 0 && wait <= 0) {
+    MAP_SYS.gLockMesh.updateMatrixWorld(true);
+    hitList.push(MAP_SYS.gLockMesh);
+  }
   const h = ray.intersectObjects(hitList, false)[0];
 
-  let endPt, hitId = null, hitDep = null, zone = 'body', dmgOut = 0;
+  let endPt, hitId = null, hitDep = null, hitRelay = false, hitGLock = false, zone = 'body', dmgOut = 0;
   if (h) {
     endPt = h.point;
     const u = h.object.userData;
@@ -4589,6 +4901,18 @@ function shoot() {
       dmgOut = w.dmg.body || 35;
       hitFlash = 0.14;
       hitTick(false);
+    } else if (u.relay) {
+      hitRelay = true;
+      dmgOut = w.dmg.body || 35;
+      hitFlash = 0.14;
+      hitTick(false);
+      showHitZonePop('relay', dmgOut);
+    } else if (u.gLock) {
+      hitGLock = true;
+      dmgOut = w.dmg.body || 35;
+      hitFlash = 0.14;
+      hitTick(false);
+      showHitZonePop('lock', dmgOut);
     }
   } else if (envDist >= 0) {
     endPt = C.position.clone().addScaledVector(V1, envDist);
@@ -4603,11 +4927,15 @@ function shoot() {
   if (NET.role === 'client') {
     if (h) spawnSparks(endPt, zone);
     if (hitDep) netSendHost({ t: 'depHit', id: hitDep.id, dmg: dmgOut });
+    else if (hitRelay) netSendHost({ t: 'relayHit', dmg: dmgOut });
+    else if (hitGLock) netSendHost({ t: 'doorLockHit', dmg: dmgOut });
     netSendHost({ t: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, dx: V1.x, dy: V1.y, dz: V1.z, w: cur, gunId: w.id, hitId, zone, head: zone === 'head', end: [endPt.x, endPt.y, endPt.z] });
   } else {
     if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur }, null, true);
     if (hitId) applyHostDamage(myActor, hitId, dmgOut, w.n, zone, endPt);
     else if (hitDep) { spawnSparks(endPt, 'legs'); damageDeployableHost(myActor, hitDep.id, dmgOut); }
+    else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
+    else if (hitGLock) damageDoorLockHost(dmgOut);
   }
   const k = w.k(shot++); rx += k[0] * (crouch ? 0.7 : 1); ry += k[1]; idle = 0; cd = w.r * (concussT > 0 ? 1.82 : 1);
   if (cur === 2) scope = 0;
@@ -4631,7 +4959,7 @@ function nextSpec() {
 
 $('topBar').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); boardOpen = !boardOpen; renderBoard(); };
 $('board').onpointerdown = e => { if (e.target === $('board')) { e.preventDefault(); boardOpen = false; renderBoard(); } };
-const combatIds = ['f', 'r', 'c', 'j', 's'];
+const combatIds = ['f', 'r', 'c', 'w', 'j', 's'];
 function setHudMode(alive) {
   const inGame = !menu && !boardOpen && !buyOpen;
   const showC = alive && inGame;
@@ -4666,6 +4994,73 @@ function step(dt) {
 
   if (slowT > 0) slowT = Math.max(0, slowT - dt);
   if (myReconT > 0) myReconT = Math.max(0, myReconT - dt);
+  // Phase 3: Power Grid Blackout lighting & emergency red strips
+  if (blackoutT > 0) {
+    blackoutT = Math.max(0, blackoutT - dt);
+    if (blackoutT <= 0) blackoutSound(false);
+  }
+  const boActive = blackoutT > 0;
+  const lk = Math.min(1, dt * 6);
+  sun.intensity += ((boActive ? BASE_SUN * 0.68 : BASE_SUN) - sun.intensity) * lk;
+  hemiLight.intensity += ((boActive ? BASE_HEMI * 0.72 : BASE_HEMI) - hemiLight.intensity) * lk;
+  for (let i = 0; i < interiorLights.length; i++) {
+    const il = interiorLights[i];
+    il.l.intensity += ((boActive ? il.base * 0.16 : il.base) - il.l.intensity) * lk;
+  }
+  if (boActive) {
+    const pulse = 0.55 + 0.45 * Math.sin(time * 9.5);
+    emergMat.opacity = 0.55 + 0.45 * pulse;
+    for (let i = 0; i < emergLights.length; i++) emergLights[i].intensity = 1.6 * pulse;
+    MAP_SYS.relayGlowMat.color.setHex(pulse > 0.5 ? 0xff4238 : 0x551815);
+  } else {
+    emergMat.opacity *= Math.max(0, 1 - dt * 8);
+    for (let i = 0; i < emergLights.length; i++) emergLights[i].intensity *= Math.max(0, 1 - dt * 8);
+    MAP_SYS.relayGlowMat.color.setHex(blackoutUsed ? 0x3b444d : (relayHP < 80 ? 0xffb020 : 0x4af5ff));
+  }
+  // Phase 3: Garage Blast Doors smooth animation, lock countdown & LED
+  if (!isClient) {
+    if (garageCdT > 0) garageCdT = Math.max(0, garageCdT - dt);
+    if (garageDoorClosed && garageLockT > 0 && over <= 0) {
+      garageLockT = Math.max(0, garageLockT - dt);
+      if (garageLockT <= 0) {
+        garageCdT = 2.0;
+        setGarageDoorState(false, true);
+        doorSlamSound(MAP_GD.gx, MAP_GD.dz, true);
+        if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: false, lockT: 0, lockHP: garageLockHP, breached: garageBreached, cd: 2.0, reason: 'auto' });
+      }
+    }
+  }
+  garageAnim += ((garageDoorClosed ? 1 : 0) - garageAnim) * Math.min(1, dt * 11);
+  MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+  MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+  MAP_SYS.gLockMesh.visible = garageDoorClosed && garageLockHP > 0;
+  if (MAP_SYS.gLockMesh.visible) MAP_SYS.gLockMat.color.setHex(garageLockHP <= 25 ? 0xff6b52 : 0x58ffe8);
+  MAP_SYS.gSwitchLedMat.color.setHex(garageDoorClosed ? (Math.sin(time * 10) > 0 ? 0xff4b42 : 0x99201a) : (garageCdT > 0 ? 0xffb020 : 0x45ff9f));
+  // Phase 3: Update sound ripples & emit from noisy enemies (<=18m) and sprinting bots (<=16m)
+  for (let i = soundRipples.length - 1; i >= 0; i--) {
+    const rp = soundRipples[i];
+    rp.life -= dt;
+    if (rp.life <= 0) { soundRipples.splice(i, 1); continue; }
+    rp.r = 0.4 + (1 - rp.life / rp.maxLife) * rp.maxR;
+  }
+  if (wait <= 0 && over <= 0 && hp > 0) {
+    for (let i = 0; i < activeActors.length; i++) {
+      const a = activeActors[i];
+      if (a.down || !a.noisy) continue;
+      if (!isFFA() && a.team === myTeam) continue;
+      const d = Math.hypot(a.g.position.x - pos.x, a.g.position.z - pos.z);
+      const maxR = a.isBot ? 16 : 18;
+      if (d <= maxR) {
+        a._ripT = (a._ripT || 0) - dt;
+        if (a._ripT <= 0) {
+          a._ripT = a.isBot ? 0.50 : 0.42;
+          emitSoundRipple(a.g.position.x, a.g.position.z, a.isBot ? '#ff9f5a88' : '#ff5a4d', a.isBot ? 3.8 : 4.6, 0.72);
+          const pan = ((a.g.position.x - C.position.x) * Math.cos(camYaw) - (a.g.position.z - C.position.z) * Math.sin(camYaw)) / (d || 1);
+          footstepSound(Math.max(0.03, (1 - d / maxR) * (a.isBot ? 0.14 : 0.22)), pan);
+        }
+      }
+    }
+  }
   for (const k in coreDropCd) { coreDropCd[k] -= dt; if (coreDropCd[k] <= 0) delete coreDropCd[k]; }
   if (coreSilentHideT > 0) {
     coreSilentHideT = Math.max(0, coreSilentHideT - dt);
@@ -4763,9 +5158,11 @@ function step(dt) {
   // Player Plant Zone / Silent Arm / Overcharge / 50% Checkpoint Defuse Interaction
   const inZone = (!isFFA() && wait <= 0 && over <= 0 && hp > 0 && attack && !armed && coreCarrierId === myId) ? getPlantZoneAt(pos.x, pos.z, pos.y) : null;
   const nearDef = (!isFFA() && wait <= 0 && over <= 0 && hp > 0 && !attack && armed && Math.hypot(pos.x - armed[0], pos.z - armed[1]) < 2.8) ? armed : null;
+  const nearDoor = isNearDoorSwitch();
+  const nearRelay = isNearPowerRelay();
   const holdingUse = (useId !== null || keys.KeyE);
   const pp = $('plantPrompt'), ppText = $('ppText'), ppBarWrap = $('ppBarWrap'), ppBar = $('ppBar'), ppMark = $('ppMark'), sBtn = $('silentArmBtn');
-  btn.a.style.display = (inZone || nearDef || (overcharging && armed)) ? 'flex' : 'none';
+  btn.a.style.display = (inZone || nearDef || (overcharging && armed) || nearDoor || nearRelay) ? 'flex' : 'none';
   isLocalDefusing = false;
 
   if (overcharging) {
@@ -4839,8 +5236,34 @@ function step(dt) {
       ppText.textContent = defuseHalfLocked ? `HOLD TO DEFUSE ${nearDef[2]} (50% LOCKED)` : `HOLD TO DEFUSE ${nearDef[2]}`;
       ppBar.style.width = `${pct}%`;
     }
+  } else if (nearDoor) {
+    relayHoldT = 0;
+    pp.style.display = 'flex'; ppText.className = 'pp-pill def';
+    sBtn.style.display = 'none'; ppBarWrap.style.display = 'none';
+    ppText.textContent = garageDoorClosed
+      ? `GARAGE LOCKED (${Math.ceil(garageLockT)}s) — TAP E: OPEN DOORS`
+      : (garageCdT > 0 ? `DOOR RESETTING (${Math.ceil(garageCdT)}s)` : 'TAP E: SLAM DOORS SHUT (8s)');
+  } else if (nearRelay) {
+    pp.style.display = 'flex'; ppText.className = 'pp-pill oc';
+    sBtn.style.display = 'none';
+    if (holdingUse) {
+      relayHoldT += dt;
+      const pct = Math.min(100, Math.round(relayHoldT / 0.8 * 100));
+      ppText.textContent = `OVERLOADING GRID · ${pct}%`;
+      ppBarWrap.style.display = 'block'; ppMark.style.display = 'none'; ppBar.className = 'pp-bar oc';
+      ppBar.style.width = `${pct}%`;
+      if (relayHoldT >= 0.8) {
+        relayHoldT = 0;
+        if (isClient) netSendHost({ t: 'relayUse' });
+        else triggerBlackoutHost(myTeam, myId);
+      }
+    } else {
+      relayHoldT = 0;
+      ppText.textContent = `POWER RELAY (${relayHP} HP) — HOLD E OR SHOOT`;
+      ppBarWrap.style.display = 'none';
+    }
   } else {
-    prog = 0;
+    prog = 0; relayHoldT = 0;
     if (!attack && defuseHalfLocked && !wasDefusing) defuseProg = 3.0;
     pp.style.display = 'none';
   }
@@ -4850,7 +5273,7 @@ function step(dt) {
     NET.inT -= dt;
     if (NET.inT <= 0) {
       NET.inT = 0.062;
-      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, moving: vel.length() > 0.4 ? 1 : 0 }, true);
+      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0 }, true);
     }
     NET.pingT -= dt;
     if (NET.pingT <= 0) { NET.pingT = 2.5; netSendHost({ t: 'ping' }); }
@@ -5009,6 +5432,7 @@ function step(dt) {
         b.spot = 0;
         if (b.holdT > 0) { b.holdT -= dt; b.legL.rotation.x *= 0.85; b.legR.rotation.x *= 0.85; continue; }
 
+        b.noisy = 0;
         // Attacker bots route to pick up a dropped Core if uncarried!
         const seekCore = !isFFA() && !isDefBot && !armed && !coreCarrierId && coreDropped && droppedCoreField;
         if (seekCore) {
@@ -5025,6 +5449,7 @@ function step(dt) {
             g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
             b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
             b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
+            b.noisy = baseSp > 3.0 ? 1 : 0;
           }
           continue;
         }
@@ -5047,6 +5472,7 @@ function step(dt) {
             g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
             b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
             b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
+            b.noisy = baseSp > 3.0 ? 1 : 0;
           }
         } else {
           b.legL.rotation.x *= 0.82; b.legR.rotation.x *= 0.82;
@@ -5109,15 +5535,17 @@ function step(dt) {
       NET.snapT -= dt;
       if (NET.snapT <= 0) {
         NET.snapT = 0.066;
-        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0]];
+        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0]];
         for (const a of activeActors) {
-          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving || (a.isBot && !a.down ? 1 : 0), a.shield || 0, a.concuss > 0 ? 1 : 0]);
+          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving || (a.isBot && !a.down ? 1 : 0), a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0]);
         }
         netBroadcast({
           t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score,
           armedIdx: armed ? sites.indexOf(armed) : -1, attackTeam,
           cc: coreCarrierId, cd: coreDropped ? [coreDropped.x, coreDropped.y, coreDropped.z] : null,
           dh: defuseHalfLocked ? 1 : 0, dp: +defuseProg.toFixed(2), sh: coreSilentHideT > 0 ? 1 : 0, oc: coreOvercharged ? 1 : 0,
+          bo: blackoutT > 0 ? +blackoutT.toFixed(1) : 0, bt: blackoutTeam, bb: blackoutById, bu: blackoutUsed ? 1 : 0, rh: relayHP,
+          gd: garageDoorClosed ? 1 : 0, gl: +garageLockT.toFixed(1), gh: garageLockHP, gb: garageBreached ? 1 : 0, gc: +garageCdT.toFixed(1),
           e: ents
         }, null, true);
       }
@@ -5156,7 +5584,7 @@ function step(dt) {
   const gr = Math.floor(pos.z / CS + ROWS / 2), gc = Math.floor(pos.x / CS + COLS / 2);
   $('zonePill').textContent = ZONE_NAME[cell(gr, gc)] || 'HAVEN';
   if (boardOpen) renderBoard();
-  btn.a.textContent = overcharging ? 'HOLD: OVERCHARGE' : (attack ? 'HOLD: ARM' : 'HOLD: DEFUSE');
+  btn.a.textContent = overcharging ? 'HOLD: OVERCHARGE' : (inZone ? 'HOLD: ARM' : (nearDef ? 'HOLD: DEFUSE' : (nearDoor ? (garageDoorClosed ? 'DOOR: OPEN' : 'DOOR: SHUT') : (nearRelay ? 'HOLD: OVERLOAD' : (attack ? 'HOLD: ARM' : 'HOLD: DEFUSE')))));
 }
 
 // =========================================================================
@@ -5190,11 +5618,20 @@ function loop(now) {
   let mx = joy.x + (keys.KeyD | 0) - (keys.KeyA | 0), mz = joy.y + (keys.KeyS | 0) - (keys.KeyW | 0);
   const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; } if (len < 0.12) mx = mz = 0;
   const low = crouch || keys.KeyC;
-  const sp = W[cur].sp * (low ? 0.46 : keys.ShiftLeft ? 0.56 : scope ? 0.42 : 1) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
+  const joyWalk = (joyId !== null && len >= 0.12 && len < 0.55);
+  const silentWalk = !!(walkToggle || keys.ShiftLeft || joyWalk);
+  const sp = W[cur].sp * (low ? 0.46 : silentWalk ? 0.56 : scope ? 0.42 : 1) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
   const tx = (mx * Math.cos(yaw) + mz * Math.sin(yaw)) * sp, tz = (mz * Math.cos(yaw) - mx * Math.sin(yaw)) * sp;
   const a = (tx * vel.x + tz * vel.y < 0 ? 64 : 38) * dt, dx = tx - vel.x, dz = tz - vel.y, dl = Math.hypot(dx, dz);
   if (dl <= a) vel.set(tx, tz); else { vel.x += dx / dl * a; vel.y += dz / dl * a; }
   if (dashT > 0 && hp > 0) { dashT -= dt; vel.set(dash[0] * 22, dash[1] * 22); if (dashT <= 0) vel.set(0, 0); }
+
+  const moveSpdNow = vel.length();
+  isLocalNoisy = (hp > 0 && onGround && !low && !silentWalk && moveSpdNow > 3.2);
+  if (isLocalNoisy) {
+    stepTimer -= dt * (moveSpdNow / 5.4);
+    if (stepTimer <= 0) { stepTimer = 0.36; footstepSound(0.11, 0); }
+  } else stepTimer = 0.12;
 
   if (hp > 0) {
     let nx = pos.x + vel.x * dt, nz = pos.z + vel.y * dt;

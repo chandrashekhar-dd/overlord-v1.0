@@ -115,6 +115,28 @@ canvas{position:fixed;inset:0}
 #pickupBtn{position:fixed;z-index:4;bottom:calc(116px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:6px 14px;border-radius:18px;border:1.5px solid #58ffe8;background:rgba(14,34,38,.92);color:#86ffea;font:800 11px system-ui;letter-spacing:.8px;cursor:pointer;box-shadow:0 0 14px rgba(88,255,232,.3)}
 #pickupBtn:active{transform:translateX(-50%) scale(.95)}
 
+/* Phase 2: Overload Core, Plant Prompt, Silent Arm & Status Pill */
+.tb-av.has-core{border-color:#ffd24c;box-shadow:0 0 7px #ffb020cc}
+.tb-av.has-core:before{content:"";position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 5px #ffb020}
+#coreHud{display:none;align-items:center;gap:4px;background:linear-gradient(135deg,rgba(120,76,12,.92),rgba(48,30,8,.92));border:1.5px solid #ffd24c;color:#ffe27a;padding:3px 9px;border-radius:6px;font:900 10px system-ui;letter-spacing:1.2px;box-shadow:0 0 12px rgba(255,176,32,.42);animation:corePulse 1.4s ease-in-out infinite alternate}
+@keyframes corePulse{from{box-shadow:0 0 6px rgba(255,176,32,.35)}to{box-shadow:0 0 14px rgba(255,210,76,.85)}}
+#plantPrompt{position:fixed;z-index:4;bottom:calc(124px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.pp-pill{background:rgba(14,22,30,.92);border:1.5px solid #ffd24c;color:#ffe27a;padding:4px 12px;border-radius:14px;font:800 10px system-ui;letter-spacing:1px;white-space:nowrap;box-shadow:0 0 14px rgba(255,176,32,.28)}
+.pp-pill.def{border-color:#58ffe8;color:#86ffea;box-shadow:0 0 14px rgba(88,255,232,.28)}
+.pp-pill.oc{border-color:#ff7b52;color:#ffd0b0;box-shadow:0 0 16px rgba(255,90,66,.45)}
+.pp-bar-wrap{width:170px;height:6px;border-radius:4px;background:rgba(0,0,0,.65);border:1px solid #ffffff33;overflow:hidden;position:relative;display:none}
+.pp-bar{height:100%;width:0%;background:linear-gradient(90deg,#ffb020,#ffe27a);transition:width .05s linear}
+.pp-bar.def{background:linear-gradient(90deg,#24c9b2,#86ffea)}
+.pp-bar.oc{background:linear-gradient(90deg,#ff5a42,#ffe27a)}
+.pp-mark{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 4px #fff;display:none}
+#silentArmBtn{pointer-events:auto;border:1.5px solid #8ea8bc;background:rgba(14,22,30,.92);color:#d0e0ec;padding:3px 10px;border-radius:12px;font:800 9px system-ui;letter-spacing:.9px;cursor:pointer;display:none}
+#silentArmBtn.on{border-color:#58ffe8;background:rgba(18,62,60,.94);color:#86ffea;box-shadow:0 0 10px rgba(88,255,232,.35)}
+#dropCoreBtn{position:fixed;z-index:3;right:calc(224px + env(safe-area-inset-right));bottom:calc(128px + env(safe-area-inset-bottom));height:36px;padding:0 10px;border-radius:18px;border:1.5px solid #ffd24c;background:rgba(68,42,8,.88);color:#ffe27a;font:800 9px system-ui;letter-spacing:.5px;display:none;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#dropCoreBtn:active{transform:scale(.94)}
+#statusPill{position:fixed;z-index:2;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;padding:3px 12px;border-radius:10px;font:800 10px system-ui;letter-spacing:1.1px;background:rgba(70,18,22,.88);border:1px solid #ff6b63;color:#ffc4c0;pointer-events:none}
+.lob-loadout{max-width:740px}
+.ab-chip{padding:4px 8px;font-size:10px}
+
 /* =========================================================================
    OVERLOAD TACTICAL LOBBY MENU (Original Identity, Inspired Card Layout)
    ========================================================================= */
@@ -304,6 +326,7 @@ canvas{position:fixed;inset:0}
     <span class="bh-val" id="amCur">25</span><span class="bh-sub" id="amMax">/ 25</span>
     <span id="credHud">¤800</span>
   </div>
+  <div id="coreHud">◆ CORE</div>
 </div>
 
 <!-- Radial Weapon Swipe Hub & Wheel -->
@@ -324,6 +347,13 @@ canvas{position:fixed;inset:0}
 <div id="flashOv"></div>
 <div id="eqStrip"></div>
 <button id="pickupBtn">PICK UP</button>
+<button id="dropCoreBtn">DROP CORE</button>
+<div id="statusPill"></div>
+<div id="plantPrompt">
+  <div class="pp-pill" id="ppText">IN SITE A — HOLD TO ARM</div>
+  <div class="pp-bar-wrap" id="ppBarWrap"><div class="pp-bar" id="ppBar"></div><div class="pp-mark" id="ppMark"></div></div>
+  <button id="silentArmBtn">MODE: NORMAL (4s)</button>
+</div>
 <div id="board"></div>
 <div id="scopeOv"><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
   <defs><mask id="sm"><rect width="1000" height="1000" fill="#fff"/><circle cx="500" cy="500" r="245" fill="#000"/></mask></defs>
@@ -1382,7 +1412,77 @@ const DM_SPAWNS = [
   [wx(11.0), wz(19.5)], [wx(5.2), wz(17.1)], [wx(5.5), wz(26.5)], [wx(10.5), wz(10.5)]
 ];
 const sites = [[wx(31.5), wz(18.6), 'A', null, 0.0], [wx(17.5), wz(17.5), 'B', null, 0.65], [wx(5.2), wz(17.1), 'C', null, 0.0]];
-sites.forEach(s => { const core = box(0.68, 1.05, 0.68, 0x2fd0c8, s[0], s[4] + 0.56, s[1]); core.castShadow = true; s[3] = core; });
+const SITE_HALF = 2.3; // 4.6m x 4.6m Plant Zones around each site center
+const SITE_ZONES = sites.map((s, idx) => ({
+  sIdx: idx, label: s[2], x: s[0], z: s[1], y: s[4],
+  hw: SITE_HALF, hd: SITE_HALF,
+  x1: s[0] - SITE_HALF, x2: s[0] + SITE_HALF,
+  z1: s[1] - SITE_HALF, z2: s[1] + SITE_HALF,
+  grp: null, borderMat: null, decalMat: null
+}));
+function getPlantZoneAt(x, z, y = 0) {
+  for (let i = 0; i < SITE_ZONES.length; i++) {
+    const z0 = SITE_ZONES[i];
+    if (x >= z0.x1 && x <= z0.x2 && z >= z0.z1 && z <= z0.z2 && Math.abs(y - z0.y) < 1.8) return z0;
+  }
+  return null;
+}
+function makePlantZoneDecalTex(label) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const g = cv.getContext('2d');
+  g.clearRect(0, 0, 256, 256);
+  // Subtle amber/teal tinted zone fill + diagonal caution border
+  g.fillStyle = 'rgba(255, 190, 60, 0.14)'; g.fillRect(10, 10, 236, 236);
+  g.save(); g.beginPath(); g.rect(10, 10, 236, 236); g.clip();
+  g.strokeStyle = 'rgba(47, 224, 200, 0.22)'; g.lineWidth = 6;
+  for (let k = -256; k < 512; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 256, 256); g.stroke(); }
+  g.restore();
+  // Inner crisp dashed amber frame
+  g.strokeStyle = 'rgba(255, 210, 76, 0.90)'; g.lineWidth = 7; g.strokeRect(10, 10, 236, 236);
+  g.setLineDash([18, 12]); g.strokeStyle = 'rgba(72, 245, 220, 0.85)'; g.lineWidth = 4; g.strokeRect(24, 24, 208, 208); g.setLineDash([]);
+  // Corner L-brackets
+  g.strokeStyle = 'rgba(255, 238, 150, 0.96)'; g.lineWidth = 8;
+  const br = 34;
+  [[10,10,1,1],[246,10,-1,1],[10,246,1,-1],[246,246,-1,-1]].forEach(([x,y,sx,sy]) => {
+    g.beginPath(); g.moveTo(x + sx * br, y); g.lineTo(x, y); g.lineTo(x, y + sy * br); g.stroke();
+  });
+  // Center ring + label
+  g.strokeStyle = 'rgba(255, 210, 76, 0.72)'; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 56, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(255, 242, 190, 0.88)'; g.font = 'bold 52px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, 128, 122);
+  g.fillStyle = 'rgba(110, 255, 232, 0.88)'; g.font = 'bold 17px system-ui'; g.fillText('PLANT ZONE', 128, 162);
+  return new T.CanvasTexture(cv);
+}
+// Build Site Plant Zone decals & floor-hugging glowing perimeter bars
+const pzBarGeo = new T.BoxGeometry(1, 0.055, 0.14);
+SITE_ZONES.forEach(z0 => {
+  const s = sites[z0.sIdx];
+  const core = box(0.62, 0.92, 0.62, 0x2fd0c8, s[0], s[4] + 0.50, s[1]); core.visible = false; s[3] = core;
+  const grp = new T.Group(); S.add(grp);
+  const decalMat = new T.MeshBasicMaterial({ map: makePlantZoneDecalTex(z0.label), transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const decal = new T.Mesh(new T.PlaneGeometry(z0.hw * 2, z0.hd * 2), decalMat);
+  decal.rotation.x = -Math.PI / 2; decal.position.set(z0.x, z0.y + 0.045, z0.z); grp.add(decal);
+  const borderMat = new T.MeshBasicMaterial({ color: 0xffc84a, transparent: true, opacity: 0.85, depthWrite: false });
+  const segs = 4, spanX = (z0.hw * 2) / segs, spanZ = (z0.hd * 2) / segs;
+  for (let i = 0; i < segs; i++) {
+    const px = z0.x1 + spanX * (i + 0.5);
+    const pz = z0.z1 + spanZ * (i + 0.5);
+    const nY = getFloorY(px, z0.z1, z0.y + 1.0) + 0.05, sY = getFloorY(px, z0.z2, z0.y + 1.0) + 0.05;
+    const wY = getFloorY(z0.x1, pz, z0.y + 1.0) + 0.05, eY = getFloorY(z0.x2, pz, z0.y + 1.0) + 0.05;
+    const bN = new T.Mesh(pzBarGeo, borderMat); bN.scale.set(spanX + 0.08, 1, 1); bN.position.set(px, nY, z0.z1); grp.add(bN);
+    const bS = new T.Mesh(pzBarGeo, borderMat); bS.scale.set(spanX + 0.08, 1, 1); bS.position.set(px, sY, z0.z2); grp.add(bS);
+    const bW = new T.Mesh(pzBarGeo, borderMat); bW.scale.set(spanZ + 0.08, 1, 1); bW.rotation.y = Math.PI / 2; bW.position.set(z0.x1, wY, pz); grp.add(bW);
+    const bE = new T.Mesh(pzBarGeo, borderMat); bE.scale.set(spanZ + 0.08, 1, 1); bE.rotation.y = Math.PI / 2; bE.position.set(z0.x2, eY, pz); grp.add(bE);
+  }
+  z0.grp = grp; z0.borderMat = borderMat; z0.decalMat = decalMat;
+});
+// Physical Dropped Overload Core Prop
+const coreDropMesh = new T.Group(); coreDropMesh.visible = false; S.add(coreDropMesh);
+const coreBodyMat = new T.MeshLambertMaterial({ color: 0x262f3a, emissive: 0x332000 });
+const coreGlowMat = new T.MeshBasicMaterial({ color: 0xffd24c });
+const coreRingMat = new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.72, side: T.DoubleSide, depthWrite: false });
+const coreDropBody = new T.Mesh(new T.OctahedronGeometry(0.28, 0), coreGlowMat); coreDropBody.position.set(0, 0.42, 0); coreDropMesh.add(coreDropBody);
+const coreDropBase = new T.Mesh(new T.CylinderGeometry(0.32, 0.36, 0.14, 8), coreBodyMat); coreDropBase.position.set(0, 0.08, 0); coreDropMesh.add(coreDropBase);
+const coreDropRing = new T.Mesh(new T.RingGeometry(0.45, 0.58, 20), coreRingMat); coreDropRing.rotation.x = -Math.PI / 2; coreDropRing.position.set(0, 0.04, 0); coreDropMesh.add(coreDropRing);
+const coreDropBeam = new T.Mesh(new T.CylinderGeometry(0.06, 0.18, 3.2, 8, 1, true), new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.24, side: T.DoubleSide, depthWrite: false })); coreDropBeam.position.set(0, 1.65, 0); coreDropMesh.add(coreDropBeam);
 
 // Humanoid Agent Materials & Shared Geometries
 const M_AGENT = {
@@ -1390,6 +1490,8 @@ const M_AGENT = {
   allyAccent: new T.MeshLambertMaterial({ color: 0x54f0d4, emissive: 0x0a3832 }),
   enCoat: new T.MeshLambertMaterial({ color: 0xc43832, emissive: 0x420b09 }),
   enAccent: new T.MeshLambertMaterial({ color: 0xffb84d, emissive: 0x4a2406 }),
+  reconCoat: new T.MeshBasicMaterial({ color: 0x00ffff, depthTest: false, transparent: true, opacity: 0.92 }),
+  reconAccent: new T.MeshBasicMaterial({ color: 0xffe27a, depthTest: false, transparent: true, opacity: 0.98 }),
   vest: new T.MeshLambertMaterial({ color: 0x252c36 }),
   pants: new T.MeshLambertMaterial({ color: 0x1e242c }),
   skin: new T.MeshLambertMaterial({ color: 0xe6b595 }),
@@ -1397,13 +1499,15 @@ const M_AGENT = {
   hair: new T.MeshLambertMaterial({ color: 0x21242b }),
   rifle: new T.MeshLambertMaterial({ color: 0x20262e }),
   rifleGlowE: new T.MeshBasicMaterial({ color: 0xff5a4d }),
-  rifleGlowA: new T.MeshBasicMaterial({ color: 0x54ffe4 })
+  rifleGlowA: new T.MeshBasicMaterial({ color: 0x54ffe4 }),
+  corePack: new T.MeshBasicMaterial({ color: 0xffd24c })
 };
 const GEO_A = {
   torso: new T.BoxGeometry(0.48, 0.58, 0.28), vest: new T.BoxGeometry(0.52, 0.36, 0.32), shldr: new T.BoxGeometry(0.18, 0.16, 0.24),
   head: new T.BoxGeometry(0.28, 0.30, 0.28), visor: new T.BoxGeometry(0.24, 0.09, 0.06), hair: new T.BoxGeometry(0.30, 0.12, 0.30),
   leg: new T.BoxGeometry(0.18, 0.66, 0.20), arm: new T.BoxGeometry(0.14, 0.44, 0.15),
   rifle: new T.BoxGeometry(0.07, 0.10, 0.64), rifleAcc: new T.BoxGeometry(0.08, 0.03, 0.34),
+  corePack: new T.BoxGeometry(0.26, 0.26, 0.14),
   hitHead: new T.BoxGeometry(0.46, 0.44, 0.46),
   hitBody: new T.BoxGeometry(0.84, 0.78, 0.58),
   hitLegs: new T.BoxGeometry(0.68, 0.86, 0.52)
@@ -1426,6 +1530,7 @@ for (let i = 0; i < 10; i++) {
   const head = new T.Mesh(GEO_A.head, M_AGENT.skin); head.position.set(0, 1.56, 0); head.castShadow = true; rig.add(head);
   const visor = new T.Mesh(GEO_A.visor, M_AGENT.visor); visor.position.set(0, 1.58, 0.13); rig.add(visor);
   const hair = new T.Mesh(GEO_A.hair, M_AGENT.enAccent); hair.position.set(0, 1.69, -0.01); rig.add(hair);
+  const corePack = new T.Mesh(GEO_A.corePack, M_AGENT.corePack); corePack.position.set(0, 1.12, -0.22); corePack.visible = false; rig.add(corePack);
   const legLPiv = new T.Group(); legLPiv.position.set(-0.13, 0.76, 0); rig.add(legLPiv);
   const legL = new T.Mesh(GEO_A.leg, M_AGENT.pants); legL.position.set(0, -0.35, 0); legL.castShadow = true; legLPiv.add(legL);
   const legRPiv = new T.Group(); legRPiv.position.set(0.13, 0.76, 0); rig.add(legRPiv);
@@ -1445,11 +1550,12 @@ for (let i = 0; i < 10; i++) {
 
   const a = {
     slot: i, active: false, id: '', name: 'Bot', isBot: true, isMe: false, team: 1,
-    g, rig, legL: legLPiv, legR: legRPiv, flashFx: fg, parts: [hbHead, hbBody, hbLegs],
+    g, rig, legL: legLPiv, legR: legRPiv, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
     coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rfAcc,
     visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf],
     hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6,
-    spot: 0, gap: 0, blind: 0, concuss: 0, losT: Math.random() * 0.1, sees: false, target: null, spotted: false,
+    spot: 0, gap: 0, blind: 0, concuss: 0, slowT: 0, reconT: 0, pingT: 0,
+    losT: Math.random() * 0.1, sees: false, target: null, spotted: false,
     gunId: 'vandal', eqAmmo: 25, eq: { smoke: 0, flash: 0, concuss: 0, grenade: 0 },
     s: null, sIdx: 0, idle: 0, kills: 0, holdT: 0, strafeDir: (i % 2 ? 1 : -1), strafeT: 0.5,
     tx: 0, ty: 0, tz: 0, tyaw: 0, moving: 0
@@ -1863,9 +1969,11 @@ button('c', 'CRCH', 'right:104px;bottom:24px;width:48px;height:48px', () => { cr
 button('j', 'JMP', 'right:164px;bottom:68px;width:48px;height:48px', () => { jumpQ = true; });
 button('s', 'ADS', 'right:106px;bottom:144px;width:48px;height:48px', () => { if (cur === 2 && !re) scope ^= 1; });
 button('sp', 'NEXT ALLY', 'bottom:68px;left:50%;transform:translateX(-50%);width:auto;height:36px;border-radius:18px;padding:0 16px;display:none', () => nextSpec());
-button('d', 'DROP', 'right:164px;bottom:128px;width:52px;height:36px;border-radius:18px;font-size:10px;border-color:#ffb020aa;color:#ffd885', () => dropEquippedGun());
-button('a', 'HOLD: ARM', 'right:168px;bottom:16px;width:96px;height:44px;border-radius:22px;border-color:#ffb020;color:#ffe27a', e => useId = e.pointerId);
+button('d', 'DROP', 'right:164px;bottom:128px;width:52px;height:36px;border-radius:18px;font-size:10px;border-color:#ffb020aa;color:#ffd885', () => { if (cur !== 3 && isDroppableGun(W[cur].id)) dropEquippedGun(); else if (coreCarrierId === myId && !armed) dropCoreAction(); });
+button('a', 'HOLD: ARM', 'right:168px;bottom:16px;width:96px;height:44px;border-radius:22px;border-color:#ffb020;color:#ffe27a', e => { useId = e.pointerId; onUsePressed(); });
 $('pickupBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); pickupNearestGun(); };
+$('dropCoreBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); dropCoreAction(); };
+$('silentArmBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); toggleSilentArmMode(); };
 
 const weapHub = $('weapHub'), weapWheel = $('weapWheel');
 const wwOpts = { 1: weapWheel.querySelector('.ww-up'), 0: weapWheel.querySelector('.ww-dn'), 3: weapWheel.querySelector('.ww-lt'), 2: weapWheel.querySelector('.ww-rt') };
@@ -1975,8 +2083,14 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit6') throwEquipment('flash');
   if (e.code === 'Digit7') throwEquipment('concuss');
   if (e.code === 'Digit8') throwEquipment('grenade');
-  if (e.code === 'KeyG' && !e.repeat) dropEquippedGun();
-  if (e.code === 'KeyE' && !e.repeat && nearLootGun && !(sites && !isFFA() && wait <= 0 && (attack ? (!armed && sites.some(s => Math.hypot(pos.x - s[0], pos.z - s[1]) < 2.8)) : (armed && Math.hypot(pos.x - armed[0], pos.z - armed[1]) < 2.8)))) pickupNearestGun();
+  if (e.code === 'KeyG' && !e.repeat) { if (cur !== 3 && isDroppableGun(W[cur].id)) dropEquippedGun(); else if (coreCarrierId === myId && !armed) dropCoreAction(); }
+  if (e.code === 'KeyH' && !e.repeat && coreCarrierId === myId && !armed) dropCoreAction();
+  if (e.code === 'KeyV' && !e.repeat && !isFFA() && coreCarrierId === myId && !armed) toggleSilentArmMode();
+  if (e.code === 'KeyE' && !e.repeat) {
+    const objT = getValidObjTarget();
+    if (objT) onUsePressed();
+    else if (nearLootGun) pickupNearestGun();
+  }
   if (e.code === 'KeyR') reload();
   if (e.code === 'KeyB' && !isFFA() && wait > 0 && hp > 0) { buyOpen = !buyOpen; renderBuyMenu(); }
 });
@@ -2280,7 +2394,28 @@ function handleHostMsg(pid, msg) {
       applyHostDamage(shooter, msg.hitId, dmg, gDef.n, zone, toV);
     }
   } else if (msg.t === 'ab' && !menu) {
+    const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
     if (msg.kind === 'Wall') { spawnRemoteWall(msg.x, msg.y, msg.z, msg.rot); netBroadcast({ t: 'fx', kind: 'wall', x: msg.x, y: msg.y, z: msg.z, rot: msg.rot }, pid); }
+    else if (msg.kind === 'Turret' && [msg.x, msg.y, msg.z, msg.yaw].every(Number.isFinite)) {
+      spawnTurretHost(pid, a.team, msg.x, msg.y, msg.z, msg.yaw, msg.depId);
+    } else if (msg.kind === 'Decoy' && [msg.x, msg.y, msg.z, msg.dx, msg.dz].every(Number.isFinite)) {
+      spawnDecoyHost(pid, a.team, msg.x, msg.y, msg.z, msg.dx, msg.dz, msg.depId);
+    } else if (msg.kind === 'Trip' && [msg.x, msg.y, msg.z, msg.nx, msg.nz].every(Number.isFinite)) {
+      spawnTripHost(pid, a.team, msg.x, msg.y, msg.z, msg.nx, msg.nz, msg.depId);
+    } else if (msg.kind === 'Bait' && [msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz].every(Number.isFinite)) {
+      spawnBaitHost(pid, a.team, msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz, msg.mode, msg.depId);
+    }
+  } else if (msg.t === 'depHit' && !menu && !isFFA()) {
+    const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
+    if (!msg.id || !Number.isFinite(msg.dmg)) return;
+    damageDeployableHost(shooter, msg.id, Math.max(1, Math.min(200, msg.dmg)));
+  } else if (msg.t === 'dropCore' && !menu && !isFFA()) {
+    if (pid === coreCarrierId && !armed) {
+      const a = activeActors.find(x => x.id === pid);
+      const lx = Number.isFinite(msg.x) ? msg.x : (a ? a.g.position.x : 0);
+      const lz = Number.isFinite(msg.z) ? msg.z : (a ? a.g.position.z : 0);
+      dropCoreHost(lx, getFloorY(lx, lz, a ? a.g.position.y + 0.5 : 1), lz, pid);
+    }
   } else if (msg.t === 'throwEq' && !menu && !isFFA()) {
     const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
     const d = EQ_DEFS[msg.eq]; if (!d) return;
@@ -2306,12 +2441,22 @@ function handleHostMsg(pid, msg) {
   } else if (msg.t === 'obj' && !menu && !isFFA()) {
     const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
     const isAtk = (a.team === attackTeam);
-    if (msg.act === 'arm' && isAtk && !armed && sites[msg.sIdx]) {
-      armed = sites[msg.sIdx]; clock = 27; bp = 0;
-      activeActors.forEach(b => { if (b.isBot) go(b, msg.sIdx); });
-      showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
-      netBroadcast({ t: 'fx', kind: 'banner', txt: `REACTOR ${armed[2]} ARMED!`, st: 'red', dur: 2.6 });
-      renderTopBar();
+    if (msg.act === 'arm' && isAtk && !armed && pid === coreCarrierId && sites[msg.sIdx]) {
+      armReactorHost(msg.sIdx, !!msg.silent, pid);
+    } else if (msg.act === 'overcharge' && isAtk && armed && !coreOvercharged) {
+      completeOverchargeHost(pid);
+    } else if (msg.act === 'defStart' && !isAtk && armed) {
+      defuseSound(true, armed[0], armed[1]);
+      netBroadcast({ t: 'fx', kind: 'defSound', start: true, x: armed[0], z: armed[1] });
+    } else if (msg.act === 'defProg' && !isAtk && armed && Number.isFinite(msg.p)) {
+      const clamped = Math.max(0, Math.min(6, msg.p));
+      if (clamped >= 3.0 && !defuseHalfLocked) {
+        defuseHalfLocked = true; defuseProg = 3.0;
+        netBroadcast({ t: 'fx', kind: 'defHalf' });
+        showBanner('DEFUSE CHECKPOINT LOCKED (50%)', 'gold', 1.8);
+      } else if (clamped >= defuseProg) {
+        defuseProg = clamped;
+      }
     } else if (msg.act === 'defuse' && !isAtk && armed) {
       endRound(attackTeam === 0 ? 1 : 0, 'reactor shut down');
     }
@@ -2328,7 +2473,7 @@ function handleClientMsg(msg) {
     renderLobby();
   } else if (msg.t === 'startMatch') {
     curMode = msg.mode;
-    initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns);
+    initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId);
   } else if (msg.t === 'round') {
     applyClientRound(msg);
   } else if (msg.t === 'snap') {
@@ -2336,6 +2481,14 @@ function handleClientMsg(msg) {
     clock = msg.clock; wait = msg.wait; over = msg.over; score = msg.score;
     attackTeam = msg.attackTeam; attack = (myTeam === attackTeam);
     armed = msg.armedIdx >= 0 ? sites[msg.armedIdx] : null;
+    if (msg.cc !== undefined) coreCarrierId = msg.cc || '';
+    if (msg.cd !== undefined) {
+      coreDropped = Array.isArray(msg.cd) ? { x: msg.cd[0], y: msg.cd[1], z: msg.cd[2] } : null;
+    }
+    if (msg.dh !== undefined) defuseHalfLocked = !!msg.dh;
+    if (msg.dp !== undefined && !isLocalDefusing) defuseProg = msg.dp;
+    if (msg.sh !== undefined) coreSilentHideT = msg.sh ? Math.max(coreSilentHideT, 0.25) : 0;
+    if (msg.oc !== undefined) coreOvercharged = !!msg.oc;
     for (const row of msg.e) {
       const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE] = row;
       if (id === myId) {
@@ -2345,7 +2498,7 @@ function handleClientMsg(msg) {
         if (myActor) { myActor.hp = hp; myActor.shield = shield; myActor.down = downE; myActor.kills = kills; }
         if (downE && wasAlive) {
           hp = 0; buyOpen = false; $('buyModal').style.display = 'none';
-          eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 }; flashOvT = 0; concussT = 0;
+          eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 }; flashOvT = 0; concussT = 0; slowT = 0; overcharging = false; overchargeProg = 0;
           renderEqStrip(); resetInputs();
         }
       } else {
@@ -2377,7 +2530,60 @@ function handleClientMsg(msg) {
     else if (msg.kind === 'lootDel') removeLootLocal(msg.id);
     else if (msg.kind === 'lootGrant' && msg.toId === myId) grantLootToLocal(msg.lKind, msg.itemId, msg.ammo);
     else if (msg.kind === 'wall') spawnRemoteWall(msg.x, msg.y, msg.z, msg.rot);
-    else if (msg.kind === 'banner') showBanner(msg.txt, msg.st || 'gold', msg.dur || 2.4);
+    else if (msg.kind === 'core') {
+      const prevCC = coreCarrierId;
+      coreCarrierId = msg.cc || '';
+      coreDropped = msg.cd ? { x: msg.cd[0], y: msg.cd[1], z: msg.cd[2] } : null;
+      if (coreCarrierId === myId && prevCC !== myId) { pickupSound(); showBanner('YOU PICKED UP THE CORE', 'gold', 1.8); }
+      renderTopBar();
+    } else if (msg.kind === 'coreArm') {
+      if (sites[msg.sIdx]) armed = sites[msg.sIdx];
+      clock = msg.clock || 27; coreSilent = !!msg.silent; coreSilentHideT = msg.silentHideT || 0;
+      coreCarrierId = ''; coreDropped = null; coreOvercharged = false;
+      if (attack) {
+        showBanner(msg.silent ? `REACTOR ${armed[2]} SILENTLY ARMED!` : `REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+        if (msg.planterId === myId) addCredits(300);
+      } else if (!msg.silent) {
+        showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+      }
+      renderTopBar();
+    } else if (msg.kind === 'overcharge') {
+      clock = msg.clock || 20; coreOvercharged = true;
+      if (msg.planterId === myId) addCredits(200);
+      if (armed) spawnEqRing(armed[0], armed[4], armed[1], 0xff7b52, 4.5, 0.45);
+      showBanner('REACTOR OVERCHARGED · 20s FUSE!', 'red', 2.6);
+      renderTopBar();
+    } else if (msg.kind === 'defSound') {
+      defuseSound(!!msg.start, msg.x, msg.z);
+    } else if (msg.kind === 'defHalf') {
+      defuseHalfLocked = true; defuseProg = Math.max(defuseProg, 3.0);
+      showBanner('DEFUSE CHECKPOINT LOCKED (50%)', 'gold', 1.8);
+    } else if (msg.kind === 'depAdd') {
+      spawnDeployableLocal(msg.dep);
+    } else if (msg.kind === 'depDel') {
+      removeDeployableLocal(msg.id, msg.x, msg.y, msg.z, msg.col);
+    } else if (msg.kind === 'depAim') {
+      const dp = deployables.find(d => d.id === msg.id);
+      if (dp && dp.head) dp.head.rotation.y = msg.yaw;
+    } else if (msg.kind === 'depChirp') {
+      turretChirpSound(msg.x, msg.z);
+    } else if (msg.kind === 'recon') {
+      if (msg.targetId === myId) { myReconT = Math.max(myReconT, msg.dur || 2.5); showBanner('DECOY TRIGGERED — REVEALED!', 'red', 2.0); }
+      else { const a = activeActors.find(q => q.id === msg.targetId); if (a) a.reconT = Math.max(a.reconT || 0, msg.dur || 2.5); }
+    } else if (msg.kind === 'slow') {
+      if (msg.targetId === myId) { slowT = Math.max(slowT, msg.dur || 1.2); showBanner('TRIP-LASER — SLOWED!', 'red', 1.2); }
+      else { const a = activeActors.find(q => q.id === msg.targetId); if (a) a.slowT = Math.max(a.slowT || 0, msg.dur || 1.2); }
+    } else if (msg.kind === 'tripPing') {
+      tripSnapSound(msg.x, msg.z);
+      if (msg.ownerTeam === myTeam) {
+        const a = activeActors.find(q => q.id === msg.targetId);
+        if (a) a.pingT = Math.max(a.pingT || 0, msg.dur || 3.0);
+        showBanner('TRIP-LASER TRIGGERED!', 'teal', 1.8);
+      }
+    } else if (msg.kind === 'baitFx') {
+      if (msg.mode === 'arm') fakeArmSound(msg.x, msg.z);
+      else fakeFootstepSound(msg.x, msg.z);
+    } else if (msg.kind === 'banner') showBanner(msg.txt, msg.st || 'gold', msg.dur || 2.4);
     else if (msg.kind === 'feed') addFeed(msg.killer, msg.w, msg.hs, msg.victim, msg.kTeam === myTeam ? 0 : 1);
     else if (msg.kind === 'killCredit' && msg.killerId === myId) {
       roundKills++; hitTick(msg.hs); killChime(roundKills, msg.hs); showKillMedallion(roundKills, msg.hs);
@@ -2420,7 +2626,7 @@ function copyTextSafe(text, onDone) {
   }
 }
 
-const AB = ['Dash', 'Scan', 'Wall'];
+const AB = ['Dash', 'Scan', 'Wall', 'Turret', 'Decoy', 'Trip', 'Bait'];
 let menu = 1;
 let netTab = urlRoomCode ? 'online' : 'offline'; // 'offline' | 'online'
 let curMode = 'bots5';
@@ -2784,12 +2990,74 @@ function defuseSound(start, x, z) {
   o.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(ac.destination); } else g.connect(ac.destination);
   o.start(t0); o.stop(t0 + (start ? 0.25 : 0.15));
 }
+function stereoConnect(node, x, z) {
+  const d = Math.hypot(x - C.position.x, z - C.position.z);
+  const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p).connect(ac.destination); }
+  else node.connect(ac.destination);
+  return Math.max(0.0, Math.min(1.0, 1.0 - d / 44));
+}
+function turretChirpSound(x, z) {
+  if (!ac) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(1240, t0); o.frequency.exponentialRampToValueAtTime(1880, t0 + 0.06);
+  o.frequency.setValueAtTime(1520, t0 + 0.08); o.frequency.exponentialRampToValueAtTime(2260, t0 + 0.14);
+  g.gain.setValueAtTime(0.18 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+  o.connect(g); o.start(t0); o.stop(t0 + 0.17);
+}
+function tripSnapSound(x, z) {
+  if (!ac) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const t0 = ac.currentTime;
+  [1680, 1120, 2100].forEach((fr, i) => {
+    const o = ac.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(fr, t0 + i * 0.05);
+    const og = ac.createGain(); og.gain.setValueAtTime(0.14 * att, t0 + i * 0.05); og.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.05 + 0.09);
+    o.connect(og).connect(g); o.start(t0 + i * 0.05); o.stop(t0 + i * 0.05 + 0.1);
+  });
+}
+function glitchPopSound(x, z) {
+  if (!ac) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(920, t0); o.frequency.exponentialRampToValueAtTime(180, t0 + 0.18);
+  g.gain.setValueAtTime(0.2 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.2);
+  o.connect(g); o.start(t0); o.stop(t0 + 0.21);
+}
+function fakeFootstepSound(x, z) {
+  if (!ac) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const t0 = ac.currentTime, n = Math.floor(ac.sampleRate * 0.065);
+  const buf = ac.createBuffer(1, n, ac.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 380 + Math.random() * 140; f.Q.value = 1.4;
+  g.gain.setValueAtTime(0.32 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07);
+  src.connect(f).connect(g); src.start(t0);
+}
+function fakeArmSound(x, z) {
+  if (!ac) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const t0 = ac.currentTime;
+  for (let i = 0; i < 4; i++) {
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(640 + i * 160, t0 + i * 0.14);
+    og.gain.setValueAtTime(0.2 * att, t0 + i * 0.14); og.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.14 + 0.09);
+    o.connect(og).connect(g); o.start(t0 + i * 0.14); o.stop(t0 + i * 0.14 + 0.1);
+  }
+}
+
+function isArmedVisibleToMe() {
+  return !!armed && (attack || coreSilentHideT <= 0);
+}
 
 function renderTopBar() {
   const clk = $('clk');
+  const visArmed = isArmedVisibleToMe();
   const m = Math.max(0, Math.floor(clock / 60)), s = Math.max(0, Math.ceil(clock % 60));
-  clk.textContent = armed ? `${Math.max(0, Math.ceil(clock))}s` : `${m}:${s < 10 ? '0' : ''}${s}`;
-  clk.classList.toggle('armed', !!armed);
+  clk.textContent = visArmed ? `${Math.max(0, Math.ceil(clock))}s` : `${m}:${s < 10 ? '0' : ''}${s}`;
+  clk.classList.toggle('armed', visArmed);
 
   if (isFFA()) {
     const all = [myActor, ...activeActors].filter(Boolean).sort((a, b) => b.kills - a.kills);
@@ -2801,9 +3069,10 @@ function renderTopBar() {
   } else {
     const myAl = activeActors.filter(a => a.team === myTeam);
     const myEn = activeActors.filter(a => a.team !== myTeam);
+    const showCoreTag = id => (!armed && coreCarrierId && id === coreCarrierId) ? ' has-core' : '';
     $('allyDots').innerHTML =
-      `<div class="tb-av ally me ${hp > 0 ? '' : 'dead'}">${(playerName[0] || 'U').toUpperCase()}</div>` +
-      myAl.map(a => `<div class="tb-av ally ${a.down ? 'dead' : ''}">${a.name[0]}</div>`).join('');
+      `<div class="tb-av ally me ${hp > 0 ? '' : 'dead'}${attack ? showCoreTag(myId) : ''}">${(playerName[0] || 'U').toUpperCase()}</div>` +
+      myAl.map(a => `<div class="tb-av ally ${a.down ? 'dead' : ''}${attack ? showCoreTag(a.id) : ''}">${a.name[0]}</div>`).join('');
     $('enDots').innerHTML = myEn.map(e => `<div class="tb-av en ${e.down ? 'dead' : ''}">${e.name[0]}</div>`).join('');
     $('sc0').textContent = score[myTeam];
     $('sc1').textContent = score[1 - myTeam];
@@ -3354,28 +3623,379 @@ function radar(force = false) {
   const X = x => (x + HALF_W) * 4, Z = z => (z + HALF_D) * 4;
   const dot = (x, z, r, c) => { g2.fillStyle = c; g2.beginPath(); g2.arc(X(x), Z(z), r * 4, 0, 7); g2.fill(); };
   g2.drawImage(miniBg, 0, 0);
+  const visArmed = isArmedVisibleToMe();
   if (!isFFA()) {
     g2.font = 'bold 16px system-ui';
     sites.forEach(q => {
-      g2.fillStyle = q === armed ? '#ff3b3088' : '#ffb02055';
-      g2.fillRect(X(q[0] - 2.6), Z(q[1] - 2.6), 20.8, 20.8);
-      dot(q[0], q[1], 1.7, q === armed ? '#ff3b30' : '#ffb020');
+      const isArm = visArmed && q === armed;
+      g2.fillStyle = isArm ? '#ff3b3088' : '#ffb02055';
+      g2.fillRect(X(q[0] - SITE_HALF), Z(q[1] - SITE_HALF), SITE_HALF * 8, SITE_HALF * 8);
+      dot(q[0], q[1], 1.7, isArm ? '#ff3b30' : '#ffb020');
       g2.fillStyle = '#000'; g2.fillText(q[2], X(q[0]) - 5, Z(q[1]) + 6);
     });
   }
   smokes.forEach(m => dot(m.position.x, m.position.z, 2.9, '#cfd6dcbb'));
+  // Dropped Core pulsing icon (visible to all attackers, and defenders with LOS)
+  if (!isFFA() && !armed && coreDropped) {
+    const canSeeCore = attack || (hp > 0 && hasLOS(C.position.x, C.position.y, C.position.z, coreDropped.x, coreDropped.y + 0.4, coreDropped.z)) ||
+      activeActors.some(a => a.team === myTeam && !a.down && hasLOS(a.g.position.x, a.g.position.y + 1.5, a.g.position.z, coreDropped.x, coreDropped.y + 0.4, coreDropped.z));
+    if (canSeeCore) {
+      const pulse = 1 + 0.35 * Math.sin(time * 9);
+      g2.strokeStyle = '#ffe27a'; g2.lineWidth = 3;
+      g2.beginPath(); g2.arc(X(coreDropped.x), Z(coreDropped.z), 2.1 * 4 * pulse, 0, 7); g2.stroke();
+      g2.fillStyle = '#ffd24c'; g2.beginPath();
+      const cx = X(coreDropped.x), cz = Z(coreDropped.z), sz = 6;
+      g2.moveTo(cx, cz - sz); g2.lineTo(cx + sz, cz); g2.lineTo(cx, cz + sz); g2.lineTo(cx - sz, cz); g2.closePath(); g2.fill();
+    }
+  }
+  // Allied Deployables on minimap
+  if (!isFFA()) {
+    for (let i = 0; i < deployables.length; i++) {
+      const dp = deployables[i];
+      if (!dp.active || dp.team !== myTeam) continue;
+      if (dp.kind === 'Turret') dot(dp.x, dp.z, 1.0, '#62f5ff');
+      else if (dp.kind === 'Trip') dot(dp.x, dp.z, 0.75, '#ffb020');
+      else if (dp.kind === 'Decoy') dot(dp.x, dp.z, 0.9, '#88ffffaa');
+      else if (dp.kind === 'Bait') dot(dp.x, dp.z, 0.85, '#c98aff');
+    }
+  }
   activeActors.forEach(a => {
     if (a.down) return;
     const isEn = isFFA() || a.team !== myTeam;
-    if (!isEn) { dot(a.g.position.x, a.g.position.z, 1.15, '#49e6cc'); return; }
-    let vis = scanT > 0 || a.spotted;
+    if (!isEn) {
+      dot(a.g.position.x, a.g.position.z, 1.15, '#49e6cc');
+      if (!isFFA() && !armed && coreCarrierId === a.id) {
+        g2.strokeStyle = '#ffd24c'; g2.lineWidth = 3;
+        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.0 * 4, 0, 7); g2.stroke();
+      }
+      return;
+    }
+    let vis = scanT > 0 || a.spotted || a.reconT > 0 || a.pingT > 0;
     if (!vis && hp > 0) vis = hasLOS(C.position.x, C.position.y, C.position.z, a.g.position.x, a.g.position.y + 1.5, a.g.position.z);
-    if (vis) dot(a.g.position.x, a.g.position.z, 1.2, '#ff5a4d');
+    if (vis) {
+      dot(a.g.position.x, a.g.position.z, a.pingT > 0 || a.reconT > 0 ? 1.5 : 1.2, a.reconT > 0 ? '#00ffff' : '#ff5a4d');
+      if (a.pingT > 0) {
+        g2.strokeStyle = '#ffe27a'; g2.lineWidth = 2;
+        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.4 * 4, 0, 7); g2.stroke();
+      }
+    }
   });
   if (hp > 0) {
     dot(pos.x, pos.z, 1.25, '#ffe27a');
+    if (!isFFA() && !armed && coreCarrierId === myId) {
+      g2.strokeStyle = '#ffd24c'; g2.lineWidth = 3;
+      g2.beginPath(); g2.arc(X(pos.x), Z(pos.z), 2.2 * 4, 0, 7); g2.stroke();
+    }
     g2.strokeStyle = '#ffe27a'; g2.lineWidth = 3; g2.beginPath();
     g2.moveTo(X(pos.x), Z(pos.z)); g2.lineTo(X(pos.x - Math.sin(yaw) * 4.4), Z(pos.z - Math.cos(yaw) * 4.4)); g2.stroke();
+  }
+}
+
+// =========================================================================
+// PHASE 2 DEPLOYABLE ABILITIES: TURRET, DECOY, TRIP-LASER & AUDIO BAIT
+// =========================================================================
+const deployables = [];
+let depSeq = 1;
+const depHitMat = new T.MeshBasicMaterial({ visible: false });
+const M_DEP = {
+  metal: new T.MeshLambertMaterial({ color: 0x2a333e }),
+  allyGlow: new T.MeshBasicMaterial({ color: 0x45f5de }),
+  enGlow: new T.MeshBasicMaterial({ color: 0xff5a4d }),
+  holo: new T.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: 0.46, depthWrite: false }),
+  holoAcc: new T.MeshBasicMaterial({ color: 0xaaffff, transparent: true, opacity: 0.65, depthWrite: false }),
+  tripBeamAlly: new T.MeshBasicMaterial({ color: 0x45f5de, transparent: true, opacity: 0.42, depthWrite: false }),
+  tripBeamEn: new T.MeshBasicMaterial({ color: 0xff5247, transparent: true, opacity: 0.55, depthWrite: false }),
+  baitBody: new T.MeshLambertMaterial({ color: 0x3b2c4e, emissive: 0x220c38 }),
+  baitGlow: new T.MeshBasicMaterial({ color: 0xc98aff })
+};
+const GEO_DEP = {
+  turLeg: new T.BoxGeometry(0.08, 0.72, 0.08),
+  turHub: new T.BoxGeometry(0.32, 0.22, 0.32),
+  turHead: new T.BoxGeometry(0.38, 0.26, 0.46),
+  turBarrel: new T.BoxGeometry(0.09, 0.09, 0.42),
+  turVisor: new T.BoxGeometry(0.26, 0.08, 0.06),
+  turHit: new T.BoxGeometry(0.75, 1.05, 0.75),
+  decoyHit: new T.BoxGeometry(0.84, 1.95, 0.65),
+  tripAnchor: new T.BoxGeometry(0.22, 0.22, 0.22),
+  tripHit: new T.BoxGeometry(0.45, 0.45, 0.45),
+  baitPod: new T.CylinderGeometry(0.14, 0.17, 0.12, 8)
+};
+
+function clearAllDeployables() {
+  for (let i = 0; i < deployables.length; i++) S.remove(deployables[i].g);
+  deployables.length = 0;
+}
+function spawnGlitchSparks(x, y, z, col = 0x2ef2ff) {
+  const matUse = col === 0x2ef2ff ? sparkMatLegs : col === 0xffd24c ? sparkMatHS : sparkMatBody;
+  for (let i = 0; i < 16; i++) {
+    const s = SPARK_POOL[sparkIdx]; sparkIdx = (sparkIdx + 1) % SPARK_POOL.length;
+    s.m.material = matUse; s.m.position.set(x, y, z); s.m.visible = true; s.m.scale.setScalar(1.25);
+    const ang = Math.random() * Math.PI * 2, spd = 2.8 + Math.random() * 5.2;
+    s.vx = Math.cos(ang) * spd; s.vy = 1.6 + Math.random() * 3.8; s.vz = Math.sin(ang) * spd; s.t = 0.28 + Math.random() * 0.16;
+  }
+}
+function buildTurretMesh(isAlly) {
+  const g = new T.Group();
+  const glow = isAlly ? M_DEP.allyGlow : M_DEP.enGlow;
+  for (let k = 0; k < 3; k++) {
+    const ang = k * (Math.PI * 2 / 3);
+    const leg = new T.Mesh(GEO_DEP.turLeg, M_DEP.metal);
+    leg.position.set(Math.sin(ang) * 0.24, 0.33, Math.cos(ang) * 0.24);
+    leg.rotation.set(Math.cos(ang) * 0.38, 0, -Math.sin(ang) * 0.38);
+    g.add(leg);
+  }
+  const hub = new T.Mesh(GEO_DEP.turHub, M_DEP.metal); hub.position.set(0, 0.66, 0); g.add(hub);
+  const head = new T.Group(); head.position.set(0, 0.88, 0); g.add(head);
+  const body = new T.Mesh(GEO_DEP.turHead, M_DEP.metal); head.add(body);
+  const barrel = new T.Mesh(GEO_DEP.turBarrel, M_DEP.metal); barrel.position.set(0, 0, -0.34); head.add(barrel);
+  const visor = new T.Mesh(GEO_DEP.turVisor, glow); visor.position.set(0, 0.04, -0.23); head.add(visor);
+  const hitMesh = new T.Mesh(GEO_DEP.turHit, depHitMat); hitMesh.position.set(0, 0.54, 0); g.add(hitMesh);
+  return { g, head, hitMesh };
+}
+function buildDecoyMesh() {
+  const g = new T.Group(), rig = new T.Group(); rig.scale.setScalar(CHAR_SCALE); g.add(rig);
+  const torso = new T.Mesh(GEO_A.torso, M_DEP.holo); torso.position.set(0, 1.08, 0); rig.add(torso);
+  const head = new T.Mesh(GEO_A.head, M_DEP.holoAcc); head.position.set(0, 1.56, 0); rig.add(head);
+  const legLPiv = new T.Group(); legLPiv.position.set(-0.13, 0.76, 0); rig.add(legLPiv);
+  const legL = new T.Mesh(GEO_A.leg, M_DEP.holo); legL.position.set(0, -0.35, 0); legLPiv.add(legL);
+  const legRPiv = new T.Group(); legRPiv.position.set(0.13, 0.76, 0); rig.add(legRPiv);
+  const legR = new T.Mesh(GEO_A.leg, M_DEP.holo); legR.position.set(0, -0.35, 0); legRPiv.add(legR);
+  const armL = new T.Mesh(GEO_A.arm, M_DEP.holo); armL.position.set(-0.24, 1.14, 0.18); armL.rotation.set(-1.15, 0.35, 0); rig.add(armL);
+  const armR = new T.Mesh(GEO_A.arm, M_DEP.holo); armR.position.set(0.24, 1.14, 0.16); armR.rotation.set(-1.25, -0.1, 0); rig.add(armR);
+  const rf = new T.Mesh(GEO_A.rifle, M_DEP.holoAcc); rf.position.set(0.20, 1.19, 0.42); rig.add(rf);
+  const hitMesh = new T.Mesh(GEO_DEP.decoyHit, depHitMat); hitMesh.position.set(0, 0.98, 0); g.add(hitMesh);
+  return { g, legL: legLPiv, legR: legRPiv, hitMesh };
+}
+function spawnDeployableLocal(info) {
+  if (!info || !info.id) return null;
+  if (deployables.some(d => d.id === info.id)) return null;
+  const isAlly = !isFFA() && info.team === myTeam;
+  let dp = { ...info, active: true, life: info.life || 20, g: null, head: null, legL: null, legR: null, hitMesh: null };
+  if (info.kind === 'Turret') {
+    const built = buildTurretMesh(isAlly);
+    built.g.position.set(info.x, info.y, info.z);
+    built.head.rotation.y = info.yaw || 0;
+    built.hitMesh.userData = { dep: dp };
+    dp.g = built.g; dp.head = built.head; dp.hitMesh = built.hitMesh;
+    dp.baseYaw = info.yaw || 0; dp.curYaw = info.yaw || 0;
+    dp.hp = info.hp || 75; dp.maxHp = 75; dp.burstLeft = 0; dp.burstT = 0; dp.cd = 0.4; dp.targetId = '';
+  } else if (info.kind === 'Decoy') {
+    const built = buildDecoyMesh();
+    built.g.position.set(info.x, info.y, info.z);
+    built.g.rotation.y = Math.atan2(info.dx || 0, info.dz || 1);
+    built.hitMesh.userData = { dep: dp };
+    dp.g = built.g; dp.legL = built.legL; dp.legR = built.legR; dp.hitMesh = built.hitMesh;
+    dp.hp = 1; dp.life = info.life || 8.0; dp.stride = 0; dp.stopped = false;
+  } else if (info.kind === 'Trip') {
+    const g = new T.Group();
+    const anchor = new T.Mesh(GEO_DEP.tripAnchor, M_DEP.metal); g.add(anchor);
+    const diode = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), isAlly ? M_DEP.allyGlow : M_DEP.enGlow); g.add(diode);
+    const bx = info.x2 - info.x, bz = info.z2 - info.z, len = Math.max(0.2, Math.hypot(bx, bz));
+    const beam = new T.Mesh(new T.BoxGeometry(0.035, 0.035, len), isAlly ? M_DEP.tripBeamAlly : M_DEP.tripBeamEn);
+    beam.position.set(bx * 0.5, 0, bz * 0.5);
+    beam.rotation.y = Math.atan2(bx, bz);
+    g.add(beam);
+    const hitMesh = new T.Mesh(GEO_DEP.tripHit, depHitMat); g.add(hitMesh);
+    hitMesh.userData = { dep: dp };
+    g.position.set(info.x, info.y, info.z);
+    dp.g = g; dp.hitMesh = hitMesh; dp.hp = info.hp || 30; dp.life = 999;
+  } else if (info.kind === 'Bait') {
+    const g = new T.Group();
+    const pod = new T.Mesh(GEO_DEP.baitPod, M_DEP.baitBody); g.add(pod);
+    const led = new T.Mesh(new T.SphereGeometry(0.06, 6, 6), M_DEP.baitGlow); led.position.set(0, 0.09, 0); g.add(led);
+    g.position.set(info.x, info.y, info.z);
+    dp.g = g; dp.settled = false; dp.settleT = 0.5; dp.playT = info.mode === 'arm' ? 2.0 : 4.0; dp.tickT = 0; dp.life = 6.0;
+  } else return null;
+  S.add(dp.g);
+  deployables.push(dp);
+  return dp;
+}
+function removeDeployableLocal(id, fxX, fxY, fxZ, col) {
+  const idx = deployables.findIndex(d => d.id === id);
+  if (idx >= 0) {
+    const d = deployables[idx];
+    d.active = false;
+    S.remove(d.g);
+    deployables.splice(idx, 1);
+    spawnGlitchSparks(fxX != null ? fxX : d.x, fxY != null ? fxY : d.y + 0.5, fxZ != null ? fxZ : d.z, col || 0x2ef2ff);
+    if (d.kind === 'Decoy' || d.kind === 'Turret') glitchPopSound(fxX != null ? fxX : d.x, fxZ != null ? fxZ : d.z);
+  }
+}
+function removeDeployableHost(d, col = 0x2ef2ff) {
+  const { id, x, y, z } = d;
+  removeDeployableLocal(id, x, y + 0.5, z, col);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'depDel', id, x: +x.toFixed(2), y: +(y + 0.5).toFixed(2), z: +z.toFixed(2), col });
+}
+function spawnTurretHost(ownerId, team, x, y, z, yawDir, customId) {
+  const old = deployables.find(d => d.kind === 'Turret' && d.ownerId === ownerId);
+  if (old) removeDeployableHost(old, 0xffd24c);
+  const fy = getFloorY(x, z, y + 0.8);
+  const info = { id: customId || ('dp_' + (depSeq++)), kind: 'Turret', ownerId, team, x: +x.toFixed(2), y: +fy.toFixed(2), z: +z.toFixed(2), yaw: +yawDir.toFixed(2), hp: 75, life: 45 };
+  spawnDeployableLocal(info);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'depAdd', dep: info });
+}
+function spawnDecoyHost(ownerId, team, x, y, z, dx, dz, customId) {
+  const fy = getFloorY(x, z, y + 0.8), l = Math.hypot(dx, dz) || 1;
+  const info = { id: customId || ('dp_' + (depSeq++)), kind: 'Decoy', ownerId, team, x: +x.toFixed(2), y: +fy.toFixed(2), z: +z.toFixed(2), dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), hp: 1, life: 8.0 };
+  spawnDeployableLocal(info);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'depAdd', dep: info });
+}
+function spawnTripHost(ownerId, team, x, y, z, nx, nz, customId) {
+  const l = Math.hypot(nx, nz) || 1, dx = nx / l, dz = nz / l;
+  const hitD = raycastEnv(x + dx * 0.08, y, z + dz * 0.08, dx, 0, dz, 4.5, false);
+  const span = hitD >= 0 ? Math.max(0.35, Math.min(4.5, hitD)) : 4.5;
+  const info = { id: customId || ('dp_' + (depSeq++)), kind: 'Trip', ownerId, team, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), x2: +(x + dx * span).toFixed(2), z2: +(z + dz * span).toFixed(2), hp: 30, life: 999 };
+  spawnDeployableLocal(info);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'depAdd', dep: info });
+}
+function spawnBaitHost(ownerId, team, x, y, z, vx, vy0, vz, mode, customId) {
+  const info = { id: customId || ('dp_' + (depSeq++)), kind: 'Bait', ownerId, team, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), vx: +vx.toFixed(2), vy: +vy0.toFixed(2), vz: +vz.toFixed(2), mode: mode === 'arm' ? 'arm' : 'steps', life: 6.0 };
+  spawnDeployableLocal(info);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'depAdd', dep: info });
+}
+function damageDeployableHost(shooter, depId, dmg) {
+  const d = deployables.find(q => q.active && q.id === depId);
+  if (!d || (!isFFA() && d.team === shooter.team)) return;
+  d.hp -= dmg;
+  if (d.hp <= 0) {
+    if (d.kind === 'Decoy') {
+      // Reveal shooter through walls + minimap ping for 2.5s!
+      const dur = 2.5;
+      if (shooter.id === myId) { myReconT = Math.max(myReconT, dur); showBanner('DECOY TRIGGERED — REVEALED!', 'red', 2.0); }
+      else { shooter.reconT = Math.max(shooter.reconT || 0, dur); shooter.pingT = Math.max(shooter.pingT || 0, dur); }
+      if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'recon', targetId: shooter.id, dur });
+      removeDeployableHost(d, 0x2ef2ff);
+    } else if (d.kind === 'Turret') {
+      removeDeployableHost(d, 0xffd24c);
+    } else if (d.kind === 'Trip') {
+      removeDeployableHost(d, 0xff5a4d);
+    }
+  }
+}
+function ptSegDist2D(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  if (l2 < 1e-6) return Math.hypot(px - ax, pz - az);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+}
+function updateDeployables(dt) {
+  const isClient = NET.role === 'client';
+  const cosCone = Math.cos(55 * Math.PI / 180); // 110 degree forward cone
+  for (let i = deployables.length - 1; i >= 0; i--) {
+    const d = deployables[i]; if (!d.active) continue;
+    d.life -= dt;
+    if (d.kind === 'Decoy') {
+      if (!d.stopped) {
+        const sp = 4.2, nx = d.x + d.dx * sp * dt, nz = d.z + d.dz * sp * dt;
+        if (navFree(nx, nz)) {
+          d.x = nx; d.z = nz; d.y = getFloorY(d.x, d.z, d.y + 0.5);
+          d.g.position.set(d.x, d.y, d.z);
+          d.stride += dt * 10; d.legL.rotation.x = Math.sin(d.stride) * 0.58; d.legR.rotation.x = -Math.sin(d.stride) * 0.58;
+        } else { d.stopped = true; d.legL.rotation.x = 0; d.legR.rotation.x = 0; }
+      }
+      if (!isClient && d.life <= 0) removeDeployableHost(d, 0x2ef2ff);
+    } else if (d.kind === 'Bait') {
+      if (!d.settled) {
+        d.settleT -= dt; d.vy -= 14 * dt;
+        const nx = d.x + d.vx * dt, nz = d.z + d.vz * dt, ny = d.y + d.vy * dt;
+        if (navFree(nx, nz)) { d.x = nx; d.z = nz; } else { d.vx = 0; d.vz = 0; }
+        const fy = getFloorY(d.x, d.z, d.y + 0.5) + 0.08;
+        if (ny <= fy) { d.y = fy; d.vy = 0; d.vx *= 0.4; d.vz *= 0.4; if (d.settleT <= 0.15) d.settled = true; } else d.y = ny;
+        if (d.settleT <= 0) { d.y = fy; d.settled = true; }
+        d.g.position.set(d.x, d.y, d.z);
+      } else if (!isClient && d.playT > 0) {
+        d.playT -= dt; d.tickT -= dt;
+        if (d.tickT <= 0) {
+          d.tickT = d.mode === 'arm' ? 0.65 : 0.42;
+          if (d.mode === 'arm') fakeArmSound(d.x, d.z); else fakeFootstepSound(d.x, d.z);
+          if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'baitFx', mode: d.mode, x: d.x, z: d.z });
+        }
+      }
+      if (!isClient && d.life <= 0) removeDeployableHost(d, 0x2ef2ff);
+    } else if (d.kind === 'Trip' && !isClient && wait <= 0 && over <= 0) {
+      // Check enemies crossing the beam
+      const checkEnt = (entId, team, ex, ey, ez) => {
+        if (!isFFA() && team === d.team) return false;
+        if (Math.abs(ey + 0.9 - d.y) > 1.35) return false;
+        if (ptSegDist2D(ex, ez, d.x, d.z, d.x2, d.z2) < 0.55) {
+          tripSnapSound(ex, ez);
+          if (entId === myId) { slowT = Math.max(slowT, 1.2); showBanner('TRIP-LASER — SLOWED!', 'red', 1.2); }
+          else {
+            const a = activeActors.find(q => q.id === entId);
+            if (a) { a.slowT = Math.max(a.slowT || 0, 1.2); a.pingT = Math.max(a.pingT || 0, 3.0); }
+          }
+          if (d.team === myTeam) showBanner('TRIP-LASER TRIGGERED!', 'teal', 1.8);
+          if (NET.role === 'host') {
+            netBroadcast({ t: 'fx', kind: 'slow', targetId: entId, dur: 1.2 });
+            netBroadcast({ t: 'fx', kind: 'tripPing', targetId: entId, ownerTeam: d.team, x: ex, z: ez, dur: 3.0 });
+          }
+          removeDeployableHost(d, 0xff5a4d);
+          return true;
+        }
+        return false;
+      };
+      let tripped = hp > 0 && checkEnt(myId, myTeam, pos.x, pos.y, pos.z);
+      if (!tripped) {
+        for (const a of activeActors) {
+          if (a.down) continue;
+          if (checkEnt(a.id, a.team, a.g.position.x, a.g.position.y, a.g.position.z)) break;
+        }
+      }
+    } else if (d.kind === 'Turret' && !isClient && wait <= 0 && over <= 0) {
+      // Find closest enemy in 110 deg cone within 24m + LOS
+      const fx = -Math.sin(d.baseYaw), fz = -Math.cos(d.baseYaw);
+      let best = null, bestD = 24.0;
+      const testT = (id, team, tx, ty, tz) => {
+        if (!isFFA() && team === d.team) return;
+        const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
+        if (dist > bestD || dist < 0.4) return;
+        const dot = (dx * fx + dz * fz) / dist;
+        if (dot < cosCone) return;
+        if (!hasLOS(d.x, d.y + 0.92, d.z, tx, ty + 1.25, tz)) return;
+        bestD = dist; best = { id, x: tx, y: ty + 1.25, z: tz };
+      };
+      if (hp > 0) testT(myId, myTeam, pos.x, pos.y, pos.z);
+      for (const a of activeActors) if (!a.down) testT(a.id, a.team, a.g.position.x, a.g.position.y, a.g.position.z);
+      if (best) {
+        const wantYaw = Math.atan2(-(best.x - d.x), -(best.z - d.z));
+        let diff = ((wantYaw - d.curYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        d.curYaw += diff * Math.min(1, dt * 10);
+        d.head.rotation.y = d.curYaw;
+        if (d.targetId !== best.id) {
+          d.targetId = best.id; turretChirpSound(d.x, d.z);
+          if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'depChirp', x: d.x, z: d.z });
+        }
+        // Spot on minimap for turret owner's team
+        if (d.team === myTeam && best.id !== myId) {
+          const ba = activeActors.find(q => q.id === best.id);
+          if (ba) ba.spotted = true;
+        }
+        d.cd -= dt;
+        if (d.burstLeft > 0) {
+          d.burstT -= dt;
+          if (d.burstT <= 0) {
+            d.burstLeft--; d.burstT = 0.11;
+            const fromV = new T.Vector3(d.x, d.y + 0.92, d.z), toV = new T.Vector3(best.x, best.y, best.z);
+            addTracer(fromV, toV); gunSound(0, 0.22, 0);
+            if (NET.role === 'host') {
+              netBroadcast({ t: 'fx', kind: 'depAim', id: d.id, yaw: +d.curYaw.toFixed(2) }, null, true);
+              netBroadcast({ t: 'fx', kind: 'tracer', from: [fromV.x, fromV.y, fromV.z], to: [toV.x, toV.y, toV.z], w: 0 }, null, true);
+            }
+            const owner = d.ownerId === myId ? myActor : (activeActors.find(a => a.id === d.ownerId) || { id: d.ownerId, name: 'Turret', team: d.team, isBot: true, isMe: false, kills: 0 });
+            applyHostDamage(owner, best.id, 8, 'Turret', 'body', toV);
+          }
+        } else if (d.cd <= 0) {
+          d.burstLeft = 3; d.burstT = 0; d.cd = 1.2;
+        }
+      } else {
+        d.targetId = ''; d.burstLeft = 0;
+        const idleYaw = d.baseYaw + Math.sin(time * 1.1) * 0.65;
+        let diff = ((idleYaw - d.curYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        d.curYaw += diff * Math.min(1, dt * 4);
+        d.head.rotation.y = d.curYaw;
+      }
+      if (d.life <= 0) removeDeployableHost(d, 0xffd24c);
+    }
   }
 }
 
@@ -3406,8 +4026,47 @@ function use(i, id, y0 = 0, el = null) {
   }
   used[i] = 1;
   const ax = -Math.sin(yaw), az = -Math.cos(yaw);
+  const depId = myId + '_d' + (depSeq++);
   if (n === 'Dash') { const l = vel.length(); dash = l > 0.5 ? [vel.x / l, vel.y / l] : [ax, az]; dashT = 0.22; }
-  if (n === 'Scan') { scanT = 3.2; showBanner('RECON SCAN ACTIVE', 'teal', 2.0); }
+  else if (n === 'Scan') { scanT = 3.2; showBanner('RECON SCAN ACTIVE', 'teal', 2.0); }
+  else if (n === 'Turret') {
+    const rayD = raycastEnv(pos.x, pos.y + 0.9, pos.z, ax, 0, az, 1.8, false);
+    const d = rayD >= 0 ? Math.max(0.55, rayD - 0.4) : 1.6;
+    const tx = pos.x + ax * d, tz = pos.z + az * d, ty = getFloorY(tx, tz, pos.y + 0.5);
+    if (NET.role === 'client') netSendHost({ t: 'ab', kind: 'Turret', depId, x: tx, y: ty, z: tz, yaw });
+    else spawnTurretHost(myId, myTeam, tx, ty, tz, yaw, depId);
+    turretChirpSound(tx, tz); showBanner('TURRET DEPLOYED', 'teal', 1.4);
+  } else if (n === 'Decoy') {
+    const rayD = raycastEnv(pos.x, pos.y + 0.9, pos.z, ax, 0, az, 1.4, false);
+    const d = rayD >= 0 ? Math.max(0.4, rayD - 0.4) : 1.1;
+    const dx = pos.x + ax * d, dz = pos.z + az * d, dy = getFloorY(dx, dz, pos.y + 0.5);
+    if (NET.role === 'client') netSendHost({ t: 'ab', kind: 'Decoy', depId, x: dx, y: dy, z: dz, dx: ax, dz: az });
+    else spawnDecoyHost(myId, myTeam, dx, dy, dz, ax, az, depId);
+    showBanner('HOLO-DECOY DEPLOYED', 'teal', 1.3);
+  } else if (n === 'Trip') {
+    const fwd = new T.Vector3(0, 0, -1).applyQuaternion(C.quaternion).normalize();
+    const hitD = raycastEnv(C.position.x, C.position.y, C.position.z, fwd.x, fwd.y, fwd.z, 4.0, false);
+    let axp, ayp, azp, nx, nz;
+    if (hitD >= 0) {
+      axp = C.position.x + fwd.x * hitD; ayp = Math.max(getFloorY(axp, C.position.z + fwd.z * hitD, pos.y + 1) + 0.65, C.position.y + fwd.y * hitD); azp = C.position.z + fwd.z * hitD;
+      const nrm = estimateBounceNormal(axp, ayp, azp, fwd.x, fwd.y, fwd.z);
+      if (Math.abs(nrm[1]) > 0.7) { nx = -az; nz = ax; ayp = getFloorY(axp, azp, pos.y + 0.8) + 0.75; }
+      else { nx = nrm[0]; nz = nrm[2]; }
+    } else {
+      axp = pos.x + ax * 2.0; azp = pos.z + az * 2.0; ayp = getFloorY(axp, azp, pos.y + 0.5) + 0.75; nx = -az; nz = ax;
+    }
+    if (NET.role === 'client') netSendHost({ t: 'ab', kind: 'Trip', depId, x: axp, y: ayp, z: azp, nx, nz });
+    else spawnTripHost(myId, myTeam, axp, ayp, azp, nx, nz, depId);
+    tripSnapSound(axp, azp); showBanner('TRIP-LASER ARMED', 'teal', 1.3);
+  } else if (n === 'Bait') {
+    const fwd = new T.Vector3(0, 0, -1).applyQuaternion(C.quaternion).normalize();
+    const ox = C.position.x + fwd.x * 0.5, oy = C.position.y - 0.1, oz = C.position.z + fwd.z * 0.5;
+    const vx = fwd.x * 10.5, vy0 = fwd.y * 8.0 + 2.5, vz = fwd.z * 10.5;
+    const mode = getPlantZoneAt(pos.x, pos.z, pos.y) ? 'arm' : 'steps';
+    if (NET.role === 'client') netSendHost({ t: 'ab', kind: 'Bait', depId, x: ox, y: oy, z: oz, vx, vy: vy0, vz, mode });
+    else spawnBaitHost(myId, myTeam, ox, oy, oz, vx, vy0, vz, mode, depId);
+    showBanner(mode === 'arm' ? 'BAIT POD: FAKE ARM' : 'BAIT POD: FAKE STEPS', 'teal', 1.4);
+  }
 }
 addEventListener('keydown', e => { if (e.repeat || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; if (e.code === 'KeyQ') use(0, e.code, 0); if (e.code === 'KeyF') use(1, e.code, 0); });
 addEventListener('keyup', e => { if (hold && hold.id === e.code) placeWall(); });
@@ -3418,6 +4077,105 @@ addEventListener('keyup', e => { if (hold && hold.id === e.code) placeWall(); })
 let useId = null, wait = 0, over = 0, clock = 100, armed = null, prog = 0, bp = 0, hp = 100, siteIdx = 0;
 let beep = 0, defTick = 0, wasDefusing = false, lastEnemyCall = 0, attackTeam = 0, attack = true, score = [0, 0];
 let last = performance.now(), time = 0, specIdx = 0, specBot = null, specGun = false, camYaw = 0, lastClockSec = -1;
+
+// Phase 2 State: Overload Core, Plant/Defuse Mind Games & Status Effects
+let coreCarrierId = '', coreDropped = null, coreDropCd = {}, droppedCoreField = null;
+let silentArmMode = false, coreSilent = false, coreSilentHideT = 0, coreSilentBannerPending = false;
+let coreOvercharged = false, overcharging = false, overchargeProg = 0;
+let defuseProg = 0, defuseHalfLocked = false, isLocalDefusing = false;
+let slowT = 0, myReconT = 0, lastDefSyncT = 0;
+
+function pickCoreCarrier() {
+  const all = [myActor, ...activeActors].filter(Boolean);
+  const atks = all.filter(e => e.team === attackTeam);
+  if (!atks.length) return '';
+  const humans = atks.filter(e => !e.isBot);
+  const pool = humans.length ? humans : atks;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+function resetCoreState() {
+  coreCarrierId = ''; coreDropped = null; coreDropCd = {}; droppedCoreField = null;
+  coreSilent = false; coreSilentHideT = 0; coreSilentBannerPending = false;
+  coreOvercharged = false; overcharging = false; overchargeProg = 0;
+  defuseProg = 0; defuseHalfLocked = false; isLocalDefusing = false;
+  coreDropMesh.visible = false;
+}
+function computeCoreDropField() {
+  droppedCoreField = coreDropped ? field([coreDropped.x, coreDropped.z]) : null;
+}
+function dropCoreHost(x, y, z, dropperId = '') {
+  if (isFFA() || armed) return;
+  const fy = getFloorY(x, z, y + 0.6);
+  coreCarrierId = '';
+  coreDropped = { x: +x.toFixed(2), y: +fy.toFixed(2), z: +z.toFixed(2) };
+  if (dropperId) coreDropCd[dropperId] = 1.4;
+  computeCoreDropField();
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'core', cc: '', cd: [coreDropped.x, coreDropped.y, coreDropped.z] });
+  if (attack) showBanner('CORE DROPPED', 'gold', 1.8);
+  renderTopBar();
+}
+function dropCoreAction() {
+  if (isFFA() || menu || over > 0 || hp <= 0 || buyOpen || armed || coreCarrierId !== myId) return;
+  const ax = -Math.sin(yaw), az = -Math.cos(yaw);
+  const envD = raycastEnv(pos.x, pos.y + 0.9, pos.z, ax, 0, az, 1.35, false);
+  const d = envD >= 0 ? Math.max(0.25, envD - 0.35) : 1.05;
+  const lx = pos.x + ax * d, lz = pos.z + az * d;
+  coreCarrierId = '';
+  if (NET.role === 'client') netSendHost({ t: 'dropCore', x: lx, z: lz });
+  else dropCoreHost(lx, getFloorY(lx, lz, pos.y + 0.5), lz, myId);
+  pickupSound();
+  renderTopBar();
+}
+function toggleSilentArmMode() {
+  silentArmMode = !silentArmMode;
+  const sb = $('silentArmBtn');
+  if (sb) { sb.classList.toggle('on', silentArmMode); sb.textContent = silentArmMode ? 'MODE: SILENT (6s)' : 'MODE: NORMAL (4s)'; }
+}
+function armReactorHost(sIdx, silent, planterId) {
+  if (!sites[sIdx] || armed) return;
+  armed = sites[sIdx]; clock = 27; bp = 0;
+  coreCarrierId = ''; coreDropped = null; droppedCoreField = null;
+  coreSilent = !!silent; coreSilentHideT = silent ? 4.0 : 0; coreSilentBannerPending = !!silent;
+  coreOvercharged = false; defuseProg = 0; defuseHalfLocked = false;
+  activeActors.forEach(b => { if (b.isBot) go(b, sIdx); });
+  if (planterId === myId) addCredits(300);
+  if (attack) showBanner(silent ? `REACTOR ${armed[2]} SILENTLY ARMED!` : `REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+  else if (!silent) showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'coreArm', sIdx, clock: 27, silent: coreSilent, silentHideT: coreSilentHideT, planterId });
+  renderTopBar();
+}
+function completeOverchargeHost(planterId) {
+  if (!armed || coreOvercharged) return;
+  coreOvercharged = true;
+  clock = Math.min(clock, 20);
+  if (planterId === myId) addCredits(200);
+  spawnEqRing(armed[0], armed[4], armed[1], 0xff7b52, 4.5, 0.45);
+  showBanner('REACTOR OVERCHARGED · 20s FUSE!', 'red', 2.6);
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'overcharge', clock: +clock.toFixed(1), planterId });
+  renderTopBar();
+}
+function getValidObjTarget() {
+  if (isFFA() || wait > 0 || over > 0 || hp <= 0) return null;
+  if (attack) {
+    if (armed) return overcharging ? armed : null;
+    if (coreCarrierId !== myId) return null;
+    const z0 = getPlantZoneAt(pos.x, pos.z, pos.y);
+    return z0 ? sites[z0.sIdx] : null;
+  } else {
+    return (armed && Math.hypot(pos.x - armed[0], pos.z - armed[1]) < 2.8) ? armed : null;
+  }
+}
+function onUsePressed() {
+  if (isFFA() || wait > 0 || over > 0 || hp <= 0) return;
+  const tgt = getValidObjTarget();
+  if (!tgt) return;
+  if (!attack && armed) {
+    // Audible start sound immediately (allows tapping for fake-defuse bait!)
+    defuseSound(true, armed[0], armed[1]);
+    if (NET.role === 'client') netSendHost({ t: 'obj', act: 'defStart' });
+    else if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defSound', start: true, x: armed[0], z: armed[1] });
+  }
+}
 
 function field(s) {
   const f = new Int16Array(MAP_W * MAP_D).fill(9999), id = (x, z) => Math.floor(x + HALF_W) + MAP_W * Math.floor(z + HALF_D);
@@ -3506,16 +4264,16 @@ function hostStartOnlineMatch() {
   renderLobby();
   attackTeam = Math.random() < 0.5 ? 0 : 1;
   const spawns = startRoundHost(true);
-  netBroadcast({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns });
+  netBroadcast({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns, coreCarrierId });
   radar(true);
 }
 
-function initMatchFromRoster(roster, atkT, spawns) {
+function initMatchFromRoster(roster, atkT, spawns, ccId = '') {
   menu = 0; score = [0, 0]; kills = 0; score.done = 0;
   bindRoster(roster);
   $('ab0n').textContent = picks[0] || 'Dash'; $('ab1n').textContent = picks[1] || 'Wall';
   renderLobby();
-  applyClientRound({ score: [0, 0], attackTeam: atkT, spawns, dm: isFFA() });
+  applyClientRound({ score: [0, 0], attackTeam: atkT, spawns, dm: isFFA(), coreCarrierId: ccId });
   radar(true);
 }
 
@@ -3528,6 +4286,8 @@ function startRoundHost(skipBroadcast = false) {
   over = 0;
   clock = m.ffa ? m.dmTime : m.roundClock;
   armed = null; prog = bp = 0; wasDefusing = false; defTick = 0; hp = 100; roundKills = 0; lastEnemyCall = 0; myRespawnT = 0;
+  resetCoreState(); clearAllDeployables();
+  slowT = 0; myReconT = 0;
   buyOpen = false; $('buyModal').style.display = 'none';
   resetInputs(); re = 0;
   resetBoughtFlags();
@@ -3539,7 +4299,8 @@ function startRoundHost(skipBroadcast = false) {
   cancelWall(); fx.forEach(drop); fx = []; clearAllProjectiles(); clearAllLoot(); updateFields();
   used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0; blindLight.intensity = 0;
-  sites.forEach(s => s[3].visible = !m.ffa);
+  sites.forEach(s => s[3].visible = false);
+  SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
   renderEqStrip();
 
   const spawns = {};
@@ -3553,7 +4314,7 @@ function startRoundHost(skipBroadcast = false) {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = syaw + Math.PI; ent.tyaw = syaw;
         ent.hp = 100; ent.down = 0; ent.fallT = 0; ent.respawnT = 0; ent.g.visible = true;
-        ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.sees = false; ent.target = null;
+        ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null;
         go(ent, i % 3);
       }
     });
@@ -3575,7 +4336,7 @@ function startRoundHost(skipBroadcast = false) {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = isA ? Math.PI : 0; ent.tyaw = syaw;
         ent.hp = 100; ent.shield = (n >= 1 && ent.isBot) ? 25 : 0; ent.down = 0; ent.fallT = 0; ent.g.visible = true;
-        ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.sees = false; ent.target = null; ent.holdT = 0;
+        ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent.holdT = 0;
         if (ent.isBot) {
           ent.gunId = n === 0 ? 'sheriff' : (k % 3 === 2 ? 'marshal' : k % 2 ? 'vandal' : 'spectre');
           ent.eqAmmo = GUNS[ent.gunId].m;
@@ -3587,13 +4348,15 @@ function startRoundHost(skipBroadcast = false) {
         go(ent, isA ? (k % 3 === 0 ? siteIdx : (siteIdx + 1) % 3) : (k % 3));
       }
     });
+    coreCarrierId = pickCoreCarrier();
     barriers.forEach(b => b.visible = !isDuel);
-    showBanner((n === 3 ? 'SIDE SWAP (¤800) · ' : '') + '30s BUY PHASE · ' + (attack ? 'ATTACK' : 'DEFEND'), 'teal', 3.4);
+    const coreNote = (attack && coreCarrierId === myId) ? ' · YOU HAVE THE CORE' : '';
+    showBanner((n === 3 ? 'SIDE SWAP (¤800) · ' : '') + '30s BUY PHASE · ' + (attack ? 'ATTACK' : 'DEFEND') + coreNote, coreNote ? 'gold' : 'teal', 3.4);
   }
   vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = 0;
   if (myActor) { myActor.hp = 100; myActor.down = 0; }
   renderTopBar();
-  if (!skipBroadcast && NET.role === 'host') netBroadcast({ t: 'round', score, attackTeam, spawns, dm: m.ffa });
+  if (!skipBroadcast && NET.role === 'host') netBroadcast({ t: 'round', score, attackTeam, spawns, dm: m.ffa, coreCarrierId });
   return spawns;
 }
 
@@ -3602,6 +4365,9 @@ function applyClientRound(msg) {
   score = msg.score || [0, 0]; attackTeam = msg.attackTeam; attack = (myTeam === attackTeam);
   wait = m.ffa ? 0 : m.waitSec; over = 0; clock = m.ffa ? m.dmTime : m.roundClock;
   armed = null; prog = 0; hp = 100; roundKills = 0; myRespawnT = 0;
+  resetCoreState(); clearAllDeployables();
+  coreCarrierId = msg.coreCarrierId || '';
+  slowT = 0; myReconT = 0;
   buyOpen = false; $('buyModal').style.display = 'none';
   resetInputs(); re = 0;
   resetBoughtFlags();
@@ -3613,17 +4379,19 @@ function applyClientRound(msg) {
   cancelWall(); fx.forEach(drop); fx = []; clearAllProjectiles(); clearAllLoot();
   used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0;
-  sites.forEach(s => s[3].visible = !m.ffa);
+  sites.forEach(s => s[3].visible = false);
+  SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
   if (msg.spawns && msg.spawns[myId]) { const [sx, sy, sz, syaw] = msg.spawns[myId]; pos.set(sx, sy, sz); yaw = syaw; }
   vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = 0;
   activeActors.forEach(a => {
     const sp = msg.spawns && msg.spawns[a.id];
     if (sp) { a.g.position.set(sp[0], sp[1], sp[2]); a.tx = sp[0]; a.ty = sp[1]; a.tz = sp[2]; a.tyaw = sp[3]; a.g.rotation.y = sp[3] + Math.PI; }
-    a.hp = 100; a.down = 0; a.fallT = 0; a.concuss = 0; a.g.visible = true; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0);
+    a.hp = 100; a.down = 0; a.fallT = 0; a.concuss = 0; a.slowT = 0; a.reconT = 0; a.pingT = 0; a.g.visible = true; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0);
   });
   barriers.forEach(b => b.visible = !m.ffa && curMode !== 't1v1');
   renderEqStrip(); syncClientLoadout();
-  showBanner(m.ffa ? 'DEATHMATCH · FIRST TO 20 KILLS' : ('30s BUY PHASE · ' + (attack ? 'ATTACK' : 'DEFEND')), m.ffa ? 'gold' : 'teal', 3.2);
+  const coreNote = (!m.ffa && attack && coreCarrierId === myId) ? ' · YOU HAVE THE CORE' : '';
+  showBanner(m.ffa ? 'DEATHMATCH · FIRST TO 20 KILLS' : ('30s BUY PHASE · ' + (attack ? 'ATTACK' : 'DEFEND') + coreNote), coreNote ? 'gold' : (m.ffa ? 'gold' : 'teal'), 3.2);
   renderTopBar();
 }
 
@@ -3660,8 +4428,10 @@ function endDeathmatch(winnerName) {
 function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
   menu = 1; boardOpen = false; buyOpen = false; $('buyModal').style.display = 'none'; cancelWall();
-  clearAllProjectiles(); clearAllLoot(); flashOvT = 0; concussT = 0; shakeT = 0;
+  clearAllProjectiles(); clearAllLoot(); clearAllDeployables(); resetCoreState();
+  flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
   $('eqStrip').style.display = 'none'; $('pickupBtn').style.display = 'none';
+  $('dropCoreBtn').style.display = 'none'; $('plantPrompt').style.display = 'none'; $('statusPill').style.display = 'none'; $('coreHud').style.display = 'none';
   $('flashOv').style.opacity = '0'; $('smokeVig').style.opacity = '0'; $('concussVig').style.opacity = '0';
   resetInputs(); document.exitPointerLock?.();
   $('board').style.display = 'none';
@@ -3710,8 +4480,9 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
         const ds = getBestDroppableSlot();
         const deadEq = { smoke: eqCount.smoke, flash: eqCount.flash, concuss: eqCount.concuss, grenade: eqCount.grenade };
         dropDeathLootHost(pos.x, pos.y, pos.z, ds >= 0 ? W[ds].id : '', ds >= 0 ? W[ds].a : 0, deadEq);
+        if (!armed && coreCarrierId === myId) dropCoreHost(pos.x, pos.y, pos.z);
       }
-      eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 }; flashOvT = 0; concussT = 0;
+      eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 }; flashOvT = 0; concussT = 0; slowT = 0; overcharging = false; overchargeProg = 0;
       renderEqStrip();
       resetInputs();
       if (!isTK) shooter.kills++;
@@ -3738,6 +4509,7 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
     if (!isFFA()) {
       dropDeathLootHost(victim.g.position.x, victim.g.position.y, victim.g.position.z, victim.gunId, victim.eqAmmo, victim.eq);
       victim.eq = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+      if (!armed && coreCarrierId === victim.id) dropCoreHost(victim.g.position.x, victim.g.position.y, victim.g.position.z);
     }
     if (!isTK) {
       shooter.kills++;
@@ -3794,9 +4566,15 @@ function shoot() {
     if (!isFFA() && a.team === myTeam) continue;
     a.g.updateMatrixWorld(true); hitList.push(a.parts[0], a.parts[1], a.parts[2]);
   }
+  if (!isFFA()) {
+    for (const dp of deployables) {
+      if (!dp.active || !dp.hitMesh || dp.team === myTeam) continue;
+      dp.g.updateMatrixWorld(true); hitList.push(dp.hitMesh);
+    }
+  }
   const h = ray.intersectObjects(hitList, false)[0];
 
-  let endPt, hitId = null, zone = 'body', dmgOut = 0;
+  let endPt, hitId = null, hitDep = null, zone = 'body', dmgOut = 0;
   if (h) {
     endPt = h.point;
     const u = h.object.userData;
@@ -3806,6 +4584,11 @@ function shoot() {
       hitFlash = 0.16; hitZoneLast = zone;
       hitTick(zone === 'head');
       showHitZonePop(zone, dmgOut);
+    } else if (u.dep) {
+      hitDep = u.dep;
+      dmgOut = w.dmg.body || 35;
+      hitFlash = 0.14;
+      hitTick(false);
     }
   } else if (envDist >= 0) {
     endPt = C.position.clone().addScaledVector(V1, envDist);
@@ -3819,10 +4602,12 @@ function shoot() {
 
   if (NET.role === 'client') {
     if (h) spawnSparks(endPt, zone);
+    if (hitDep) netSendHost({ t: 'depHit', id: hitDep.id, dmg: dmgOut });
     netSendHost({ t: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, dx: V1.x, dy: V1.y, dz: V1.z, w: cur, gunId: w.id, hitId, zone, head: zone === 'head', end: [endPt.x, endPt.y, endPt.z] });
   } else {
     if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur }, null, true);
     if (hitId) applyHostDamage(myActor, hitId, dmgOut, w.n, zone, endPt);
+    else if (hitDep) { spawnSparks(endPt, 'legs'); damageDeployableHost(myActor, hitDep.id, dmgOut); }
   }
   const k = w.k(shot++); rx += k[0] * (crouch ? 0.7 : 1); ry += k[1]; idle = 0; cd = w.r * (concussT > 0 ? 1.82 : 1);
   if (cur === 2) scope = 0;
@@ -3857,6 +4642,9 @@ function setHudMode(alive) {
   combatIds.forEach(k => { if (btn[k]) btn[k].style.display = showC ? 'flex' : 'none'; });
   btn.s.style.display = showC && cur === 2 ? 'flex' : 'none';
   if (btn.d) btn.d.style.display = showC && !isFFA() && cur !== 3 && isDroppableGun(W[cur].id) ? 'flex' : 'none';
+  const hasCore = showC && !isFFA() && !armed && coreCarrierId === myId;
+  $('coreHud').style.display = hasCore ? 'flex' : 'none';
+  $('dropCoreBtn').style.display = hasCore ? 'flex' : 'none';
   weapHub.style.display = showC ? 'flex' : 'none';
   $('topBar').style.display = !menu ? 'flex' : 'none';
   $('zonePill').style.display = !menu ? 'block' : 'none';
@@ -3869,14 +4657,29 @@ function setHudMode(alive) {
   const showSpec = !alive && !isFFA() && inGame && over <= 0 && activeActors.some(b => b.team === myTeam && !b.down);
   btn.sp.style.display = showSpec ? 'flex' : 'none';
   $('specNote').style.display = showSpec ? 'block' : 'none';
+  if (!showC) { $('plantPrompt').style.display = 'none'; $('statusPill').style.display = 'none'; }
 }
 
 function step(dt) {
   if (menu) { radar(); return; }
   const isClient = NET.role === 'client';
 
+  if (slowT > 0) slowT = Math.max(0, slowT - dt);
+  if (myReconT > 0) myReconT = Math.max(0, myReconT - dt);
+  for (const k in coreDropCd) { coreDropCd[k] -= dt; if (coreDropCd[k] <= 0) delete coreDropCd[k]; }
+  if (coreSilentHideT > 0) {
+    coreSilentHideT = Math.max(0, coreSilentHideT - dt);
+    if (coreSilentHideT <= 0 && !isClient && coreSilentBannerPending && armed) {
+      coreSilentBannerPending = false;
+      if (!attack) showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+      if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'coreReveal', sIdx: sites.indexOf(armed) });
+      renderTopBar();
+    }
+  }
+
   if (wait <= 0) { scanT -= dt; fx = fx.filter(f => (f.t -= dt) > 0 || (drop(f), false)); }
   updateProjectiles(dt);
+  updateDeployables(dt);
   updateLootAndUI(dt);
   barriers.forEach(m => m.visible = !isFFA() && curMode !== 't1v1' && wait > 0 && over <= 0);
   const scanOn = scanT > 0;
@@ -3884,6 +4687,39 @@ function step(dt) {
     M_AGENT.enCoat.depthTest = M_AGENT.enAccent.depthTest = !scanOn;
     activeActors.forEach(b => { if (isFFA() || b.team !== myTeam) b.visMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0); });
   }
+  // Per-actor Recon outline (Decoy reveal), slow/ping decay & Core backpack indicator
+  activeActors.forEach(b => {
+    if (b.slowT > 0) b.slowT = Math.max(0, b.slowT - dt);
+    if (b.pingT > 0) b.pingT = Math.max(0, b.pingT - dt);
+    const wasRec = b.reconT > 0;
+    if (b.reconT > 0) b.reconT = Math.max(0, b.reconT - dt);
+    if (b.reconT > 0 && !b.down && (isFFA() || b.team !== myTeam)) {
+      if (!b._reconStyled) {
+        b._reconStyled = true;
+        b.coatMeshes.forEach(m => { m.material = M_AGENT.reconCoat; m.renderOrder = 2; });
+        b.accentMeshes.forEach(m => { m.material = M_AGENT.reconAccent; m.renderOrder = 2; });
+      }
+    } else if (b._reconStyled) {
+      b._reconStyled = false;
+      styleActor(b);
+      b.coatMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
+      b.accentMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
+    }
+    if (b.corePack) b.corePack.visible = !isFFA() && !armed && !b.down && b.id === coreCarrierId && (attack || hasLOS(C.position.x, C.position.y, C.position.z, b.g.position.x, b.g.position.y + 1.2, b.g.position.z));
+  });
+
+  // Dropped Core 3D prop animation
+  if (!isFFA() && !armed && coreDropped) {
+    coreDropMesh.visible = true;
+    coreDropMesh.position.set(coreDropped.x, coreDropped.y, coreDropped.z);
+    coreDropBody.rotation.y += dt * 2.4;
+    coreDropBody.position.y = 0.42 + Math.sin(time * 3.8) * 0.08;
+    const rs = 0.9 + 0.25 * Math.sin(time * 6.5);
+    coreDropRing.scale.set(rs, rs, 1);
+  } else {
+    coreDropMesh.visible = false;
+  }
+
   $('ab0').classList.toggle('used', !!used[0]); $('ab1').classList.toggle('used', !!used[1]);
   if (hp <= 0 || over > 0) cancelWall();
   if (hold) aimWall(dt);
@@ -3924,26 +4760,90 @@ function step(dt) {
     blindLight.intensity = 2.4 + 0.6 * Math.sin(time * 24);
   } else blindLight.intensity = 0;
 
-  // Player Reactor Arm / Defuse Interaction (both Offline, Host & Client)
-  const near = s => Math.hypot(pos.x - s[0], pos.z - s[1]) < 2.8;
-  const targetSite = !isFFA() && wait <= 0 && over <= 0 && hp > 0 && (attack ? (!armed && sites.find(near)) : (armed && near(armed) && armed));
-  const need = attack ? 4 : 6;
-  btn.a.style.display = targetSite ? 'flex' : 'none';
-  if (targetSite && (useId !== null || keys.KeyE)) {
-    prog += dt;
-    showBanner(`${attack ? 'ARMING' : 'DEFUSING'} REACTOR ${targetSite[2]} · ${Math.round(prog / need * 100)}%`, 'gold', 0.2);
-    if (prog >= need) {
+  // Player Plant Zone / Silent Arm / Overcharge / 50% Checkpoint Defuse Interaction
+  const inZone = (!isFFA() && wait <= 0 && over <= 0 && hp > 0 && attack && !armed && coreCarrierId === myId) ? getPlantZoneAt(pos.x, pos.z, pos.y) : null;
+  const nearDef = (!isFFA() && wait <= 0 && over <= 0 && hp > 0 && !attack && armed && Math.hypot(pos.x - armed[0], pos.z - armed[1]) < 2.8) ? armed : null;
+  const holdingUse = (useId !== null || keys.KeyE);
+  const pp = $('plantPrompt'), ppText = $('ppText'), ppBarWrap = $('ppBarWrap'), ppBar = $('ppBar'), ppMark = $('ppMark'), sBtn = $('silentArmBtn');
+  btn.a.style.display = (inZone || nearDef || (overcharging && armed)) ? 'flex' : 'none';
+  isLocalDefusing = false;
+
+  if (overcharging) {
+    if (holdingUse && armed && !coreOvercharged && hp > 0 && over <= 0) {
+      overchargeProg += dt;
+      pp.style.display = 'flex'; ppText.className = 'pp-pill oc';
+      ppText.textContent = `OVERCHARGING · ${Math.min(100, Math.round(overchargeProg / 2 * 100))}% (20s FUSE · +¤200)`;
+      ppBarWrap.style.display = 'block'; ppMark.style.display = 'none'; ppBar.className = 'pp-bar oc';
+      ppBar.style.width = `${Math.min(100, overchargeProg / 2 * 100)}%`;
+      sBtn.style.display = 'none';
+      if (overchargeProg >= 2.0) {
+        overcharging = false; overchargeProg = 0;
+        if (isClient) netSendHost({ t: 'obj', act: 'overcharge' });
+        else completeOverchargeHost(myId);
+      }
+    } else { overcharging = false; overchargeProg = 0; pp.style.display = 'none'; }
+  } else if (inZone) {
+    const needArm = silentArmMode ? 6.0 : 4.0;
+    pp.style.display = 'flex'; ppText.className = 'pp-pill';
+    sBtn.style.display = 'inline-block';
+    sBtn.classList.toggle('on', silentArmMode);
+    sBtn.textContent = silentArmMode ? 'MODE: SILENT (6s)' : 'MODE: NORMAL (4s)';
+    if (holdingUse) {
+      prog += dt;
+      const pct = Math.min(100, Math.round(prog / needArm * 100));
+      ppText.textContent = `${silentArmMode ? 'SILENT ARMING' : 'ARMING'} ${inZone.label} · ${pct}%`;
+      ppBarWrap.style.display = 'block'; ppMark.style.display = 'none'; ppBar.className = 'pp-bar';
+      ppBar.style.width = `${pct}%`;
+      if (prog >= needArm) {
+        prog = 0;
+        if (isClient) netSendHost({ t: 'obj', act: 'arm', sIdx: inZone.sIdx, silent: silentArmMode });
+        else armReactorHost(inZone.sIdx, silentArmMode, myId);
+        // Keep holding after arm completes -> enter 2s Overcharge!
+        overcharging = true; overchargeProg = 0;
+      }
+    } else {
       prog = 0;
-      if (isClient) netSendHost({ t: 'obj', act: attack ? 'arm' : 'defuse', sIdx: sites.indexOf(targetSite) });
-      else if (attack) {
-        armed = targetSite; clock = 27; bp = 0; const ai = sites.indexOf(armed);
-        activeActors.forEach(b => { if (b.isBot) go(b, ai); });
-        addCredits(300); showBanner(`REACTOR ${armed[2]} ARMED (+¤300)!`, 'red', 2.6);
-        netBroadcast({ t: 'fx', kind: 'banner', txt: `REACTOR ${armed[2]} ARMED!`, st: 'red', dur: 2.6 });
-        renderTopBar();
-      } else endRound(myTeam, 'reactor shut down');
+      ppText.textContent = `IN SITE ${inZone.label} — HOLD TO ARM${silentArmMode ? ' (SILENT)' : ''}`;
+      ppBarWrap.style.display = 'none';
     }
-  } else prog = 0;
+  } else if (nearDef) {
+    pp.style.display = 'flex'; ppText.className = 'pp-pill def';
+    sBtn.style.display = 'none';
+    ppBarWrap.style.display = 'block'; ppMark.style.display = 'block'; ppBar.className = 'pp-bar def';
+    if (holdingUse) {
+      isLocalDefusing = true;
+      defuseProg += dt;
+      if (defuseProg >= 3.0 && !defuseHalfLocked) {
+        defuseHalfLocked = true;
+        if (!isClient) {
+          showBanner('DEFUSE CHECKPOINT LOCKED (50%)', 'gold', 1.8);
+          if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defHalf' });
+        } else netSendHost({ t: 'obj', act: 'defProg', p: 3.0 });
+      }
+      if (isClient) {
+        lastDefSyncT -= dt;
+        if (lastDefSyncT <= 0) { lastDefSyncT = 0.2; netSendHost({ t: 'obj', act: 'defProg', p: +defuseProg.toFixed(2) }); }
+      }
+      const pct = Math.min(100, Math.round(defuseProg / 6.0 * 100));
+      ppText.textContent = `DEFUSING ${nearDef[2]} · ${pct}%${defuseHalfLocked ? ' · 50% LOCKED' : ''}`;
+      ppBar.style.width = `${pct}%`;
+      if (defuseProg >= 6.0) {
+        defuseProg = 0; isLocalDefusing = false;
+        if (isClient) netSendHost({ t: 'obj', act: 'defuse' });
+        else endRound(myTeam, 'reactor shut down');
+      }
+    } else {
+      if (defuseHalfLocked) defuseProg = Math.max(3.0, defuseProg > 3.0 ? 3.0 : defuseProg);
+      else defuseProg = 0;
+      const pct = Math.round(defuseProg / 6.0 * 100);
+      ppText.textContent = defuseHalfLocked ? `HOLD TO DEFUSE ${nearDef[2]} (50% LOCKED)` : `HOLD TO DEFUSE ${nearDef[2]}`;
+      ppBar.style.width = `${pct}%`;
+    }
+  } else {
+    prog = 0;
+    if (!attack && defuseHalfLocked && !wasDefusing) defuseProg = 3.0;
+    pp.style.display = 'none';
+  }
 
   // Client sends movement at 16Hz + 2.5s heartbeat keepalive
   if (isClient) {
@@ -3967,6 +4867,28 @@ function step(dt) {
       if (wait <= 0) { showBanner('BARRIERS DOWN — FIGHT!', 'teal', 1.6); netBroadcast({ t: 'fx', kind: 'banner', txt: 'BARRIERS DOWN — FIGHT!', st: 'teal', dur: 1.6 }); }
     } else {
       clock -= dt;
+      // Dropped Core Auto-Pickup (any living attacker within 1.5m)
+      if (!isFFA() && !armed && coreDropped) {
+        let pickedId = '';
+        if (attack && hp > 0 && !(coreDropCd[myId] > 0) && Math.hypot(pos.x - coreDropped.x, pos.z - coreDropped.z) <= 1.5 && Math.abs(pos.y - coreDropped.y) < 1.8) {
+          pickedId = myId;
+        } else {
+          for (const a of activeActors) {
+            if (a.down || a.team !== attackTeam || coreDropCd[a.id] > 0) continue;
+            if (Math.hypot(a.g.position.x - coreDropped.x, a.g.position.z - coreDropped.z) <= 1.5 && Math.abs(a.g.position.y - coreDropped.y) < 1.8) {
+              pickedId = a.id; break;
+            }
+          }
+        }
+        if (pickedId) {
+          coreCarrierId = pickedId; coreDropped = null; droppedCoreField = null;
+          if (pickedId === myId) { pickupSound(); showBanner('YOU PICKED UP THE CORE', 'gold', 1.8); }
+          else if (attack) showBanner('ALLY PICKED UP THE CORE', 'gold', 1.4);
+          if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'core', cc: pickedId, cd: null });
+          renderTopBar();
+        }
+      }
+
       // Deathmatch Instant Respawns (Local player + Bots + Online Clients)
       if (isFFA()) {
         if (hp <= 0 && myRespawnT > 0) {
@@ -3998,11 +4920,11 @@ function step(dt) {
 
       // Bot AI Loop
       activeActors.forEach(a => a.spotted = false);
-      let busy = false, armSite = null;
+      let busy = false, armSiteIdx = -1;
       for (const b of activeActors) {
         if (!b.isBot || b.down || over > 0) continue;
         if (b.concuss > 0) b.concuss = Math.max(0, b.concuss - dt);
-        const bConc = b.concuss > 0;
+        const bConc = b.concuss > 0, bSlow = b.slowT > 0 ? 0.5 : 1.0;
         if (b.blind > 0) { b.blind -= dt; b.sees = false; b.legL.rotation.x *= 0.85; b.legR.rotation.x *= 0.85; continue; }
         const g = b.g.position;
         b.losT -= dt;
@@ -4053,14 +4975,14 @@ function step(dt) {
           b.spot += dt; b.gap -= dt;
           b.g.rotation.y = Math.atan2(dxT, dzT);
 
-          // Tactical side-strafe in gunfights (40% slower if concussed)
+          // Tactical side-strafe in gunfights (40% slower if concussed, 50% if trip-slowed)
           b.strafeT -= dt;
           if (b.strafeT <= 0) { b.strafeDir = -b.strafeDir; b.strafeT = 0.45 + Math.random() * 0.55; }
-          const stSpd = (b.gap > 0.14 ? 2.15 : 0.45) * (bConc ? 0.6 : 1) * dt;
+          const stSpd = (b.gap > 0.14 ? 2.15 : 0.45) * (bConc ? 0.6 : 1) * bSlow * dt;
           const sx = (-dzT / d) * b.strafeDir * stSpd, sz = (dxT / d) * b.strafeDir * stSpd;
           if (navFree(g.x + sx, g.z + sz)) {
             g.x += sx; g.z += sz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
-            b.stride += dt * (bConc ? 5.2 : 8.5); b.legL.rotation.x = Math.sin(b.stride) * 0.45; b.legR.rotation.x = -Math.sin(b.stride) * 0.45;
+            b.stride += dt * (bConc ? 5.2 : 8.5) * bSlow; b.legL.rotation.x = Math.sin(b.stride) * 0.45; b.legR.rotation.x = -Math.sin(b.stride) * 0.45;
           } else { b.strafeDir = -b.strafeDir; b.legL.rotation.x *= 0.8; b.legR.rotation.x *= 0.8; }
 
           if (b.spot > 0.34 && b.gap <= 0) {
@@ -4087,6 +5009,26 @@ function step(dt) {
         b.spot = 0;
         if (b.holdT > 0) { b.holdT -= dt; b.legL.rotation.x *= 0.85; b.legR.rotation.x *= 0.85; continue; }
 
+        // Attacker bots route to pick up a dropped Core if uncarried!
+        const seekCore = !isFFA() && !isDefBot && !armed && !coreCarrierId && coreDropped && droppedCoreField;
+        if (seekCore) {
+          const i = Math.max(0, Math.min(MAP_W - 1, Math.floor(g.x + HALF_W)));
+          const j = Math.max(0, Math.min(MAP_D - 1, Math.floor(g.z + HALF_D)));
+          let best = [droppedCoreField[i + MAP_W * j], i, j];
+          for (const [x, z] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+            if (x >= 0 && x < MAP_W && z >= 0 && z < MAP_D && droppedCoreField[x + MAP_W * z] < best[0]) best = [droppedCoreField[x + MAP_W * z], x, z];
+          }
+          const dx = best[1] - HALF_W + 0.5 - g.x, dz = best[2] - HALF_D + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
+          const baseSp = 4.3 * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
+          const nx = g.x + dx / l * m, nz = g.z + dz / l * m;
+          if (navFree(nx, nz)) {
+            g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
+            b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
+            b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
+          }
+          continue;
+        }
+
         if (!b.s) go(b, Math.floor(Math.random() * 3));
         const [gx, gz] = b.s, distS = Math.hypot(g.x - gx, g.z - gz);
         const stopDist = isFFA() ? 3.5 : (b.team === myTeam ? 2.6 : 1.6);
@@ -4099,7 +5041,7 @@ function step(dt) {
             if (x >= 0 && x < MAP_W && z >= 0 && z < MAP_D && f[x + MAP_W * z] < best[0]) best = [f[x + MAP_W * z], x, z];
           }
           const dx = best[1] - HALF_W + 0.5 - g.x, dz = best[2] - HALF_D + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
-          const baseSp = (isFFA() ? 4.6 : armed ? 5.0 : (3.8 - (b.slot % 3) * 0.25)) * (bConc ? 0.6 : 1), m = Math.min(l, baseSp * dt);
+          const baseSp = (isFFA() ? 4.6 : armed ? 5.0 : (3.8 - (b.slot % 3) * 0.25)) * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
           const nx = g.x + dx / l * m, nz = g.z + dz / l * m;
           if (navFree(nx, nz)) {
             g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
@@ -4111,27 +5053,39 @@ function step(dt) {
           if (isFFA()) { go(b, (b.sIdx + 1 + Math.floor(Math.random() * 2)) % 3); }
           else if (b.team !== myTeam) {
             if (isDefBot && armed) busy = 'stop';
-            else if (!isDefBot && !armed) { busy = 'arm'; armSite = b.s; }
+            else if (!isDefBot && !armed && b.id === coreCarrierId && getPlantZoneAt(g.x, g.z, g.y)) { busy = 'arm'; armSiteIdx = b.sIdx; }
             else { b.idle += dt; if (b.idle > 2.5) { b.holdT = 0.8; go(b, (b.sIdx + 1) % 3); } }
           } else if (!armed) { b.idle += dt; if (b.idle > 3.5) { b.holdT = 1.0; go(b, (b.sIdx + 1) % 3); } }
         }
       }
 
       if (!isFFA()) {
-        if (busy) {
+        if (busy === 'arm' && !armed) {
           bp += dt;
-          if (busy === 'arm' && bp >= 4) {
-            armed = armSite || sites[siteIdx]; clock = 27; bp = 0; const ai = sites.indexOf(armed);
-            activeActors.forEach(b => { if (b.isBot) go(b, ai); });
-            showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
-            netBroadcast({ t: 'fx', kind: 'banner', txt: `REACTOR ${armed[2]} ARMED!`, st: 'red', dur: 2.6 });
-            renderTopBar();
-          } else if (busy === 'stop') {
-            if (!wasDefusing) { wasDefusing = true; defTick = 0.65; defuseSound(true, armed[0], armed[1]); showBanner(`ENEMY DEFUSING ${armed[2]}!`, 'red', 2.4); }
-            else { defTick -= dt; if (defTick <= 0) { defTick = 0.65; defuseSound(false, armed[0], armed[1]); } }
-            if (bp >= 6) endRound(1 - attackTeam, 'reactor shut down');
+          if (bp >= 4.0) armReactorHost(armSiteIdx >= 0 ? armSiteIdx : siteIdx, false, coreCarrierId);
+        } else if (busy === 'stop' && armed) {
+          defuseProg += dt;
+          if (defuseProg >= 3.0 && !defuseHalfLocked) {
+            defuseHalfLocked = true;
+            if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defHalf' });
           }
-        } else { bp = 0; wasDefusing = false; defTick = 0; }
+          if (!wasDefusing) {
+            wasDefusing = true; defTick = 0.65;
+            defuseSound(true, armed[0], armed[1]);
+            if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defSound', start: true, x: armed[0], z: armed[1] });
+            showBanner(`ENEMY DEFUSING ${armed[2]}!`, 'red', 2.4);
+          } else {
+            defTick -= dt;
+            if (defTick <= 0) {
+              defTick = 0.65; defuseSound(false, armed[0], armed[1]);
+              if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defSound', start: false, x: armed[0], z: armed[1] });
+            }
+          }
+          if (defuseProg >= 6.0) endRound(1 - attackTeam, 'reactor shut down');
+        } else {
+          bp = 0; wasDefusing = false; defTick = 0;
+          if (!isLocalDefusing) defuseProg = defuseHalfLocked ? 3.0 : 0;
+        }
 
         // Check team elimination & clock
         const aliveT0 = (myTeam === 0 && hp > 0 ? 1 : 0) + activeActors.filter(a => a.team === 0 && !a.down).length;
@@ -4144,7 +5098,7 @@ function step(dt) {
         else if (clock <= 0) endRound(armed ? attackTeam : defTeam, armed ? 'reactor blew' : 'time ran out');
       }
 
-      if (armed && over <= 0) {
+      if (armed && over <= 0 && (attack || coreSilentHideT <= 0)) {
         beep -= dt;
         if (beep <= 0) { beep = Math.max(0.15, clock / 27); tone(Math.max(0.02, 0.3 - Math.hypot(C.position.x - armed[0], C.position.z - armed[1]) * 0.008)); }
       }
@@ -4159,18 +5113,50 @@ function step(dt) {
         for (const a of activeActors) {
           ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving || (a.isBot && !a.down ? 1 : 0), a.shield || 0, a.concuss > 0 ? 1 : 0]);
         }
-        netBroadcast({ t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score, armedIdx: armed ? sites.indexOf(armed) : -1, attackTeam, e: ents }, null, true);
+        netBroadcast({
+          t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score,
+          armedIdx: armed ? sites.indexOf(armed) : -1, attackTeam,
+          cc: coreCarrierId, cd: coreDropped ? [coreDropped.x, coreDropped.y, coreDropped.z] : null,
+          dh: defuseHalfLocked ? 1 : 0, dp: +defuseProg.toFixed(2), sh: coreSilentHideT > 0 ? 1 : 0, oc: coreOvercharged ? 1 : 0,
+          e: ents
+        }, null, true);
       }
     }
   }
 
-  sites.forEach(s => { const c = s[3]; c.material.color.set(s === armed ? 0xff3b30 : 0x2fd0c8); c.rotation.y += dt * (s === armed ? 3.5 : 0.8); });
+  // Update Site Plant Zone border colors & planted Core cube
+  const visArmed = isArmedVisibleToMe();
+  SITE_ZONES.forEach(z0 => {
+    const s = sites[z0.sIdx], isArmHere = visArmed && s === armed;
+    s[3].visible = !isFFA() && isArmHere;
+    if (isArmHere) { s[3].material.color.set(coreOvercharged ? 0xff944d : 0xff3b30); s[3].rotation.y += dt * (coreOvercharged ? 5.5 : 3.5); }
+    if (z0.borderMat) {
+      if (isArmHere) {
+        z0.borderMat.color.setHex(0xff3b30);
+        z0.borderMat.opacity = 0.6 + 0.35 * Math.sin(time * 8);
+      } else if (inZone && inZone.sIdx === z0.sIdx) {
+        z0.borderMat.color.setHex(0x58ffe8);
+        z0.borderMat.opacity = 0.96;
+      } else {
+        z0.borderMat.color.setHex(0xffc84a);
+        z0.borderMat.opacity = 0.72 + 0.14 * Math.sin(time * 2.5 + z0.sIdx);
+      }
+    }
+  });
+
+  // Status indicator (Slowed by Trip / Revealed by Decoy)
+  const spEl = $('statusPill');
+  if (hp > 0 && (slowT > 0 || myReconT > 0)) {
+    spEl.style.display = 'block';
+    spEl.textContent = slowT > 0 ? `SLOWED (${slowT.toFixed(1)}s)` : `REVEALED (${myReconT.toFixed(1)}s)`;
+  } else spEl.style.display = 'none';
+
   const secNow = Math.ceil(clock);
   if (secNow !== lastClockSec) { lastClockSec = secNow; renderTopBar(); }
   const gr = Math.floor(pos.z / CS + ROWS / 2), gc = Math.floor(pos.x / CS + COLS / 2);
   $('zonePill').textContent = ZONE_NAME[cell(gr, gc)] || 'HAVEN';
   if (boardOpen) renderBoard();
-  btn.a.textContent = attack ? 'HOLD: ARM' : 'HOLD: DEFUSE';
+  btn.a.textContent = overcharging ? 'HOLD: OVERCHARGE' : (attack ? 'HOLD: ARM' : 'HOLD: DEFUSE');
 }
 
 // =========================================================================
@@ -4204,7 +5190,7 @@ function loop(now) {
   let mx = joy.x + (keys.KeyD | 0) - (keys.KeyA | 0), mz = joy.y + (keys.KeyS | 0) - (keys.KeyW | 0);
   const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; } if (len < 0.12) mx = mz = 0;
   const low = crouch || keys.KeyC;
-  const sp = W[cur].sp * (low ? 0.46 : keys.ShiftLeft ? 0.56 : scope ? 0.42 : 1) * (concussT > 0 ? 0.6 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
+  const sp = W[cur].sp * (low ? 0.46 : keys.ShiftLeft ? 0.56 : scope ? 0.42 : 1) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
   const tx = (mx * Math.cos(yaw) + mz * Math.sin(yaw)) * sp, tz = (mz * Math.cos(yaw) - mx * Math.sin(yaw)) * sp;
   const a = (tx * vel.x + tz * vel.y < 0 ? 64 : 38) * dt, dx = tx - vel.x, dz = tz - vel.y, dl = Math.hypot(dx, dz);
   if (dl <= a) vel.set(tx, tz); else { vel.x += dx / dl * a; vel.y += dz / dl * a; }
@@ -4320,6 +5306,13 @@ function loop(now) {
 
 applyGfx(); updateFields(); equip(0); btn.a.style.display = 'none';
 if (urlRoomCode) { netTab = 'online'; joinCodeInput = urlRoomCode; NET.status = 'Invite detected (' + urlRoomCode + ') — pick your name, team & tap JOIN ROOM'; }
+renderLobby();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+OIN ROOM'; }
 renderLobby();
 requestAnimationFrame(loop);
 })();

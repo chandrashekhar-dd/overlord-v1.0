@@ -204,6 +204,9 @@ canvas{position:fixed;inset:0}
 .net-tab.act.onl{background:linear-gradient(135deg,#24c9b2,#168a84);color:#071419;box-shadow:0 0 14px rgba(36,201,178,.45)}
 .lob-right{display:flex;align-items:center;gap:6px}
 .lob-chip{background:rgba(12,20,30,.82);border:1px solid rgba(255,255,255,.18);color:#d7e5ee;border-radius:6px;padding:4px 8px;font:700 10px system-ui;letter-spacing:.8px;cursor:pointer}
+.lob-sfx-wrap{display:inline-flex;align-items:center;gap:5px;background:rgba(12,20,30,.82);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px}
+.lob-sfx-wrap .lob-chip{border:none;background:transparent;padding:2px 2px}
+#lobSfxVol{width:46px;height:14px;accent-color:#4ae6cc;cursor:pointer;margin:0}
 
 /* Mode Sub-Tabs */
 .lob-modes{display:flex;justify-content:center;gap:6px;padding:5px 0 4px;flex-wrap:wrap}
@@ -3043,11 +3046,13 @@ function equip(i) {
     if (wait > 0 && !menu) showBanner('OPEN BUY SHOP TO PURCHASE ' + W[i].n.toUpperCase(), 'gold', 1.4);
     return;
   }
-  if (cur !== i && cur !== 3) lastGun = cur;
+  const changed = cur !== i;
+  if (changed && cur !== 3) lastGun = cur;
   cur = i; re = 0; cd = 0.26; shot = 0; scope = 0; equipAnim = 1.0; model();
+  if (changed && !menu) playEquipSound();
   $('whLbl').textContent = W[cur].n.toUpperCase();
 }
-function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m) { re = w.rl; scope = 0; } }
+function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m) { re = w.rl; scope = 0; playReloadSound(); } }
 
 const btn = {}, look = {};
 function button(id, label, iconKey, css, fn, extraCls = '') {
@@ -3497,9 +3502,11 @@ function handleHostMsg(pid, msg) {
     const gDef = GUNS[msg.gunId] || GUNS.vandal;
     const fromV = new T.Vector3(msg.ox, msg.oy, msg.oz), toV = new T.Vector3(msg.end[0], msg.end[1], msg.end[2]);
     addTracer(fromV, toV);
-    const cd = Math.hypot(shooter.g.position.x - C.position.x, shooter.g.position.z - C.position.z);
-    gunSound(gDef.snd, Math.max(0.06, 0.45 - cd * 0.007), 0);
-    netBroadcast({ t: 'fx', kind: 'tracer', from: [msg.ox, msg.oy, msg.oz], to: msg.end, w: gDef.snd }, pid, true);
+    const nowS = performance.now() * 0.001;
+    shooter._burstN = (nowS - (shooter._lastShotT || 0) < 0.22) ? ((shooter._burstN || 0) + 1) : 1;
+    shooter._lastShotT = nowS;
+    playGunshot3D(gDef.id, msg.ox, msg.oy, msg.oz, false, shooter._burstN);
+    netBroadcast({ t: 'fx', kind: 'tracer', from: [msg.ox, msg.oy, msg.oz], to: msg.end, w: gDef.snd, gunId: gDef.id, sn: shooter._burstN }, pid, true);
     if (msg.hitId) {
       const zone = (msg.zone === 'head' || msg.zone === 'legs') ? msg.zone : 'body';
       const dmg = gDef.dmg[zone] || gDef.dmg.body;
@@ -3661,8 +3668,8 @@ function handleClientMsg(msg) {
   } else if (msg.t === 'fx') {
     if (msg.kind === 'tracer') {
       addTracer(new T.Vector3(...msg.from), new T.Vector3(...msg.to));
-      const cd = Math.hypot(msg.from[0] - C.position.x, msg.from[2] - C.position.z);
-      gunSound(msg.w ?? 1, Math.max(0.06, 0.44 - cd * 0.007), 0);
+      const gid = (msg.gunId && GUNS[msg.gunId]) ? msg.gunId : (['classic', 'vandal', 'operator', 'knife'][msg.w ?? 1] || 'vandal');
+      playGunshot3D(gid, msg.from[0], msg.from[1], msg.from[2], false, msg.sn || 0);
     } else if (msg.kind === 'spark') spawnSparks(new T.Vector3(...msg.pt), msg.zone || (msg.hs ? 'head' : 'body'));
     else if (msg.kind === 'smoke') smoke(msg.x, msg.z);
     else if (msg.kind === 'proj') spawnProjectile(msg.projId, msg.eq, msg.ownerId, msg.ownerTeam, msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz);
@@ -3816,6 +3823,7 @@ function renderLobby() {
         <button class="net-tab ${netTab === 'online' ? 'act onl' : ''}" id="tabOnl">ONLINE</button>
       </div>
       <div class="lob-right">
+        <span class="lob-sfx-wrap"><button class="lob-chip" id="lobSfx" style="color:${sfxMute ? '#ff867e' : '#8de3d2'}">${sfxMute ? 'SFX: MUTE' : `SFX: ${Math.round(sfxVol * 100)}%`}</button><input id="lobSfxVol" type="range" min="0" max="1" step="0.05" value="${sfxVol}" aria-label="SFX Volume"></span>
         <button class="lob-chip" id="lobFs" style="color:#d8eaff">${(isNativeFs() || pseudoFs) ? 'EXIT FS' : 'FULL'}</button>
         <button class="lob-chip" id="lobGfx" style="color:${highGfx ? '#8de3d2' : '#ffe27a'}">${highGfx ? 'GFX: HIGH' : 'GFX: 60 FPS'}</button>
       </div>
@@ -3976,6 +3984,9 @@ function renderLobby() {
   };
   nameIn.onblur = () => { if (NET.role === 'client') netSendHost({ t: 'setName', name: playerName || 'Agent' }); };
   $('lobGfx').onclick = () => { highGfx = !highGfx; applyGfx(); };
+  const _lsx = $('lobSfx'), _lsv = $('lobSfxVol');
+  if (_lsx) _lsx.onclick = () => toggleSfxMute();
+  if (_lsv) _lsv.oninput = e => setSfxVolume(parseFloat(e.target.value));
   $('lobFs').onclick = () => toggleFullscreen();
   $('tabOff').onclick = () => { if (NET.role === 'host') clearUrlRoom(); if (NET.role !== 'offline') netClose(); netTab = 'offline'; renderLobby(); };
   $('tabOnl').onclick = () => { netTab = 'online'; renderLobby(); };
@@ -4076,9 +4087,188 @@ function hostFillBots() {
 // 7. AUDIO, HUD, SHOOTING, ABILITIES & MINIMAP
 // =========================================================================
 const ray = new T.Raycaster(), marks = [], V1 = new T.Vector3(), V2 = new T.Vector3();
-let ac;
-addEventListener('pointerdown', () => { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { ac ??= new AC(); ac.resume?.(); } } catch (_) {} }, true);
-function tone(v) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.09); }
+let ac, sfxGain = null;
+const MAX_GUN_DIST = 46;
+const MAX_STEP_DIST = 19;
+let sfxVol = 1.0, sfxMute = false;
+try {
+  const sv = parseFloat(localStorage.getItem('ovl_sfx_vol'));
+  if (Number.isFinite(sv)) sfxVol = Math.max(0, Math.min(1, sv));
+  sfxMute = localStorage.getItem('ovl_sfx_mute') === '1';
+} catch (_) {}
+
+function getSfxOut() {
+  if (!ac) return null;
+  if (!sfxGain) {
+    sfxGain = ac.createGain();
+    sfxGain.gain.value = sfxMute ? 0 : sfxVol;
+    sfxGain.connect(ac.destination);
+  }
+  return sfxGain;
+}
+function syncSfxGain() {
+  if (sfxGain && ac) sfxGain.gain.setValueAtTime(sfxMute ? 0 : sfxVol, ac.currentTime);
+  const b = $('sfxBtn'), lbl = $('sfxLbl');
+  if (b) b.style.color = sfxMute ? '#ff867e' : '#8de3d2';
+  if (lbl) lbl.textContent = sfxMute ? 'MUTE' : 'SFX';
+  const lb = $('lobSfx');
+  if (lb) { lb.textContent = sfxMute ? 'SFX: MUTE' : `SFX: ${Math.round(sfxVol * 100)}%`; lb.style.color = sfxMute ? '#ff867e' : '#8de3d2'; }
+  const sl = $('lobSfxVol');
+  if (sl && Math.abs(parseFloat(sl.value) - sfxVol) > 0.01) sl.value = String(sfxVol);
+}
+function setSfxVolume(v) {
+  const nv = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+  sfxVol = nv;
+  if (nv > 0 && sfxMute) sfxMute = false;
+  try { localStorage.setItem('ovl_sfx_vol', String(sfxVol)); localStorage.setItem('ovl_sfx_mute', sfxMute ? '1' : '0'); } catch (_) {}
+  syncSfxGain();
+}
+function toggleSfxMute() {
+  sfxMute = !sfxMute;
+  try { localStorage.setItem('ovl_sfx_mute', sfxMute ? '1' : '0'); } catch (_) {}
+  syncSfxGain();
+}
+const _sfxBtnEl = $('sfxBtn');
+if (_sfxBtnEl) _sfxBtnEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); toggleSfxMute(); };
+syncSfxGain();
+
+// Optional external audio cache (./assets/audio/*.mp3 -> .wav with graceful synth fallback)
+const AUDIO_KEYS = [
+  'classic', 'sheriff', 'spectre', 'vandal', 'marshal', 'operator', 'knife',
+  'step_grass', 'step_dirt', 'step_stone', 'step_wood', 'step_metal',
+  'reload', 'explosion', 'flash', 'concuss', 'equip'
+];
+const AUDIO_ALIASES = { sheriff: ['sherrif', 'sheriff'] };
+const AUDIO_BUFFERS = Object.create(null);
+const AUDIO_RAW = Object.create(null);
+const AUDIO_STATUS = Object.create(null);
+const AUDIO_DECODE_TRIES = Object.create(null);
+let _audioUnlocked = false, _audioDecoding = false;
+
+function decodeAudioSafe(ctx, arrayBuf) {
+  return new Promise((resolve, reject) => {
+    try {
+      const copy = arrayBuf.slice(0);
+      let settled = false;
+      const ok = b => { if (!settled) { settled = true; resolve(b); } };
+      const bad = e => { if (!settled) { settled = true; reject(e); } };
+      const p = ctx.decodeAudioData(copy, ok, bad);
+      if (p && typeof p.then === 'function') p.then(ok, bad);
+    } catch (e) { reject(e); }
+  });
+}
+function decodePendingAudio() {
+  if (!ac || _audioDecoding) return;
+  const keys = Object.keys(AUDIO_RAW);
+  if (!keys.length) return;
+  _audioDecoding = true;
+  Promise.all(keys.map(key => {
+    if (AUDIO_BUFFERS[key]) { delete AUDIO_RAW[key]; return Promise.resolve(); }
+    const tries = (AUDIO_DECODE_TRIES[key] || 0) + 1;
+    if (tries > 3) { delete AUDIO_RAW[key]; AUDIO_STATUS[key] = 'error'; return Promise.resolve(); }
+    AUDIO_DECODE_TRIES[key] = tries;
+    const raw = AUDIO_RAW[key];
+    return decodeAudioSafe(ac, raw).then(decoded => {
+      if (decoded) {
+        AUDIO_BUFFERS[key] = decoded;
+        AUDIO_STATUS[key] = 'loaded';
+        delete AUDIO_RAW[key];
+      }
+    }).catch(() => {
+      if (tries >= 3) { delete AUDIO_RAW[key]; AUDIO_STATUS[key] = 'error'; }
+    });
+  })).finally(() => { _audioDecoding = false; });
+}
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ac) { ac = new AC(); getSfxOut(); }
+    if (ac.state === 'suspended' && typeof ac.resume === 'function') {
+      const p = ac.resume();
+      if (p && typeof p.then === 'function') p.then(() => { _audioUnlocked = true; decodePendingAudio(); }).catch(() => {});
+    } else {
+      _audioUnlocked = true;
+    }
+    if (!_audioUnlocked) {
+      // iOS Safari unlock nudge via silent 1-sample buffer
+      const sb = ac.createBuffer(1, 1, 22050), ss = ac.createBufferSource();
+      ss.buffer = sb; ss.connect(ac.destination); ss.start(0);
+      _audioUnlocked = true;
+    }
+    decodePendingAudio();
+  } catch (_) {}
+}
+addEventListener('pointerdown', unlockAudio, true);
+addEventListener('touchstart', unlockAudio, true);
+addEventListener('keydown', unlockAudio, true);
+
+(function preloadAudioAssets() {
+  if (typeof fetch !== 'function') return;
+  const exts = ['.mp3', '.wav'];
+  const probeKey = key => {
+    const names = AUDIO_ALIASES[key] || [key];
+    const candidates = [];
+    for (let i = 0; i < names.length; i++) {
+      for (let j = 0; j < exts.length; j++) candidates.push(`./assets/audio/${names[i]}${exts[j]}`);
+    }
+    const tryIdx = idx => {
+      if (idx >= candidates.length) {
+        AUDIO_STATUS[key] = 'missing';
+        return;
+      }
+      const url = candidates[idx];
+      fetch(url, { cache: 'default' })
+        .then(res => {
+          if (!res || !res.ok) { tryIdx(idx + 1); return null; }
+          const ct = (res.headers && res.headers.get('content-type')) || '';
+          if (ct && ct.includes('text/html')) { tryIdx(idx + 1); return null; }
+          return res.arrayBuffer();
+        })
+        .then(buf => {
+          if (!buf || !buf.byteLength) return;
+          AUDIO_RAW[key] = buf;
+          AUDIO_STATUS[key] = 'pending_decode';
+          if (ac) decodePendingAudio();
+        })
+        .catch(() => { tryIdx(idx + 1); });
+    };
+    tryIdx(0);
+  };
+  AUDIO_KEYS.forEach(probeKey);
+})();
+
+function isAudioOccluded(sx, sy, sz) {
+  const dx = sx - C.position.x, dy = sy - C.position.y, dz = sz - C.position.z;
+  const d = Math.hypot(dx, dy, dz);
+  if (d < 1.2) return false;
+  return raycastEnv(C.position.x, C.position.y, C.position.z, dx / d, dy / d, dz / d, d - 0.3, false) >= 0;
+}
+function isPointIndoor(x, z) {
+  const gr = Math.floor(z / CS + ROWS / 2), gc = Math.floor(x / CS + COLS / 2);
+  return INDOOR.has(cell(gr, gc));
+}
+function connectStereo(node, pan) {
+  const out = getSfxOut(); if (!out) return;
+  if (ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    node.connect(p).connect(out);
+  } else {
+    node.connect(out);
+  }
+}
+function getFootstepSurface(x, z) {
+  const gr = Math.floor(z / CS + ROWS / 2), gc = Math.floor(x / CS + COLS / 2);
+  const ch = cell(gr, gc);
+  const mat = cellFloorMat(ch);
+  if (mat === 'grassFloor') return 'grass';
+  if (mat === 'dirtFloor') return 'dirt';
+  if (mat === 'woodFloor') return 'wood';
+  if (ch === 'g' || ch === 'e') return 'metal';
+  return 'stone';
+}
+function tone(v) { const out = getSfxOut(); if (!out) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = v; o.connect(g).connect(out); o.start(); o.stop(ac.currentTime + 0.09); }
 
 function showBanner(txt, style = 'gold', dur = 2.4) {
   const b = $('banner'); b.textContent = txt; b.className = style; b.style.display = 'block'; bannerT = dur;
@@ -4093,27 +4283,27 @@ function addFeed(killer, weap, hs, victim, isEnemyKill) {
 function renderFeed() { $('feed').innerHTML = feed.map(f => f.html).join(''); }
 
 function hitTick(head) {
-  if (!ac) return; const now = ac.currentTime;
+  const out = getSfxOut(); if (!out) return; const now = ac.currentTime;
   if (head) {
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
     o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.setValueAtTime(1680, now); o1.frequency.exponentialRampToValueAtTime(2200, now + 0.05); o2.frequency.setValueAtTime(920, now);
     g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    o1.connect(g); o2.connect(g); g.connect(ac.destination); o1.start(now); o2.start(now); o1.stop(now + 0.15); o2.stop(now + 0.15);
+    o1.connect(g); o2.connect(g); g.connect(out); o1.start(now); o2.start(now); o1.stop(now + 0.15); o2.stop(now + 0.15);
   } else {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(760, now); g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05); o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.055);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05); o.connect(g).connect(out); o.start(now); o.stop(now + 0.055);
   }
 }
 const KILL_NOTES = [392.0, 440.0, 493.88, 587.33, 659.25];
 function killChime(rk, hs) {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const now = ac.currentTime, idx = Math.min(4, Math.max(0, rk - 1)), base = KILL_NOTES[idx];
   const notes = rk >= 5 ? [base, base * 1.25, base * 1.5, base * 2] : [base, base * (hs ? 1.5 : 1.25)];
   notes.forEach((freq, i) => {
     const t = now + i * 0.055, o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
     o.type = 'triangle'; o2.type = 'sine'; o.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 0.5, t);
     g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + (rk >= 5 ? 0.85 : 0.36));
-    o.connect(g); o2.connect(g); g.connect(ac.destination); o.start(t); o2.start(t); o.stop(t + (rk >= 5 ? 0.9 : 0.38)); o2.stop(t + (rk >= 5 ? 0.9 : 0.38));
+    o.connect(g); o2.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(t + (rk >= 5 ? 0.9 : 0.38)); o2.stop(t + (rk >= 5 ? 0.9 : 0.38));
   });
 }
 function showKillMedallion(rk, hs) {
@@ -4122,38 +4312,149 @@ function showKillMedallion(rk, hs) {
   $('kmPips').innerHTML = Array(Math.min(5, rk)).fill('<div class="km-pip"></div>').join('');
   el.classList.remove('pop'); ring.style.animation = 'none'; void el.offsetWidth; ring.style.animation = ''; el.classList.add('pop');
 }
-function gunSound(k, v, pan = 0) {
-  if (!ac) return;
-  const now = ac.currentTime, len = [0.15, 0.13, 0.52, 0.09][k], n = Math.floor(ac.sampleRate * len);
+function gunSound(k, v, pan = 0, occluded = false) {
+  const out = getSfxOut(); if (!out) return;
+  const now = ac.currentTime, len = [0.15, 0.13, 0.52, 0.09][k] || 0.15, n = Math.floor(ac.sampleRate * len);
   const buf = ac.createBuffer(1, n, ac.sampleRate), data = buf.getChannelData(0);
   for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  src.buffer = buf; f.type = k === 3 ? 'highpass' : 'lowpass'; f.frequency.value = [2800, 1700, 820, 3200][k]; g.gain.value = k === 3 ? v * 0.3 : v;
+  src.buffer = buf;
+  if (occluded) {
+    f.type = 'lowpass';
+    f.frequency.value = Math.min([2800, 1700, 820, 3200][k] || 1400, 1050);
+  } else {
+    f.type = k === 3 ? 'highpass' : 'lowpass';
+    f.frequency.value = [2800, 1700, 820, 3200][k] || 1800;
+  }
+  g.gain.value = (k === 3 ? v * 0.3 : v) * (occluded ? 0.62 : 1.0);
   src.connect(f).connect(g);
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(ac.destination); } else g.connect(ac.destination);
+  connectStereo(g, pan);
   src.start(now);
   if (k === 1 || k === 2) {
     const o = ac.createOscillator(), og = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(k === 2 ? 125 : 165, now); o.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-    og.gain.setValueAtTime(v * 0.45, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    o.connect(og).connect(ac.destination); o.start(now); o.stop(now + 0.12);
+    og.gain.setValueAtTime(v * 0.45 * (occluded ? 0.68 : 1.0), now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    o.connect(og); connectStereo(og, pan); o.start(now); o.stop(now + 0.12);
   }
 }
+function playGunshot3D(gunId, sx, sy, sz, isLocal = false, shotCount = 0) {
+  const out = getSfxOut(); if (!out) return;
+  const gDef = (gunId && GUNS[gunId]) ? GUNS[gunId] : GUNS.vandal;
+  const key = gDef.id;
+  let d = 0, att = 1.0, pan = 0, occluded = false;
+  const indoor = isPointIndoor(sx, sz) || (!isLocal && isPointIndoor(C.position.x, C.position.z));
+  if (!isLocal) {
+    const dx = sx - C.position.x, dy = (sy - C.position.y) * 0.7, dz = sz - C.position.z;
+    d = Math.hypot(dx, dy, dz);
+    if (d >= MAX_GUN_DIST) return;
+    att = Math.pow(1 - d / MAX_GUN_DIST, 1.45);
+    const hd = Math.hypot(dx, dz) || 1;
+    pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / hd));
+    occluded = isAudioOccluded(sx, sy, sz);
+  }
+  const buf = AUDIO_BUFFERS[key];
+  if (buf) {
+    const now = ac.currentTime;
+    const isKnife = key === 'knife';
+    const baseGain = (isLocal ? (isKnife ? 0.36 : 0.56) : (isKnife ? 0.24 : 0.52) * att) * (occluded ? 0.58 : 1.0);
+    if (baseGain < 0.008) return;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const rate = 0.96 + Math.random() * 0.08;
+    src.playbackRate.value = rate;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(baseGain, now);
+    if (occluded || (!isLocal && (indoor || d > 18))) {
+      const lpf = ac.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.value = occluded
+        ? Math.max(520, 1420 - d * 18)
+        : indoor
+          ? Math.max(1600, 3800 - d * 35)
+          : Math.max(2200, 11000 - d * 150);
+      src.connect(lpf).connect(gain);
+    } else {
+      src.connect(gain);
+    }
+    connectStereo(gain, pan);
+    src.start(now);
+
+    // Subtle low-passed tail echo/boost on sustained auto spray (spectre / vandal, shot >= 3)
+    if ((key === 'spectre' || key === 'vandal') && shotCount >= 3 && baseGain >= 0.03) {
+      const tSrc = ac.createBufferSource();
+      tSrc.buffer = buf;
+      tSrc.playbackRate.value = rate * 0.94;
+      const tLpf = ac.createBiquadFilter();
+      tLpf.type = 'lowpass';
+      tLpf.frequency.value = occluded ? 680 : (indoor ? 1150 : 920);
+      const tGain = ac.createGain();
+      tGain.gain.setValueAtTime(baseGain * (indoor ? 0.24 : 0.16), now + 0.055);
+      tSrc.connect(tLpf).connect(tGain);
+      connectStereo(tGain, pan);
+      tSrc.start(now + 0.055);
+    }
+    return;
+  }
+  // Procedural synth fallback if audio buffer is missing
+  const synthVol = isLocal ? 0.52 : Math.max(0.03, 0.48 * att);
+  gunSound(gDef.snd ?? 1, synthVol, pan, occluded);
+}
+function playReloadSound() {
+  const out = getSfxOut(); if (!out) return;
+  const now = ac.currentTime;
+  const buf = AUDIO_BUFFERS.reload;
+  if (buf) {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    g.gain.setValueAtTime(0.42, now);
+    src.connect(g).connect(out);
+    src.start(now);
+    return;
+  }
+  // Crisp short mechanical click fallback
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(420, now); o.frequency.exponentialRampToValueAtTime(210, now + 0.06);
+  g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+  o.connect(g).connect(out); o.start(now); o.stop(now + 0.075);
+}
+function playEquipSound() {
+  const out = getSfxOut(); if (!out) return;
+  const now = ac.currentTime;
+  const buf = AUDIO_BUFFERS.equip;
+  if (buf) {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    g.gain.setValueAtTime(0.32, now);
+    src.connect(g).connect(out);
+    src.start(now);
+    return;
+  }
+  // Subtle draw tick fallback
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(310, now); o.frequency.exponentialRampToValueAtTime(520, now + 0.045);
+  g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+  o.connect(g).connect(out); o.start(now); o.stop(now + 0.06);
+}
 function defuseSound(start, x, z) {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const d = Math.hypot(x - C.position.x, z - C.position.z), vol = Math.max(0.08, Math.min(0.42, 0.42 - d * 0.007));
   const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
   const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime; o.type = start ? 'sine' : 'triangle';
   if (start) { o.frequency.setValueAtTime(520, t0); o.frequency.exponentialRampToValueAtTime(1180, t0 + 0.18); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24); }
   else { o.frequency.setValueAtTime(740, t0); o.frequency.setValueAtTime(860, t0 + 0.06); g.gain.setValueAtTime(vol * 0.65, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14); }
-  o.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(ac.destination); } else g.connect(ac.destination);
+  o.connect(g); connectStereo(g, pan);
   o.start(t0); o.stop(t0 + (start ? 0.25 : 0.15));
 }
 function stereoConnect(node, x, z) {
+  const out = getSfxOut(); if (!out) return 0;
   const d = Math.hypot(x - C.position.x, z - C.position.z);
   const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p).connect(ac.destination); }
-  else node.connect(ac.destination);
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p).connect(out); }
+  else node.connect(out);
   return Math.max(0.0, Math.min(1.0, 1.0 - d / 44));
 }
 function turretChirpSound(x, z) {
@@ -4221,18 +4522,18 @@ function emitSoundRipple(x, z, col = '#ff6b52', maxR = 4.6, maxLife = 0.72) {
   soundRipples.push({ x, z, r: 0.4, maxR, life: maxLife, maxLife, col });
 }
 function blackoutSound(isDown) {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = isDown ? 'sawtooth' : 'sine';
   if (isDown) {
     o.frequency.setValueAtTime(210, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.95);
     const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(680, t0); f.frequency.exponentialRampToValueAtTime(110, t0 + 0.95);
     g.gain.setValueAtTime(0.32, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.05);
-    o.connect(f).connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 1.1);
+    o.connect(f).connect(g).connect(out); o.start(t0); o.stop(t0 + 1.1);
   } else {
     o.frequency.setValueAtTime(55, t0); o.frequency.exponentialRampToValueAtTime(240, t0 + 0.45);
     g.gain.setValueAtTime(0.16, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
-    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.58);
+    o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.58);
   }
 }
 function doorSlamSound(x, z, isOpen) {
@@ -4245,11 +4546,11 @@ function doorSlamSound(x, z, isOpen) {
   o.connect(g); o.start(t0); o.stop(t0 + 0.32);
 }
 function breachAlarmSound(x, z) {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const g = ac.createGain(), d = Math.hypot(x - C.position.x, z - C.position.z);
   const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
   const att = Math.max(0.12, Math.min(1.0, 1.0 - d / 56));
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(ac.destination); } else g.connect(ac.destination);
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(out); } else g.connect(out);
   const t0 = ac.currentTime;
   for (let i = 0; i < 3; i++) {
     const o = ac.createOscillator(), og = ac.createGain(), s = t0 + i * 0.28;
@@ -4269,36 +4570,62 @@ function _getStepNoiseBuf() {
   }
   return _stepNoiseBuf;
 }
-function playFootstep(x, y, z, isLocal = false) {
-  if (!ac) return;
-  let att = 1.0, pan = 0, behind = false;
+function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false) {
+  const out = getSfxOut(); if (!out) return;
+  if (isCrouchOrWalk) return; // Silent-walk / crouch suppression
+  let d = 0, att = 1.0, pan = 0, behind = false, occluded = false;
   if (!isLocal) {
     const dx = x - C.position.x, dy = (y - C.position.y) * 0.7, dz = z - C.position.z;
-    const d = Math.hypot(dx, dy, dz);
-    if (d >= 22) return;
-    att = Math.pow(1 - d / 22, 1.35);
+    d = Math.hypot(dx, dy, dz);
+    if (d >= MAX_STEP_DIST) return;
+    att = Math.pow(1 - d / MAX_STEP_DIST, 1.85);
     const hd = Math.hypot(dx, dz) || 1;
     pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / hd));
     // Rear check: camera looks along (-sin(camYaw), -cos(camYaw))
     behind = (-dx * Math.sin(camYaw) - dz * Math.cos(camYaw)) < 0;
+    occluded = isAudioOccluded(x, y + 0.6, z);
   }
-  const vol = (isLocal ? 0.11 : 0.24 * att);
+  const vol = (isLocal ? 0.12 : 0.28 * att) * (occluded ? 0.56 : 1.0);
   if (vol < 0.008) return;
 
-  const gr = Math.floor(z / CS + ROWS / 2), gc = Math.floor(x / CS + COLS / 2);
-  const ch = cell(gr, gc);
-  const surf = cellFloorMat(ch);
-  const isWood = surf === 'woodFloor' || (INDOOR.has(ch) && surf !== 'grassFloor' && surf !== 'dirtFloor');
-  const isSoft = surf === 'grassFloor' || surf === 'dirtFloor';
-
+  const surfKey = surface || getFootstepSurface(x, z);
   const t0 = ac.currentTime;
+  const sBuf = AUDIO_BUFFERS['step_' + surfKey];
+  if (sBuf) {
+    const src = ac.createBufferSource();
+    src.buffer = sBuf;
+    src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(vol * (isLocal ? 1.15 : 1.0), t0);
+    if (occluded || behind) {
+      const lpf = ac.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.value = occluded ? Math.max(460, 1220 - d * 24) : 1850;
+      src.connect(lpf).connect(g);
+    } else {
+      src.connect(g);
+    }
+    connectStereo(g, pan);
+    src.start(t0);
+    return;
+  }
+
+  // Procedural surface synth fallback
+  const isWood = surfKey === 'wood';
+  const isSoft = surfKey === 'grass' || surfKey === 'dirt';
+  const isMetal = surfKey === 'metal';
+
   const master = ac.createGain();
   master.gain.setValueAtTime(1.0, t0);
-  if (ac.createStereoPanner) {
-    const p = ac.createStereoPanner();
-    p.pan.value = pan;
-    master.connect(p).connect(ac.destination);
-  } else master.connect(ac.destination);
+  let target = master;
+  if (occluded) {
+    const lpf = ac.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.value = Math.max(460, 1220 - d * 24);
+    lpf.connect(master);
+    target = lpf;
+  }
+  connectStereo(master, pan);
 
   const rearMul = behind ? 0.72 : 1.0;
   const buf = _getStepNoiseBuf();
@@ -4314,7 +4641,7 @@ function playFootstep(x, y, z, isLocal = false) {
       f.Q.value = 1.1;
       g.gain.setValueAtTime(vol * 0.85, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.075);
-      src.connect(f).connect(g).connect(master);
+      src.connect(f).connect(g).connect(target);
       src.start(t0); src.stop(t0 + 0.08);
     } else if (isWood) {
       // Crisp tap component for wood / indoor floor knock
@@ -4323,8 +4650,17 @@ function playFootstep(x, y, z, isLocal = false) {
       f.Q.value = 1.6;
       g.gain.setValueAtTime(vol * 0.55, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
-      src.connect(f).connect(g).connect(master);
+      src.connect(f).connect(g).connect(target);
       src.start(t0); src.stop(t0 + 0.05);
+    } else if (isMetal) {
+      // Sharp metallic clink tap
+      f.type = 'bandpass';
+      f.frequency.value = (2100 + Math.random() * 480) * rearMul;
+      f.Q.value = 3.2;
+      g.gain.setValueAtTime(vol * 0.78, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
+      src.connect(f).connect(g).connect(target);
+      src.start(t0); src.stop(t0 + 0.06);
     } else {
       // Crisp stone tap
       f.type = 'bandpass';
@@ -4332,7 +4668,7 @@ function playFootstep(x, y, z, isLocal = false) {
       f.Q.value = 2.1;
       g.gain.setValueAtTime(vol * 0.92, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.042);
-      src.connect(f).connect(g).connect(master);
+      src.connect(f).connect(g).connect(target);
       src.start(t0); src.stop(t0 + 0.048);
     }
   }
@@ -4344,6 +4680,12 @@ function playFootstep(x, y, z, isLocal = false) {
     o.frequency.exponentialRampToValueAtTime(72, t0 + 0.055);
     og.gain.setValueAtTime(vol * 0.65, t0);
     og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.062);
+  } else if (isMetal) {
+    o.type = 'square';
+    o.frequency.setValueAtTime((290 + Math.random() * 50) * rearMul, t0);
+    o.frequency.exponentialRampToValueAtTime(140, t0 + 0.05);
+    og.gain.setValueAtTime(vol * 0.18, t0);
+    og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
   } else {
     o.type = 'sine';
     o.frequency.setValueAtTime((isSoft ? 105 : 138) + Math.random() * 20, t0);
@@ -4351,7 +4693,7 @@ function playFootstep(x, y, z, isLocal = false) {
     og.gain.setValueAtTime(vol * (isSoft ? 0.38 : 0.32), t0);
     og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
   }
-  o.connect(og).connect(master);
+  o.connect(og).connect(target);
   o.start(t0); o.stop(t0 + 0.068);
 }
 function tickActorFootstep(a) {
@@ -4360,20 +4702,19 @@ function tickActorFootstep(a) {
   if (stepIdx !== a._lastStepIdx) {
     a._lastStepIdx = stepIdx;
     if (!a.down && !a.silent && (a.noisy || a.moving)) {
-      playFootstep(a.g.position.x, a.g.position.y, a.g.position.z, false);
+      playFootstep(a.g.position.x, a.g.position.y, a.g.position.z, getFootstepSurface(a.g.position.x, a.g.position.z), false, !!a.silent);
     }
   }
 }
 function footstepSound(vol, pan = 0) {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const buf = _getStepNoiseBuf(); if (!buf) return;
   const t0 = ac.currentTime;
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 340 + Math.random() * 140; f.Q.value = 1.6;
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
   src.connect(f).connect(g);
-  if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(ac.destination); }
-  else g.connect(ac.destination);
+  connectStereo(g, pan);
   src.start(t0); src.stop(t0 + 0.065);
 }
 function setGarageDoorState(closed, recalcFields = true) {
@@ -4536,59 +4877,103 @@ function spawnRemoteWall(x, y, z, rot) {
   fx.push({ m, s, t: 12 }); updateFields();
 }
 
-// Equipment Web Audio Synthesis (bounce, smoke hiss, flash ring, concuss thump, HE boom, loot chime)
+// Equipment Audio (external buffers with Web Audio synth fallback)
 function bounceSound(x, y, z, spd) {
-  if (!ac || spd < 2.2) return;
+  const out = getSfxOut(); if (!out || spd < 2.2) return;
   const d = Math.hypot(x - C.position.x, z - C.position.z);
   const v = Math.max(0, 0.16 - d * 0.005) * Math.min(1, spd / 8); if (v < 0.01) return;
   const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = 'triangle'; o.frequency.setValueAtTime(340 + Math.random() * 90, now); o.frequency.exponentialRampToValueAtTime(160, now + 0.05);
   g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-  o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.06);
+  o.connect(g).connect(out); o.start(now); o.stop(now + 0.06);
 }
 function smokePopSound(x, z) {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const d = Math.hypot(x - C.position.x, z - C.position.z), v = Math.max(0.02, 0.28 - d * 0.006);
   const now = ac.currentTime, n = Math.floor(ac.sampleRate * 0.42), buf = ac.createBuffer(1, n, ac.sampleRate), dat = buf.getChannelData(0);
   for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.3);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7; g.gain.value = v;
-  src.connect(f).connect(g).connect(ac.destination); src.start(now);
+  src.connect(f).connect(g).connect(out); src.start(now);
 }
 function flashRingSound(intensity = 1) {
-  if (!ac) return;
-  const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  const out = getSfxOut(); if (!out) return;
+  const now = ac.currentTime;
+  const buf = AUDIO_BUFFERS.flash;
+  if (buf) {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf;
+    g.gain.setValueAtTime(Math.max(0.05, 0.42 * intensity), now);
+    src.connect(g).connect(out); src.start(now);
+    return;
+  }
+  const o = ac.createOscillator(), g = ac.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(3400, now); o.frequency.exponentialRampToValueAtTime(2600, now + 1.1);
   g.gain.setValueAtTime(Math.max(0.03, 0.22 * intensity), now); g.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.35, 1.35 * intensity));
-  o.connect(g).connect(ac.destination); o.start(now); o.stop(now + Math.max(0.38, 1.4 * intensity));
+  o.connect(g).connect(out); o.start(now); o.stop(now + Math.max(0.38, 1.4 * intensity));
 }
 function concussSound(x, z) {
-  if (!ac) return;
-  const d = Math.hypot(x - C.position.x, z - C.position.z), v = Math.max(0.04, 0.55 - d * 0.012);
-  const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  const out = getSfxOut(); if (!out) return;
+  const dx = x - C.position.x, dz = z - C.position.z, d = Math.hypot(dx, dz);
+  const pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / (d || 1)));
+  const occluded = isAudioOccluded(x, C.position.y, z);
+  const v = Math.max(0.04, 0.55 - d * 0.012) * (occluded ? 0.65 : 1.0);
+  const now = ac.currentTime;
+  const buf = AUDIO_BUFFERS.concuss;
+  if (buf) {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = 0.95 + Math.random() * 0.1;
+    g.gain.setValueAtTime(v, now);
+    if (occluded) {
+      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = Math.max(480, 1400 - d * 18);
+      src.connect(lpf).connect(g);
+    } else src.connect(g);
+    connectStereo(g, pan); src.start(now);
+    return;
+  }
+  const o = ac.createOscillator(), g = ac.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(145, now); o.frequency.exponentialRampToValueAtTime(34, now + 0.45);
   g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-  o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.5);
+  o.connect(g); connectStereo(g, pan); o.start(now); o.stop(now + 0.5);
 }
 function explosionSound(x, z) {
-  if (!ac) return;
-  const d = Math.hypot(x - C.position.x, z - C.position.z), v = Math.max(0.06, 0.72 - d * 0.014);
-  const now = ac.currentTime, n = Math.floor(ac.sampleRate * 0.55), buf = ac.createBuffer(1, n, ac.sampleRate), dat = buf.getChannelData(0);
+  const out = getSfxOut(); if (!out) return;
+  const dx = x - C.position.x, dz = z - C.position.z, d = Math.hypot(dx, dz);
+  const pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / (d || 1)));
+  const occluded = isAudioOccluded(x, C.position.y, z);
+  const v = Math.max(0.06, 0.72 - d * 0.014) * (occluded ? 0.66 : 1.0);
+  const now = ac.currentTime;
+  const buf = AUDIO_BUFFERS.explosion;
+  if (buf) {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    g.gain.setValueAtTime(v, now);
+    if (occluded || d > 16) {
+      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass';
+      lpf.frequency.value = occluded ? Math.max(480, 1300 - d * 18) : Math.max(1800, 9500 - d * 130);
+      src.connect(lpf).connect(g);
+    } else src.connect(g);
+    connectStereo(g, pan); src.start(now);
+    return;
+  }
+  const n = Math.floor(ac.sampleRate * 0.55), bufN = ac.createBuffer(1, n, ac.sampleRate), dat = bufN.getChannelData(0);
   for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.8);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(180, now + 0.5); g.gain.value = v;
-  src.connect(f).connect(g).connect(ac.destination); src.start(now);
+  src.buffer = bufN; f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(180, now + 0.5); g.gain.value = v;
+  src.connect(f).connect(g); connectStereo(g, pan); src.start(now);
   const o = ac.createOscillator(), og = ac.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(28, now + 0.38);
   og.gain.setValueAtTime(v * 0.5, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-  o.connect(og).connect(ac.destination); o.start(now); o.stop(now + 0.42);
+  o.connect(og); connectStereo(og, pan); o.start(now); o.stop(now + 0.42);
 }
 function pickupSound() {
-  if (!ac) return;
+  const out = getSfxOut(); if (!out) return;
   const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = 'triangle'; o.frequency.setValueAtTime(640, now); o.frequency.exponentialRampToValueAtTime(1040, now + 0.09);
   g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-  o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.12);
+  o.connect(g).connect(out); o.start(now); o.stop(now + 0.12);
 }
 
 // Pooled Bouncing Projectiles, 3D Bursts & Expanding Shockwave Rings
@@ -5412,10 +5797,10 @@ function updateDeployables(dt) {
           if (d.burstT <= 0) {
             d.burstLeft--; d.burstT = 0.11;
             const fromV = new T.Vector3(d.x, d.y + 0.92, d.z), toV = new T.Vector3(best.x, best.y, best.z);
-            addTracer(fromV, toV); gunSound(0, 0.22, 0);
+            addTracer(fromV, toV); playGunshot3D('classic', fromV.x, fromV.y, fromV.z, false, 1);
             if (NET.role === 'host') {
               netBroadcast({ t: 'fx', kind: 'depAim', id: d.id, yaw: +d.curYaw.toFixed(2) }, null, true);
-              netBroadcast({ t: 'fx', kind: 'tracer', from: [fromV.x, fromV.y, fromV.z], to: [toV.x, toV.y, toV.z], w: 0 }, null, true);
+              netBroadcast({ t: 'fx', kind: 'tracer', from: [fromV.x, fromV.y, fromV.z], to: [toV.x, toV.y, toV.z], w: 0, gunId: 'classic' }, null, true);
             }
             const owner = d.ownerId === myId ? myActor : (activeActors.find(a => a.id === d.ownerId) || { id: d.ownerId, name: 'Turret', team: d.team, isBot: true, isMe: false, kills: 0 });
             applyHostDamage(owner, best.id, 8, 'Turret', 'body', toV);
@@ -6002,7 +6387,7 @@ function shoot() {
   const w = W[cur], speed = vel.length();
   if (cur < 3) { if (!w.a) { reload(); return; } w.a--; mFlashT = 0.045; recoilKickZ = cur === 2 ? 0.14 : 0.068; recoilKickRot = cur === 2 ? 0.16 : 0.065; }
   else { knifeSlashT = 1.0; }
-  gunSound(w.snd ?? cur, 0.52);
+  playGunshot3D(w.id, pos.x, pos.y + 1.4, pos.z, true, shot + 1);
 
   let err = 0;
   if (cur < 3) {
@@ -6082,7 +6467,7 @@ function shoot() {
     else if (hitGLock) netSendHost({ t: 'doorLockHit', dmg: dmgOut });
     netSendHost({ t: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, dx: V1.x, dy: V1.y, dz: V1.z, w: cur, gunId: w.id, hitId, zone, head: zone === 'head', end: [endPt.x, endPt.y, endPt.z] });
   } else {
-    if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur }, null, true);
+    if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur, gunId: w.id, sn: shot + 1 }, null, true);
     if (hitId) applyHostDamage(myActor, hitId, dmgOut, w.n, zone, endPt);
     else if (hitDep) { spawnSparks(endPt, 'legs'); damageDeployableHost(myActor, hitDep.id, dmgOut); }
     else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
@@ -6571,15 +6956,17 @@ function step(dt) {
 
           if (b.spot > 0.34 && b.gap <= 0) {
             b.gap = (0.44 + Math.random() * 0.18) * (bConc ? 1.82 : 1);
-            const cd = Math.hypot(g.x - C.position.x, g.z - C.position.z);
-            const pan = ((g.x - C.position.x) * Math.cos(camYaw) - (g.z - C.position.z) * Math.sin(camYaw)) / (cd || 1);
-            gunSound(1, Math.max(0.05, 0.42 - cd * 0.007), pan);
+            const bGunId = (b.gunId && GUNS[b.gunId]) ? b.gunId : 'vandal';
+            const nowS = performance.now() * 0.001;
+            b._burstN = (nowS - (b._lastShotT || 0) < 0.25) ? ((b._burstN || 0) + 1) : 1;
+            b._lastShotT = nowS;
+            playGunshot3D(bGunId, g.x, g.y + CHAR_AIM_CHEST, g.z, false, b._burstN);
             if (b === specBot && hp <= 0) { recoilKickZ = 0.06; mFlashT = 0.045; }
             V1.set(g.x, g.y + CHAR_AIM_CHEST, g.z);
             const spr = bConc ? 2.3 : 1.0;
             V2.set(tx + (Math.random() - 0.5) * 0.45 * spr, ty + (Math.random() - 0.5) * 0.3 * spr, tz + (Math.random() - 0.5) * 0.45 * spr);
             addTracer(V1, V2);
-            if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'tracer', from: [V1.x, V1.y, V1.z], to: [V2.x, V2.y, V2.z], w: 1 });
+            if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'tracer', from: [V1.x, V1.y, V1.z], to: [V2.x, V2.y, V2.z], w: (GUNS[bGunId]?.snd ?? 1), gunId: bGunId, sn: b._burstN });
             const baseHit = b.target.isMe ? Math.max(0.2, 0.66 - d * 0.01 - vel.length() * 0.045) : Math.max(0.18, 0.60 - d * 0.01);
             const hitChance = bConc ? baseHit * 0.52 : baseHit;
             if (Math.random() < hitChance) {
@@ -6871,7 +7258,7 @@ function loop(now) {
     const bobHalf = Math.floor(bob / Math.PI);
     if (bobHalf !== lastBobHalf) {
       lastBobHalf = bobHalf;
-      if (isLocalNoisy) playFootstep(pos.x, pos.y, pos.z, true);
+      if (isLocalNoisy) playFootstep(pos.x, pos.y, pos.z, getFootstepSurface(pos.x, pos.z), true, isLocalSilent);
     }
   } else lastBobHalf = Math.floor(bob / Math.PI);
   const bobAmp = (spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0;

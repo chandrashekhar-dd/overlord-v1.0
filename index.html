@@ -330,6 +330,25 @@ canvas{position:fixed;inset:0}
 .sb-row.dead{opacity:.5}
 .sb-k{font-weight:700;color:#ffb020;min-width:24px;text-align:right}
 .sb-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;border-top:1px solid #ffffff14}
+
+/* Perf Debug Overlay, Settings Modal & Auto-Downgrade Toast */
+#perfHud{position:fixed;top:calc(6px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));z-index:12;pointer-events:none;display:none;background:rgba(7,13,20,.82);border:1px solid rgba(134,255,234,.28);border-radius:7px;padding:4px 8px;font:700 9.5px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:#d6f5ee;font-variant-numeric:tabular-nums;white-space:pre;backdrop-filter:blur(4px);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#gfxToast{position:fixed;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:14;pointer-events:none;display:none;background:rgba(16,24,34,.92);border:1px solid rgba(255,210,76,.55);color:#ffe27a;border-radius:999px;padding:5px 12px;font:700 10.5px system-ui;letter-spacing:.3px;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
+#settingsModal{position:fixed;inset:0;z-index:16;background:rgba(6,11,18,.84);display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));box-sizing:border-box}
+.st-box{width:100%;max-width:420px;background:linear-gradient(180deg,#14212e,#0d151e);border:1px solid rgba(134,255,234,.3);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;box-shadow:0 16px 42px rgba(0,0,0,.55)}
+.st-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px}
+.st-head b{font:900 13px system-ui;letter-spacing:1.4px;color:#86ffea}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(8,14,22,.65);border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:7px 10px}
+.st-lbl{display:flex;flex-direction:column;gap:2px}
+.st-lbl span{font:800 11px system-ui;color:#eef6fa}
+.st-lbl small{font:600 9.5px system-ui;color:#8aa6ba}
+.st-seg{display:flex;gap:3px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:2px}
+.st-opt{border:none;background:transparent;color:#93adc0;font:800 9.5px system-ui;letter-spacing:.5px;padding:4px 8px;border-radius:4px;cursor:pointer}
+.st-opt.act{background:#1d6b62;color:#86ffea;box-shadow:0 0 8px rgba(88,255,232,.25)}
+.st-tgl{min-width:52px;border:1px solid rgba(255,255,255,.18);background:rgba(24,34,46,.9);color:#9bb2c4;font:800 10px system-ui;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer}
+.st-tgl.on{background:#1a5e52;border-color:#58ffe8;color:#86ffea}
+.st-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.1)}
+#setBtn{color:#c9e6ff}
 </style>
 </head>
 <body>
@@ -345,6 +364,7 @@ canvas{position:fixed;inset:0}
   <button class="lt-btn" id="gfxBtn" aria-label="Graphics Quality"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span id="gfxLbl">HIGH</span></button>
   <button class="lt-btn" id="fsBtn" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span id="fsLbl">FULL</span></button>
   <button class="lt-btn" id="menuPill" aria-label="Lobby"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg><span>LOBBY</span></button>
+  <button class="lt-btn" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>SET</span></button>
 </div>
 <button id="buyBtn" aria-label="Buy Shop"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11.2L21 7H6"/></svg><span id="buyLbl">BUY</span></button>
 <div id="buyModal"></div>
@@ -444,6 +464,39 @@ canvas{position:fixed;inset:0}
 <!-- OVERLOAD TACTICAL LOBBY MENU -->
 <div id="lobby"></div>
 
+<!-- PERF DEBUG OVERLAY, TOAST & SETTINGS MODAL -->
+<div id="perfHud"></div>
+<div id="gfxToast"></div>
+<div id="settingsModal">
+  <div class="st-box">
+    <div class="st-head"><b>SETTINGS &amp; PERFORMANCE</b><button class="rt-btn" id="stClose">CLOSE</button></div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Graphics Quality</span><small>HIGH (≤1.5×) · 60 FPS (1.0×) · LOW (≤0.85×)</small></div>
+      <div class="st-seg">
+        <button class="st-opt" data-gfx="high">HIGH</button>
+        <button class="st-opt" data-gfx="balanced">60 FPS</button>
+        <button class="st-opt" data-gfx="low">LOW</button>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Frame Rate Cap</span><small>Battery Saver locks loop at 30 FPS</small></div>
+      <div class="st-seg">
+        <button class="st-opt" data-fps="60">60 FPS</button>
+        <button class="st-opt" data-fps="30">30 FPS</button>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Auto-Downgrade Protection</span><small>Lower shadows, bumps &amp; particles if &lt;46 FPS for 4s</small></div>
+      <button class="st-tgl" id="stAutoDg">ON</button>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Show Perf Overlay</span><small>Top-left FPS, draw calls, tris &amp; memory pill</small></div>
+      <button class="st-tgl" id="stPerf">OFF</button>
+    </div>
+    <div class="st-foot"><button class="act-btn sec" id="stDone" style="padding:6px 14px;font-size:11px">DONE</button></div>
+  </div>
+</div>
+
 <!-- Dependencies: Three.js r128 + GLTFLoader + PeerJS 1.5.5 (GitHub Pages Static P2P) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -495,6 +548,63 @@ function syncAbilityIcons() {
   if (n1) n1.textContent = p1;
 }
 
+// Exact repo asset manifest for GitHub Pages case-sensitivity mismatch checks
+const ASSET_MANIFEST = {
+  textures: [
+    'bluewall.jpg','bluewall_normal.jpg','dirt.jpg','dirt_normal.jpg',
+    'grass.jpg','grass_normal.jpg','metal.jpg','metal_normal.jpg',
+    'plaster.jpg','plaster_normal.jpg','redwall.jpg','redwall_normal.jpg',
+    'roof.jpg','roof_normal.jpg','stone.jpg','stone_normal.jpg',
+    'wood.jpg','woodCrate.jpg','woodCrate_normal.jpg','wood_normal.jpg'
+  ],
+  guns: ['classic.glb','knife.glb','marshal.glb','operator.glb','sherif.glb','spectre.glb','vandal.glb'],
+  characters: ['ally.glb','enemy.glb'],
+  audio: ['classic.mp3','explosion.wav','marshal.mp3','operator.wav','reload.wav','sherrif.mp3','vandal.mp3']
+};
+function _resolveUrl(rel) {
+  try { return new URL(rel, location.href).href; } catch (_) { return rel; }
+}
+function _findCaseHint(category, url) {
+  const list = ASSET_MANIFEST[category];
+  if (!list) return '';
+  const name = String(url).split('/').pop().split('?')[0];
+  if (list.includes(name)) return '';
+  const ci = list.find(f => f.toLowerCase() === name.toLowerCase());
+  if (ci) return `CASE MISMATCH: requested "${name}", repo has "${ci}" (GitHub Pages is case-sensitive!)`;
+  const stem = name.replace(/\.[^.]+$/, '').toLowerCase();
+  const extMatch = list.find(f => f.replace(/\.[^.]+$/, '').toLowerCase() === stem);
+  if (extMatch) return `EXT/NAME MISMATCH: requested "${name}", repo has "${extMatch}"`;
+  return `NOT IN REPO MANIFEST: "${name}"`;
+}
+function diagAssetError(category, relUrl, reason, quietOptional = false) {
+  const absUrl = _resolveUrl(relUrl);
+  const hint = _findCaseHint(category, relUrl);
+  const rec = { category, url: absUrl, relUrl, reason, hint, status: 'pending' };
+  if (!quietOptional && typeof LOADER !== 'undefined') LOADER.failed.push(rec);
+  const emit = (statusText) => {
+    rec.status = statusText;
+    const msg = `[OVERLOAD ASSET] ${category} | ${absUrl} | status=${statusText} | reason=${reason}${hint ? ' | ' + hint : ''}`;
+    if (quietOptional) console.warn(msg);
+    else console.error(msg);
+  };
+  if (typeof fetch === 'function' && /^https?:/i.test(absUrl)) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
+    fetch(relUrl, { method: 'HEAD', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(res => {
+        if (tid) clearTimeout(tid);
+        const ct = (res.headers && res.headers.get('content-type')) || '';
+        emit(`${res.status} ${res.statusText || ''}${ct ? ' (' + ct.split(';')[0] + ')' : ''}`.trim());
+      })
+      .catch(err => {
+        if (tid) clearTimeout(tid);
+        emit(err && err.name === 'AbortError' ? 'HEAD timeout' : 'network/CORS error');
+      });
+  } else {
+    emit('unreachable/non-http');
+  }
+}
+
 // Startup Loading Gate (tracks textures, GLB guns, GLB agents, shaders + safety timeout)
 let assetsReady = false;
 const LOADER = {
@@ -502,7 +612,7 @@ const LOADER = {
   gunTotal: 7,  gunDone: 0,  gunOk: 0,
   charTotal: 2, charDone: 0, charOk: 0,
   engineDone: false, navDone: false, shadersDone: false,
-  finished: false, _step: 'Initializing renderer…', _timer: null,
+  finished: false, failed: [], _step: 'Initializing renderer…', _timer: null, _hideT1: null, _hideT2: null,
   setItem(id, cls, txt) {
     const el = $(id); if (!el) return;
     el.className = 'ls-item' + (cls ? ' ' + cls : '');
@@ -529,6 +639,9 @@ const LOADER = {
   },
   finish(label = 'Ready') {
     if (this.finished) return;
+    if (this.texOk < this.texTotal || this.gunOk < this.gunTotal || this.charOk < this.charTotal) {
+      console.warn(`[OVERLOAD LOADER] Completed with fallbacks: textures ${this.texOk}/${this.texTotal}, weapons ${this.gunOk}/${this.gunTotal}, agents ${this.charOk}/${this.charTotal}`, this.failed);
+    }
     this.finished = true; assetsReady = true;
     if (this._timer) { clearTimeout(this._timer); this._timer = null; }
     this.texDone = Math.max(this.texDone, this.texTotal);
@@ -537,15 +650,39 @@ const LOADER = {
     this.engineDone = this.navDone = this.shadersDone = true;
     this.update(label);
     const ls = $('loadScreen');
-    if (ls) setTimeout(() => { ls.classList.add('done'); setTimeout(() => { ls.style.display = 'none'; }, 380); }, 180);
+    if (ls) {
+      if (this._hideT1) clearTimeout(this._hideT1);
+      if (this._hideT2) clearTimeout(this._hideT2);
+      this._hideT1 = setTimeout(() => {
+        ls.classList.add('done');
+        this._hideT2 = setTimeout(() => { ls.style.display = 'none'; this._hideT2 = null; }, 380);
+        this._hideT1 = null;
+      }, 180);
+    }
     if (typeof renderLobby === 'function' && typeof menu !== 'undefined' && menu) renderLobby();
   },
-  armTimeout(ms = 14000) {
+  armTimeout(ms = 26000) {
     if (this._timer) clearTimeout(this._timer);
     this._timer = setTimeout(() => this.finish('Starting with cached fallbacks…'), ms);
   }
 };
-LOADER.armTimeout(14000);
+LOADER.armTimeout(26000);
+
+// Safely dispose dynamic GPU geometries/materials flagged as owned (never touches shared/cached assets)
+function disposeOwned(root) {
+  if (!root) return;
+  const kill = obj => {
+    if (obj.userData && obj.userData.ownedGeo && obj.geometry && typeof obj.geometry.dispose === 'function') {
+      try { obj.geometry.dispose(); } catch (_) {}
+    }
+    if (obj.userData && obj.userData.ownedMat && obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(mt => { if (mt && typeof mt.dispose === 'function') { try { mt.dispose(); } catch (_) {} } });
+    }
+  };
+  if (typeof root.traverse === 'function') root.traverse(kill);
+  else kill(root);
+}
 
 // =========================================================================
 // 1. HAVEN 38x42 ARCHITECTURE, TEXTURES, SKY & 60FPS/GFX TOGGLE
@@ -607,7 +744,27 @@ const ZONE_NAME = {
   l:'C LINK', C:'C SITE', '2':'C LONG', u:'C CUBBY', c:'C LOBBY', D:'DEFENDER SPAWN'
 };
 
-let highGfx = true;
+function _readLs(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } }
+function _writeLs(k, v) { try { localStorage.setItem(k, String(v)); } catch (_) {} }
+let gfxMode = _readLs('ovl_gfx_mode', 'high'); // 'high' | 'balanced' | 'low'
+if (gfxMode !== 'high' && gfxMode !== 'balanced' && gfxMode !== 'low') gfxMode = 'high';
+let highGfx = gfxMode === 'high';
+let fpsCap = parseInt(_readLs('ovl_fps_cap', '60'), 10) === 30 ? 30 : 60;
+let showPerf = _readLs('ovl_show_perf', '0') === '1';
+let autoDowngrade = _readLs('ovl_auto_dg', '1') !== '0';
+let autoDowngraded = false;
+let particleScale = gfxMode === 'low' ? 0.5 : (gfxMode === 'balanced' ? 0.85 : 1.0);
+let _gfxToastTimer = null, _fsSyncTimer = null;
+function showGfxToast(msg, ms = 3600) {
+  const el = $('gfxToast'); if (!el) return;
+  el.textContent = msg; el.style.display = 'block';
+  if (_gfxToastTimer) clearTimeout(_gfxToastTimer);
+  _gfxToastTimer = setTimeout(() => { el.style.display = 'none'; _gfxToastTimer = null; }, ms);
+}
+function _getDprCap() {
+  if (autoDowngraded) return 1.0;
+  return gfxMode === 'high' ? 1.5 : (gfxMode === 'low' ? 0.85 : 1.0);
+}
 const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 R.outputEncoding = T.sRGBEncoding;
 R.toneMapping = T.ACESFilmicToneMapping;
@@ -672,28 +829,77 @@ const emergLights = [];
   addEmergStrip(wx(17.5), 4.95, wz(17.6), 2.6, 0.09, 0.18, false); // B Site south strip
 }
 
+function syncSettingsUi() {
+  const sm = $('settingsModal');
+  if (sm) {
+    sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
+    sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
+  }
+  const ad = $('stAutoDg');
+  if (ad) { ad.textContent = autoDowngrade ? 'ON' : 'OFF'; ad.classList.toggle('on', autoDowngrade); }
+  const pf = $('stPerf');
+  if (pf) { pf.textContent = showPerf ? 'ON' : 'OFF'; pf.classList.toggle('on', showPerf); }
+  const ph = $('perfHud');
+  if (ph) ph.style.display = showPerf ? 'block' : 'none';
+}
+function openSettings() { syncSettingsUi(); const sm = $('settingsModal'); if (sm) sm.style.display = 'flex'; }
+function closeSettings() { const sm = $('settingsModal'); if (sm) sm.style.display = 'none'; }
+function setGfxMode(mode, fromAuto = false) {
+  if (mode !== 'high' && mode !== 'balanced' && mode !== 'low') mode = 'high';
+  if (!fromAuto) {
+    gfxMode = mode;
+    autoDowngraded = false;
+    _writeLs('ovl_gfx_mode', gfxMode);
+  }
+  highGfx = !autoDowngraded && gfxMode === 'high';
+  particleScale = autoDowngraded ? 0.5 : (gfxMode === 'low' ? 0.5 : (gfxMode === 'balanced' ? 0.85 : 1.0));
+  applyGfx();
+}
+function cycleGfxMode() {
+  const next = gfxMode === 'high' ? 'balanced' : (gfxMode === 'balanced' ? 'low' : 'high');
+  setGfxMode(next, false);
+}
 function applyGfx() {
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, highGfx ? 1.5 : 1.0));
-  R.shadowMap.enabled = highGfx;
-  sun.castShadow = highGfx;
+  const useShadows = highGfx && !autoDowngraded;
+  const useBumps = useShadows; // disable bump/normal relief on balanced, low, and auto-downgrade
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap()));
+  R.shadowMap.enabled = useShadows;
+  sun.castShadow = useShadows;
   R.shadowMap.needsUpdate = true;
   if (typeof MAT !== 'undefined') {
-    const ns = highGfx ? 0.72 : 0.0;
-    MAT.plaster.bumpScale = (highGfx && !MAT.plaster.normalMap) ? 0.045 : 0;
-    MAT.stoneBase.bumpScale = (highGfx && !MAT.stoneBase.normalMap) ? 0.06 : 0;
-    MAT.stoneFloor.bumpScale = (highGfx && !MAT.stoneFloor.normalMap) ? 0.05 : 0;
-    MAT.grassFloor.bumpScale = (highGfx && !MAT.grassFloor.normalMap) ? 0.075 : 0;
-    MAT.dirtFloor.bumpScale = (highGfx && !MAT.dirtFloor.normalMap) ? 0.055 : 0;
+    const ns = useBumps ? 0.72 : 0.0;
+    MAT.plaster.bumpScale = (useBumps && !MAT.plaster.normalMap) ? 0.045 : 0;
+    MAT.stoneBase.bumpScale = (useBumps && !MAT.stoneBase.normalMap) ? 0.06 : 0;
+    MAT.stoneFloor.bumpScale = (useBumps && !MAT.stoneFloor.normalMap) ? 0.05 : 0;
+    MAT.grassFloor.bumpScale = (useBumps && !MAT.grassFloor.normalMap) ? 0.075 : 0;
+    MAT.dirtFloor.bumpScale = (useBumps && !MAT.dirtFloor.normalMap) ? 0.055 : 0;
     Object.values(MAT).forEach(m => {
       if (m && m.normalMap && m.normalScale) m.normalScale.set(ns, ns);
     });
   }
+  const lblShort = autoDowngraded ? 'AUTO' : (gfxMode === 'high' ? 'HIGH' : (gfxMode === 'low' ? 'LOW' : '60FPS'));
+  const col = autoDowngraded ? '#ffb020' : (gfxMode === 'high' ? '#8de3d2' : (gfxMode === 'low' ? '#ff9b7a' : '#ffe27a'));
   const gBtn = $('gfxBtn'), gLbl = $('gfxLbl');
-  if (gBtn) gBtn.style.color = highGfx ? '#8de3d2' : '#ffe27a';
-  if (gLbl) gLbl.textContent = highGfx ? 'HIGH' : '60FPS';
-  const lg = $('lobGfx'); if (lg) { lg.textContent = highGfx ? 'GFX: HIGH' : 'GFX: 60 FPS'; lg.style.color = highGfx ? '#8de3d2' : '#ffe27a'; }
+  if (gBtn) gBtn.style.color = col;
+  if (gLbl) gLbl.textContent = lblShort;
+  const lg = $('lobGfx'); if (lg) { lg.textContent = 'GFX: ' + lblShort; lg.style.color = col; }
+  syncSettingsUi();
 }
-$('gfxBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); highGfx = !highGfx; applyGfx(); };
+$('gfxBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); cycleGfxMode(); };
+if ($('setBtn')) $('setBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); openSettings(); };
+if ($('stClose')) $('stClose').onclick = closeSettings;
+if ($('stDone')) $('stDone').onclick = closeSettings;
+if ($('settingsModal')) {
+  $('settingsModal').onclick = e => { if (e.target === $('settingsModal')) closeSettings(); };
+  $('settingsModal').querySelectorAll('[data-gfx]').forEach(b => {
+    b.onclick = () => setGfxMode(b.dataset.gfx, false);
+  });
+  $('settingsModal').querySelectorAll('[data-fps]').forEach(b => {
+    b.onclick = () => { fpsCap = parseInt(b.dataset.fps, 10) === 30 ? 30 : 60; _writeLs('ovl_fps_cap', fpsCap); syncSettingsUi(); };
+  });
+}
+if ($('stAutoDg')) $('stAutoDg').onclick = () => { autoDowngrade = !autoDowngrade; _writeLs('ovl_auto_dg', autoDowngrade ? '1' : '0'); syncSettingsUi(); };
+if ($('stPerf')) $('stPerf').onclick = () => { showPerf = !showPerf; _writeLs('ovl_show_perf', showPerf ? '1' : '0'); syncSettingsUi(); };
 
 // Fullscreen Controller (Chrome, Edge, Firefox, Desktop/iPad Safari + iPhone Safari graceful fallback)
 let pseudoFs = false;
@@ -716,7 +922,8 @@ function toggleFullscreen() {
     try {
       const p = req.call(el, { navigationUI: 'hide' });
       if (p && p.catch) p.catch(() => fallbackIosFs());
-      setTimeout(syncFsButtons, 120);
+      if (_fsSyncTimer) clearTimeout(_fsSyncTimer);
+      _fsSyncTimer = setTimeout(() => { _fsSyncTimer = null; syncFsButtons(); }, 120);
       return;
     } catch (_) {}
   }
@@ -1169,41 +1376,61 @@ const MAT = {
   aoStrip: new T.MeshBasicMaterial({ map: TEX.aoStrip, transparent: true, depthWrite: false, side: T.DoubleSide })
 };
 
-// Real map textures from ./assets/textures/*.jpg (cached once per file, procedural canvas fallback if unavailable)
+// Real map textures from ./assets/textures/*.jpg (cached once per file, queued concurrency, timeout & diagnostic logging)
 const _texLoader = new T.TextureLoader();
 const _texCache = new Map();
+const _texQueue = [];
+let _texInFlight = 0;
+const _TEX_CONCURRENCY = 6;
 const _maxAniso = Math.min(4, (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1);
+function _pumpTexQueue() {
+  while (_texInFlight < _TEX_CONCURRENCY && _texQueue.length) {
+    const job = _texQueue.shift();
+    _texInFlight++;
+    job();
+  }
+}
 function loadTexAsset(path, isColor) {
   if (_texCache.has(path)) return _texCache.get(path);
   const p = new Promise(resolve => {
-    try {
-      const done = (tex, ok) => {
-        LOADER.texDone++;
-        if (ok) LOADER.texOk++;
-        LOADER.update(`Loading textures (${LOADER.texDone}/${LOADER.texTotal})…`);
-        resolve(tex);
-      };
-      _texLoader.load(
-        path,
-        tex => {
-          try {
-            if (!tex) return done(null, false);
-            tex.wrapS = T.RepeatWrapping;
-            tex.wrapT = T.RepeatWrapping;
-            tex.anisotropy = _maxAniso;
-            tex.encoding = isColor ? T.sRGBEncoding : T.LinearEncoding;
-            tex.needsUpdate = true;
-            done(tex, true);
-          } catch (_) { done(null, false); }
-        },
-        undefined,
-        () => done(null, false)
-      );
-    } catch (_) {
+    let settled = false, timer = null;
+    const done = (tex, ok, reason) => {
+      if (settled) return;
+      settled = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      _texInFlight = Math.max(0, _texInFlight - 1);
       LOADER.texDone++;
+      if (ok) LOADER.texOk++;
+      else diagAssetError('textures', path, reason || 'load failed');
       LOADER.update(`Loading textures (${LOADER.texDone}/${LOADER.texTotal})…`);
-      resolve(null);
-    }
+      resolve(tex);
+      _pumpTexQueue();
+    };
+    const startJob = () => {
+      timer = setTimeout(() => done(null, false, 'timeout (>9s)'), 9000);
+      try {
+        _texLoader.load(
+          path,
+          tex => {
+            try {
+              if (!tex) return done(null, false, 'empty texture');
+              tex.wrapS = T.RepeatWrapping;
+              tex.wrapT = T.RepeatWrapping;
+              tex.anisotropy = _maxAniso;
+              tex.encoding = isColor ? T.sRGBEncoding : T.LinearEncoding;
+              tex.needsUpdate = true;
+              done(tex, true);
+            } catch (e) { done(null, false, 'decode error: ' + (e && e.message || e)); }
+          },
+          undefined,
+          () => done(null, false, 'onerror (404 / decode / CORS)')
+        );
+      } catch (e) {
+        done(null, false, 'exception: ' + (e && e.message || e));
+      }
+    };
+    _texQueue.push(startJob);
+    _pumpTexQueue();
   });
   _texCache.set(path, p);
   return p;
@@ -2205,7 +2432,9 @@ for (let i = 0; i < 40; i++) {
 let sparkIdx = 0;
 function spawnSparks(pt, zone) {
   const isHead = zone === 'head' || zone === true, isLegs = zone === 'legs';
-  const n = isHead ? 12 : isLegs ? 4 : 6, matUse = isHead ? sparkMatHS : isLegs ? sparkMatLegs : sparkMatBody;
+  const baseN = isHead ? 12 : isLegs ? 4 : 6;
+  const n = Math.max(2, Math.round(baseN * particleScale));
+  const matUse = isHead ? sparkMatHS : isLegs ? sparkMatLegs : sparkMatBody;
   for (let i = 0; i < n; i++) {
     const s = SPARK_POOL[sparkIdx]; sparkIdx = (sparkIdx + 1) % SPARK_POOL.length;
     s.m.material = matUse; s.m.position.copy(pt); s.m.visible = true; s.m.scale.setScalar(isHead ? 1.35 : 0.85);
@@ -2533,8 +2762,11 @@ const VM_MAT = {
 };
 
 function part(w, h, d, cOrMat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0, basic = false) {
-  const mt = (cOrMat && cOrMat.isMaterial) ? cOrMat : (basic ? new T.MeshBasicMaterial({ color: cOrMat }) : mat(cOrMat));
+  const isSharedMat = !!(cOrMat && cOrMat.isMaterial);
+  const mt = isSharedMat ? cOrMat : (basic ? new T.MeshBasicMaterial({ color: cOrMat }) : mat(cOrMat));
   const m = new T.Mesh(new T.BoxGeometry(w, h, d), mt);
+  m.userData.ownedGeo = true;
+  if (!isSharedMat) m.userData.ownedMat = true;
   m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); m.frustumCulled = false; gun.add(m); return m;
 }
 function addReflexOptic(x, y, z, dotMat = VM_MAT.redDot) {
@@ -2565,6 +2797,7 @@ function _addAlignedBox(parent, startArr, endArr, w, h, matUse, extraLen = 0) {
   const dir = b.clone().sub(a);
   const len = Math.max(0.02, dir.length() + extraLen);
   const m = new T.Mesh(new T.BoxGeometry(w, h, len), matUse);
+  m.userData.ownedGeo = true;
   m.position.copy(a).add(b).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(_fwdZ, dir.normalize());
   m.frustumCulled = false;
@@ -2577,6 +2810,7 @@ function _addHandCluster(parent, pArr, side, mode) {
   hGrp.position.set(pArr[0], pArr[1], pArr[2]);
   const addB = (w, h, d, mt, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => {
     const m = new T.Mesh(new T.BoxGeometry(w, h, d), mt);
+    m.userData.ownedGeo = true;
     m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); m.frustumCulled = false; hGrp.add(m); return m;
   };
   if (mode === 'grip') {
@@ -2870,10 +3104,20 @@ function updateActorAnim(a, dt) {
       LOADER.update(`Loading weapons (${LOADER.gunDone}/${LOADER.gunTotal})…`);
       return;
     }
+    const url = './assets/guns/' + fileList[idx];
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      diagAssetError('guns', url, 'timeout (>8s)');
+      tryLoadWeapon(id, fileList, idx + 1);
+    }, 8000);
     try {
       loader.load(
-        './assets/guns/' + fileList[idx],
+        url,
         gltf => {
+          if (settled) return;
+          settled = true; clearTimeout(timer);
           let ok = false;
           try {
             if (gltf && gltf.scene) {
@@ -2881,16 +3125,28 @@ function updateActorAnim(a, dt) {
               ok = true;
               const activeId = (typeof specGun !== 'undefined' && specGun) ? 'vandal' : (W[cur] && W[cur].id);
               if (activeId === id) model();
+            } else {
+              diagAssetError('guns', url, 'empty gltf scene');
             }
-          } catch (_) { /* keep procedural fallback */ }
+          } catch (e) { diagAssetError('guns', url, 'normalize error: ' + (e && e.message || e)); }
           LOADER.gunDone++;
           if (ok) LOADER.gunOk++;
           LOADER.update(`Loading weapons (${LOADER.gunDone}/${LOADER.gunTotal})…`);
         },
         undefined,
-        () => { tryLoadWeapon(id, fileList, idx + 1); }
+        () => {
+          if (settled) return;
+          settled = true; clearTimeout(timer);
+          diagAssetError('guns', url, 'onerror (404 / parse / CORS)', idx + 1 < fileList.length);
+          tryLoadWeapon(id, fileList, idx + 1);
+        }
       );
-    } catch (_) { tryLoadWeapon(id, fileList, idx + 1); }
+    } catch (e) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      diagAssetError('guns', url, 'exception: ' + (e && e.message || e));
+      tryLoadWeapon(id, fileList, idx + 1);
+    }
   };
 
   weaponIds.forEach(id => {
@@ -2909,10 +3165,20 @@ function updateActorAnim(a, dt) {
       LOADER.update(`Loading agents (${LOADER.charDone}/${LOADER.charTotal})…`);
       return;
     }
+    const url = pathList[idx];
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      diagAssetError('characters', url, 'timeout (>10s)');
+      tryLoadAgent(slotKey, pathList, idx + 1);
+    }, 10000);
     try {
       loader.load(
-        pathList[idx],
+        url,
         gltf => {
+          if (settled) return;
+          settled = true; clearTimeout(timer);
           let ok = false;
           try {
             if (gltf && gltf.scene) {
@@ -2930,17 +3196,31 @@ function updateActorAnim(a, dt) {
                 GLB_AGENTS[slotKey] = { scene: wrap, animations: Array.isArray(gltf.animations) ? gltf.animations : [] };
                 applyAgentGlbToPool();
                 ok = true;
+              } else {
+                diagAssetError('characters', url, 'empty bounding box');
               }
+            } else {
+              diagAssetError('characters', url, 'empty gltf scene');
             }
-          } catch (_) { /* keep procedural rigs */ }
+          } catch (e) { diagAssetError('characters', url, 'normalize error: ' + (e && e.message || e)); }
           LOADER.charDone++;
           if (ok) LOADER.charOk++;
           LOADER.update(`Loading agents (${LOADER.charDone}/${LOADER.charTotal})…`);
         },
         undefined,
-        () => { tryLoadAgent(slotKey, pathList, idx + 1); }
+        () => {
+          if (settled) return;
+          settled = true; clearTimeout(timer);
+          diagAssetError('characters', url, 'onerror (404 / parse / CORS)', idx + 1 < pathList.length);
+          tryLoadAgent(slotKey, pathList, idx + 1);
+        }
       );
-    } catch (_) { tryLoadAgent(slotKey, pathList, idx + 1); }
+    } catch (e) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      diagAssetError('characters', url, 'exception: ' + (e && e.message || e));
+      tryLoadAgent(slotKey, pathList, idx + 1);
+    }
   };
 
   tryLoadAgent('ally',   ['./assets/characters/ally.glb'], 0);
@@ -2948,6 +3228,7 @@ function updateActorAnim(a, dt) {
 })();
 
 function model() {
+  disposeOwned(gun);
   gun.clear(); mFlashMesh = null;
   const wid = (typeof specGun !== 'undefined' && specGun) ? 'vandal' : (W[cur] ? W[cur].id : 'classic');
   const wDef = GUNS[wid] || W[cur] || GUNS.classic;
@@ -3257,6 +3538,8 @@ function clearUrlRoom() {
 }
 function netClose() {
   if (NET.reconnTimer) { clearTimeout(NET.reconnTimer); NET.reconnTimer = null; }
+  if (NET.reconnRetryTimer) { clearTimeout(NET.reconnRetryTimer); NET.reconnRetryTimer = null; }
+  if (NET.peerRecTimer) { clearTimeout(NET.peerRecTimer); NET.peerRecTimer = null; }
   const oldConns = Array.from(NET.conns.values());
   NET.conns.clear();
   const oldHostConn = NET.hostConn; NET.hostConn = null;
@@ -3316,7 +3599,8 @@ function hostCreateRoom() {
     renderLobby();
   });
   peer.on('disconnected', () => {
-    setTimeout(() => { if (NET.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (_) {} } }, 1200);
+    if (NET.peerRecTimer) clearTimeout(NET.peerRecTimer);
+    NET.peerRecTimer = setTimeout(() => { NET.peerRecTimer = null; if (NET.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (_) {} } }, 1200);
   });
   peer.on('error', err => {
     if (NET.peer !== peer) return;
@@ -3353,6 +3637,7 @@ function clientConnectChannel(peer, code, teamPref, isRejoin = false) {
   conn.on('open', () => {
     if (NET.peer !== peer || NET.hostConn !== conn) return;
     if (NET.reconnTimer) { clearTimeout(NET.reconnTimer); NET.reconnTimer = null; }
+    if (NET.reconnRetryTimer) { clearTimeout(NET.reconnRetryTimer); NET.reconnRetryTimer = null; }
     NET.ready = true;
     NET.status = 'Connected to ' + code;
     safeSend(conn, { t: isRejoin ? 'rejoin' : 'join', name: playerName, team: teamPref, picks: picks.slice() });
@@ -3365,12 +3650,15 @@ function clientConnectChannel(peer, code, teamPref, isRejoin = false) {
     if (!menu) {
       showBanner('CONNECTION HICCUP · RECONNECTING...', 'gold', 5.0);
       if (NET.reconnTimer) clearTimeout(NET.reconnTimer);
-      setTimeout(() => {
+      if (NET.reconnRetryTimer) clearTimeout(NET.reconnRetryTimer);
+      NET.reconnRetryTimer = setTimeout(() => {
+        NET.reconnRetryTimer = null;
         if (NET.peer === peer && NET.role === 'client' && !peer.destroyed && (!NET.hostConn || !NET.hostConn.open)) {
           try { if (peer.disconnected) peer.reconnect(); clientConnectChannel(peer, NET.roomId, myTeam, true); } catch (_) {}
         }
       }, 1000);
       NET.reconnTimer = setTimeout(() => {
+        NET.reconnTimer = null;
         if (NET.peer === peer && NET.role === 'client' && (!NET.hostConn || !NET.hostConn.open)) {
           netClose();
           NET.status = 'Lost connection to host';
@@ -3409,7 +3697,8 @@ function clientJoinRoom(rawCode, teamPref) {
     clientConnectChannel(peer, code, teamPref, false);
   });
   peer.on('disconnected', () => {
-    setTimeout(() => { if (NET.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (_) {} } }, 1200);
+    if (NET.peerRecTimer) clearTimeout(NET.peerRecTimer);
+    NET.peerRecTimer = setTimeout(() => { NET.peerRecTimer = null; if (NET.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (_) {} } }, 1200);
   });
   peer.on('error', err => {
     if (NET.peer !== peer) return;
@@ -3825,7 +4114,8 @@ function renderLobby() {
       <div class="lob-right">
         <span class="lob-sfx-wrap"><button class="lob-chip" id="lobSfx" style="color:${sfxMute ? '#ff867e' : '#8de3d2'}">${sfxMute ? 'SFX: MUTE' : `SFX: ${Math.round(sfxVol * 100)}%`}</button><input id="lobSfxVol" type="range" min="0" max="1" step="0.05" value="${sfxVol}" aria-label="SFX Volume"></span>
         <button class="lob-chip" id="lobFs" style="color:#d8eaff">${(isNativeFs() || pseudoFs) ? 'EXIT FS' : 'FULL'}</button>
-        <button class="lob-chip" id="lobGfx" style="color:${highGfx ? '#8de3d2' : '#ffe27a'}">${highGfx ? 'GFX: HIGH' : 'GFX: 60 FPS'}</button>
+        <button class="lob-chip" id="lobGfx" style="color:${autoDowngraded ? '#ffb020' : (gfxMode === 'high' ? '#8de3d2' : (gfxMode === 'low' ? '#ff9b7a' : '#ffe27a'))}">GFX: ${autoDowngraded ? 'AUTO' : (gfxMode === 'high' ? 'HIGH' : (gfxMode === 'low' ? 'LOW' : '60FPS'))}</button>
+        <button class="lob-chip" id="lobSet" style="color:#c9e6ff">SET</button>
       </div>
     </div>`;
 
@@ -3983,7 +4273,8 @@ function renderLobby() {
     }
   };
   nameIn.onblur = () => { if (NET.role === 'client') netSendHost({ t: 'setName', name: playerName || 'Agent' }); };
-  $('lobGfx').onclick = () => { highGfx = !highGfx; applyGfx(); };
+  $('lobGfx').onclick = () => cycleGfxMode();
+  if ($('lobSet')) $('lobSet').onclick = () => openSettings();
   const _lsx = $('lobSfx'), _lsv = $('lobSfxVol');
   if (_lsx) _lsx.onclick = () => toggleSfxMute();
   if (_lsv) _lsv.oninput = e => setSfxVolume(parseFloat(e.target.value));
@@ -4086,7 +4377,41 @@ function hostFillBots() {
 // =========================================================================
 // 7. AUDIO, HUD, SHOOTING, ABILITIES & MINIMAP
 // =========================================================================
-const ray = new T.Raycaster(), marks = [], V1 = new T.Vector3(), V2 = new T.Vector3();
+const ray = new T.Raycaster(), V1 = new T.Vector3(), V2 = new T.Vector3();
+// Fixed-size ring pool for bullet wall decals (1 shared geo + 1 shared mat = zero per-shot allocations)
+const MARK_POOL = [];
+const markGeo = new T.BoxGeometry(0.06, 0.06, 0.06);
+const markMat = new T.MeshBasicMaterial({ color: 0x16191e });
+for (let i = 0; i < 36; i++) {
+  const m = new T.Mesh(markGeo, markMat);
+  m.visible = false;
+  S.add(m);
+  MARK_POOL.push(m);
+}
+let markIdx = 0;
+function addMark(x, y, z) {
+  const m = MARK_POOL[markIdx];
+  markIdx = (markIdx + 1) % MARK_POOL.length;
+  m.position.set(x, y, z);
+  m.visible = true;
+}
+function clearMarks() {
+  for (let i = 0; i < MARK_POOL.length; i++) MARK_POOL[i].visible = false;
+  markIdx = 0;
+}
+function wireAudioCleanup(src, nodes) {
+  if (!src) return;
+  src.onended = () => {
+    try { src.disconnect(); } catch (_) {}
+    if (nodes) {
+      for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i] && typeof nodes[i].disconnect === 'function') {
+          try { nodes[i].disconnect(); } catch (_) {}
+        }
+      }
+    }
+  };
+}
 let ac, sfxGain = null;
 const MAX_GUN_DIST = 46;
 const MAX_STEP_DIST = 19;
@@ -4193,7 +4518,7 @@ function unlockAudio() {
     if (!_audioUnlocked) {
       // iOS Safari unlock nudge via silent 1-sample buffer
       const sb = ac.createBuffer(1, 1, 22050), ss = ac.createBufferSource();
-      ss.buffer = sb; ss.connect(ac.destination); ss.start(0);
+      ss.buffer = sb; ss.connect(ac.destination); wireAudioCleanup(ss); ss.start(0);
       _audioUnlocked = true;
     }
     decodePendingAudio();
@@ -4218,11 +4543,20 @@ addEventListener('keydown', unlockAudio, true);
         return;
       }
       const url = candidates[idx];
-      fetch(url, { cache: 'default' })
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 6000) : null;
+      fetch(url, { cache: 'default', signal: ctrl ? ctrl.signal : undefined })
         .then(res => {
-          if (!res || !res.ok) { tryIdx(idx + 1); return null; }
+          if (tid) clearTimeout(tid);
+          if (!res || !res.ok) {
+            if (res && res.status !== 404) diagAssetError('audio', url, `HTTP ${res.status}`, true);
+            tryIdx(idx + 1); return null;
+          }
           const ct = (res.headers && res.headers.get('content-type')) || '';
-          if (ct && ct.includes('text/html')) { tryIdx(idx + 1); return null; }
+          if (ct && ct.includes('text/html')) {
+            diagAssetError('audio', url, 'unexpected text/html response', true);
+            tryIdx(idx + 1); return null;
+          }
           return res.arrayBuffer();
         })
         .then(buf => {
@@ -4231,7 +4565,11 @@ addEventListener('keydown', unlockAudio, true);
           AUDIO_STATUS[key] = 'pending_decode';
           if (ac) decodePendingAudio();
         })
-        .catch(() => { tryIdx(idx + 1); });
+        .catch(err => {
+          if (tid) clearTimeout(tid);
+          if (err && err.name === 'AbortError') diagAssetError('audio', url, 'timeout (>6s)', true);
+          tryIdx(idx + 1);
+        });
     };
     tryIdx(0);
   };
@@ -4249,13 +4587,15 @@ function isPointIndoor(x, z) {
   return INDOOR.has(cell(gr, gc));
 }
 function connectStereo(node, pan) {
-  const out = getSfxOut(); if (!out) return;
+  const out = getSfxOut(); if (!out) return null;
   if (ac.createStereoPanner) {
     const p = ac.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
     node.connect(p).connect(out);
+    return p;
   } else {
     node.connect(out);
+    return null;
   }
 }
 function getFootstepSurface(x, z) {
@@ -4268,7 +4608,7 @@ function getFootstepSurface(x, z) {
   if (ch === 'g' || ch === 'e') return 'metal';
   return 'stone';
 }
-function tone(v) { const out = getSfxOut(); if (!out) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = v; o.connect(g).connect(out); o.start(); o.stop(ac.currentTime + 0.09); }
+function tone(v) { const out = getSfxOut(); if (!out) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = v; o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(); o.stop(ac.currentTime + 0.09); }
 
 function showBanner(txt, style = 'gold', dur = 2.4) {
   const b = $('banner'); b.textContent = txt; b.className = style; b.style.display = 'block'; bannerT = dur;
@@ -4288,10 +4628,10 @@ function hitTick(head) {
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
     o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.setValueAtTime(1680, now); o1.frequency.exponentialRampToValueAtTime(2200, now + 0.05); o2.frequency.setValueAtTime(920, now);
     g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    o1.connect(g); o2.connect(g); g.connect(out); o1.start(now); o2.start(now); o1.stop(now + 0.15); o2.stop(now + 0.15);
+    o1.connect(g); o2.connect(g); g.connect(out); wireAudioCleanup(o1, [g]); wireAudioCleanup(o2); o1.start(now); o2.start(now); o1.stop(now + 0.15); o2.stop(now + 0.15);
   } else {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(760, now); g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05); o.connect(g).connect(out); o.start(now); o.stop(now + 0.055);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05); o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.055);
   }
 }
 const KILL_NOTES = [392.0, 440.0, 493.88, 587.33, 659.25];
@@ -4303,7 +4643,7 @@ function killChime(rk, hs) {
     const t = now + i * 0.055, o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
     o.type = 'triangle'; o2.type = 'sine'; o.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 0.5, t);
     g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + (rk >= 5 ? 0.85 : 0.36));
-    o.connect(g); o2.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(t + (rk >= 5 ? 0.9 : 0.38)); o2.stop(t + (rk >= 5 ? 0.9 : 0.38));
+    o.connect(g); o2.connect(g); g.connect(out); wireAudioCleanup(o, [g]); wireAudioCleanup(o2); o.start(t); o2.start(t); o.stop(t + (rk >= 5 ? 0.9 : 0.38)); o2.stop(t + (rk >= 5 ? 0.9 : 0.38));
   });
 }
 function showKillMedallion(rk, hs) {
@@ -4328,13 +4668,14 @@ function gunSound(k, v, pan = 0, occluded = false) {
   }
   g.gain.value = (k === 3 ? v * 0.3 : v) * (occluded ? 0.62 : 1.0);
   src.connect(f).connect(g);
-  connectStereo(g, pan);
+  const pn = connectStereo(g, pan);
+  wireAudioCleanup(src, [f, g, pn]);
   src.start(now);
   if (k === 1 || k === 2) {
     const o = ac.createOscillator(), og = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(k === 2 ? 125 : 165, now); o.frequency.exponentialRampToValueAtTime(42, now + 0.09);
     og.gain.setValueAtTime(v * 0.45 * (occluded ? 0.68 : 1.0), now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    o.connect(og); connectStereo(og, pan); o.start(now); o.stop(now + 0.12);
+    o.connect(og); const pn2 = connectStereo(og, pan); wireAudioCleanup(o, [og, pn2]); o.start(now); o.stop(now + 0.12);
   }
 }
 function playGunshot3D(gunId, sx, sy, sz, isLocal = false, shotCount = 0) {
@@ -4364,8 +4705,9 @@ function playGunshot3D(gunId, sx, sy, sz, isLocal = false, shotCount = 0) {
     src.playbackRate.value = rate;
     const gain = ac.createGain();
     gain.gain.setValueAtTime(baseGain, now);
+    let lpf = null;
     if (occluded || (!isLocal && (indoor || d > 18))) {
-      const lpf = ac.createBiquadFilter();
+      lpf = ac.createBiquadFilter();
       lpf.type = 'lowpass';
       lpf.frequency.value = occluded
         ? Math.max(520, 1420 - d * 18)
@@ -4376,7 +4718,8 @@ function playGunshot3D(gunId, sx, sy, sz, isLocal = false, shotCount = 0) {
     } else {
       src.connect(gain);
     }
-    connectStereo(gain, pan);
+    const pn = connectStereo(gain, pan);
+    wireAudioCleanup(src, [lpf, gain, pn]);
     src.start(now);
 
     // Subtle low-passed tail echo/boost on sustained auto spray (spectre / vandal, shot >= 3)
@@ -4390,7 +4733,8 @@ function playGunshot3D(gunId, sx, sy, sz, isLocal = false, shotCount = 0) {
       const tGain = ac.createGain();
       tGain.gain.setValueAtTime(baseGain * (indoor ? 0.24 : 0.16), now + 0.055);
       tSrc.connect(tLpf).connect(tGain);
-      connectStereo(tGain, pan);
+      const tPn = connectStereo(tGain, pan);
+      wireAudioCleanup(tSrc, [tLpf, tGain, tPn]);
       tSrc.start(now + 0.055);
     }
     return;
@@ -4409,6 +4753,7 @@ function playReloadSound() {
     src.playbackRate.value = 0.97 + Math.random() * 0.06;
     g.gain.setValueAtTime(0.42, now);
     src.connect(g).connect(out);
+    wireAudioCleanup(src, [g]);
     src.start(now);
     return;
   }
@@ -4417,7 +4762,7 @@ function playReloadSound() {
   o.type = 'triangle';
   o.frequency.setValueAtTime(420, now); o.frequency.exponentialRampToValueAtTime(210, now + 0.06);
   g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-  o.connect(g).connect(out); o.start(now); o.stop(now + 0.075);
+  o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.075);
 }
 function playEquipSound() {
   const out = getSfxOut(); if (!out) return;
@@ -4429,6 +4774,7 @@ function playEquipSound() {
     src.playbackRate.value = 0.96 + Math.random() * 0.08;
     g.gain.setValueAtTime(0.32, now);
     src.connect(g).connect(out);
+    wireAudioCleanup(src, [g]);
     src.start(now);
     return;
   }
@@ -4437,7 +4783,7 @@ function playEquipSound() {
   o.type = 'sine';
   o.frequency.setValueAtTime(310, now); o.frequency.exponentialRampToValueAtTime(520, now + 0.045);
   g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-  o.connect(g).connect(out); o.start(now); o.stop(now + 0.06);
+  o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.06);
 }
 function defuseSound(start, x, z) {
   const out = getSfxOut(); if (!out) return;
@@ -4446,65 +4792,66 @@ function defuseSound(start, x, z) {
   const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime; o.type = start ? 'sine' : 'triangle';
   if (start) { o.frequency.setValueAtTime(520, t0); o.frequency.exponentialRampToValueAtTime(1180, t0 + 0.18); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24); }
   else { o.frequency.setValueAtTime(740, t0); o.frequency.setValueAtTime(860, t0 + 0.06); g.gain.setValueAtTime(vol * 0.65, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14); }
-  o.connect(g); connectStereo(g, pan);
+  o.connect(g); const pn = connectStereo(g, pan);
+  wireAudioCleanup(o, [g, pn]);
   o.start(t0); o.stop(t0 + (start ? 0.25 : 0.15));
 }
 function stereoConnect(node, x, z) {
   const out = getSfxOut(); if (!out) return 0;
   const d = Math.hypot(x - C.position.x, z - C.position.z);
   const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p).connect(out); }
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p).connect(out); node._panNode = p; }
   else node.connect(out);
   return Math.max(0.0, Math.min(1.0, 1.0 - d / 44));
 }
 function turretChirpSound(x, z) {
   if (!ac) return;
-  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) { try { g.disconnect(); if (g._panNode) g._panNode.disconnect(); } catch (_) {} return; }
   const t0 = ac.currentTime, o = ac.createOscillator(); o.type = 'sine';
   o.frequency.setValueAtTime(1240, t0); o.frequency.exponentialRampToValueAtTime(1880, t0 + 0.06);
   o.frequency.setValueAtTime(1520, t0 + 0.08); o.frequency.exponentialRampToValueAtTime(2260, t0 + 0.14);
   g.gain.setValueAtTime(0.18 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
-  o.connect(g); o.start(t0); o.stop(t0 + 0.17);
+  o.connect(g); wireAudioCleanup(o, [g, g._panNode]); o.start(t0); o.stop(t0 + 0.17);
 }
 function tripSnapSound(x, z) {
   if (!ac) return;
-  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) { try { g.disconnect(); if (g._panNode) g._panNode.disconnect(); } catch (_) {} return; }
   const t0 = ac.currentTime;
   [1680, 1120, 2100].forEach((fr, i) => {
     const o = ac.createOscillator(); o.type = 'square';
     o.frequency.setValueAtTime(fr, t0 + i * 0.05);
     const og = ac.createGain(); og.gain.setValueAtTime(0.14 * att, t0 + i * 0.05); og.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.05 + 0.09);
-    o.connect(og).connect(g); o.start(t0 + i * 0.05); o.stop(t0 + i * 0.05 + 0.1);
+    o.connect(og).connect(g); wireAudioCleanup(o, i === 2 ? [og, g, g._panNode] : [og]); o.start(t0 + i * 0.05); o.stop(t0 + i * 0.05 + 0.1);
   });
 }
 function glitchPopSound(x, z) {
   if (!ac) return;
-  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) { try { g.disconnect(); if (g._panNode) g._panNode.disconnect(); } catch (_) {} return; }
   const t0 = ac.currentTime, o = ac.createOscillator(); o.type = 'sawtooth';
   o.frequency.setValueAtTime(920, t0); o.frequency.exponentialRampToValueAtTime(180, t0 + 0.18);
   g.gain.setValueAtTime(0.2 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.2);
-  o.connect(g); o.start(t0); o.stop(t0 + 0.21);
+  o.connect(g); wireAudioCleanup(o, [g, g._panNode]); o.start(t0); o.stop(t0 + 0.21);
 }
 function fakeFootstepSound(x, z) {
   if (!ac) return;
-  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) { try { g.disconnect(); if (g._panNode) g._panNode.disconnect(); } catch (_) {} return; }
   const t0 = ac.currentTime, n = Math.floor(ac.sampleRate * 0.065);
   const buf = ac.createBuffer(1, n, ac.sampleRate), data = buf.getChannelData(0);
   for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter();
   src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 380 + Math.random() * 140; f.Q.value = 1.4;
   g.gain.setValueAtTime(0.32 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07);
-  src.connect(f).connect(g); src.start(t0);
+  src.connect(f).connect(g); wireAudioCleanup(src, [f, g, g._panNode]); src.start(t0);
 }
 function fakeArmSound(x, z) {
   if (!ac) return;
-  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.03) { try { g.disconnect(); if (g._panNode) g._panNode.disconnect(); } catch (_) {} return; }
   const t0 = ac.currentTime;
   for (let i = 0; i < 4; i++) {
     const o = ac.createOscillator(), og = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(640 + i * 160, t0 + i * 0.14);
     og.gain.setValueAtTime(0.2 * att, t0 + i * 0.14); og.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.14 + 0.09);
-    o.connect(og).connect(g); o.start(t0 + i * 0.14); o.stop(t0 + i * 0.14 + 0.1);
+    o.connect(og).connect(g); wireAudioCleanup(o, i === 3 ? [og, g, g._panNode] : [og]); o.start(t0 + i * 0.14); o.stop(t0 + i * 0.14 + 0.1);
   }
 }
 
@@ -4529,35 +4876,36 @@ function blackoutSound(isDown) {
     o.frequency.setValueAtTime(210, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.95);
     const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(680, t0); f.frequency.exponentialRampToValueAtTime(110, t0 + 0.95);
     g.gain.setValueAtTime(0.32, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.05);
-    o.connect(f).connect(g).connect(out); o.start(t0); o.stop(t0 + 1.1);
+    o.connect(f).connect(g).connect(out); wireAudioCleanup(o, [f, g]); o.start(t0); o.stop(t0 + 1.1);
   } else {
     o.frequency.setValueAtTime(55, t0); o.frequency.exponentialRampToValueAtTime(240, t0 + 0.45);
     g.gain.setValueAtTime(0.16, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
-    o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.58);
+    o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(t0); o.stop(t0 + 0.58);
   }
 }
 function doorSlamSound(x, z, isOpen) {
   if (!ac) return;
-  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.04) return;
+  const g = ac.createGain(), att = stereoConnect(g, x, z); if (att < 0.04) { try { g.disconnect(); if (g._panNode) g._panNode.disconnect(); } catch (_) {} return; }
   const t0 = ac.currentTime, o = ac.createOscillator(); o.type = 'triangle';
   if (isOpen) { o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(220, t0 + 0.24); }
   else { o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(48, t0 + 0.26); }
   g.gain.setValueAtTime(0.34 * att, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.30);
-  o.connect(g); o.start(t0); o.stop(t0 + 0.32);
+  o.connect(g); wireAudioCleanup(o, [g, g._panNode]); o.start(t0); o.stop(t0 + 0.32);
 }
 function breachAlarmSound(x, z) {
   const out = getSfxOut(); if (!out) return;
   const g = ac.createGain(), d = Math.hypot(x - C.position.x, z - C.position.z);
   const pan = Math.max(-1, Math.min(1, ((x - C.position.x) * Math.cos(camYaw) - (z - C.position.z) * Math.sin(camYaw)) / (d || 1)));
   const att = Math.max(0.12, Math.min(1.0, 1.0 - d / 56));
-  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(out); } else g.connect(out);
+  let pn = null;
+  if (ac.createStereoPanner) { pn = ac.createStereoPanner(); pn.pan.value = pan; g.connect(pn).connect(out); } else g.connect(out);
   const t0 = ac.currentTime;
   for (let i = 0; i < 3; i++) {
     const o = ac.createOscillator(), og = ac.createGain(), s = t0 + i * 0.28;
     o.type = 'sawtooth';
     o.frequency.setValueAtTime(560, s); o.frequency.linearRampToValueAtTime(980, s + 0.13); o.frequency.linearRampToValueAtTime(520, s + 0.25);
     og.gain.setValueAtTime(0.22 * att, s); og.gain.exponentialRampToValueAtTime(0.001, s + 0.26);
-    o.connect(og).connect(g); o.start(s); o.stop(s + 0.27);
+    o.connect(og).connect(g); wireAudioCleanup(o, i === 2 ? [og, g, pn] : [og]); o.start(s); o.stop(s + 0.27);
   }
 }
 let _stepNoiseBuf = null;
@@ -4597,15 +4945,17 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
     src.playbackRate.value = 0.92 + Math.random() * 0.16;
     const g = ac.createGain();
     g.gain.setValueAtTime(vol * (isLocal ? 1.15 : 1.0), t0);
+    let lpf = null;
     if (occluded || behind) {
-      const lpf = ac.createBiquadFilter();
+      lpf = ac.createBiquadFilter();
       lpf.type = 'lowpass';
       lpf.frequency.value = occluded ? Math.max(460, 1220 - d * 24) : 1850;
       src.connect(lpf).connect(g);
     } else {
       src.connect(g);
     }
-    connectStereo(g, pan);
+    const pn = connectStereo(g, pan);
+    wireAudioCleanup(src, [lpf, g, pn]);
     src.start(t0);
     return;
   }
@@ -4617,15 +4967,15 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
 
   const master = ac.createGain();
   master.gain.setValueAtTime(1.0, t0);
-  let target = master;
+  let target = master, occLpf = null;
   if (occluded) {
-    const lpf = ac.createBiquadFilter();
-    lpf.type = 'lowpass';
-    lpf.frequency.value = Math.max(460, 1220 - d * 24);
-    lpf.connect(master);
-    target = lpf;
+    occLpf = ac.createBiquadFilter();
+    occLpf.type = 'lowpass';
+    occLpf.frequency.value = Math.max(460, 1220 - d * 24);
+    occLpf.connect(master);
+    target = occLpf;
   }
-  connectStereo(master, pan);
+  const masterPan = connectStereo(master, pan);
 
   const rearMul = behind ? 0.72 : 1.0;
   const buf = _getStepNoiseBuf();
@@ -4642,6 +4992,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       g.gain.setValueAtTime(vol * 0.85, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.075);
       src.connect(f).connect(g).connect(target);
+      wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.08);
     } else if (isWood) {
       // Crisp tap component for wood / indoor floor knock
@@ -4651,6 +5002,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       g.gain.setValueAtTime(vol * 0.55, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
       src.connect(f).connect(g).connect(target);
+      wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.05);
     } else if (isMetal) {
       // Sharp metallic clink tap
@@ -4660,6 +5012,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       g.gain.setValueAtTime(vol * 0.78, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
       src.connect(f).connect(g).connect(target);
+      wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.06);
     } else {
       // Crisp stone tap
@@ -4669,6 +5022,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       g.gain.setValueAtTime(vol * 0.92, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.042);
       src.connect(f).connect(g).connect(target);
+      wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.048);
     }
   }
@@ -4694,6 +5048,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
     og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
   }
   o.connect(og).connect(target);
+  wireAudioCleanup(o, [og, occLpf, master, masterPan]);
   o.start(t0); o.stop(t0 + 0.068);
 }
 function tickActorFootstep(a) {
@@ -4714,7 +5069,8 @@ function footstepSound(vol, pan = 0) {
   src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 340 + Math.random() * 140; f.Q.value = 1.6;
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
   src.connect(f).connect(g);
-  connectStereo(g, pan);
+  const pn = connectStereo(g, pan);
+  wireAudioCleanup(src, [f, g, pn]);
   src.start(t0); src.stop(t0 + 0.065);
 }
 function setGarageDoorState(closed, recalcFields = true) {
@@ -4849,29 +5205,53 @@ let used = [0, 0], fx = [], smokes = [], dashT = 0, scanT = 0, dash = [0, 0];
 let flashOvT = 0, flashDur = 2.2, concussT = 0, shakeT = 0, shakeAmp = 0;
 let nearLootGun = null, lootSeq = 1, projSeq = 1, pendingPickupId = '', pendingPickupT = 0;
 
-function drop(f) {
-  S.remove(f.m);
-  const si = smokes.indexOf(f.m); if (si >= 0) smokes.splice(si, 1);
-  if (f.s) { f.s.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); updateFields(); }
-}
-
-// Shared low-poly multi-puff smoke cloud (one geo + one mat = minimal draw cost!)
+// Shared low-poly multi-puff smoke cloud pool (6 reusable groups, 1 geo + 1 mat = zero per-smoke allocations!)
 const smokePuffGeo = new T.SphereGeometry(1, 9, 7);
 const smokePuffMat = new T.MeshLambertMaterial({ color: 0xb7cad2, emissive: 0x1a262e });
 const SMOKE_OFFSETS = [[0, 0, 0, 2.0], [1.25, -0.1, 0.55, 1.55], [-1.2, 0.05, 0.65, 1.55], [0.35, 0.12, -1.2, 1.55], [-0.45, 0.85, -0.2, 1.45]];
-function smoke(x, z, dur = 12) {
-  const fy = getFloorY(x, z, 99);
+const SMOKE_POOL = [];
+for (let i = 0; i < 6; i++) {
   const grp = new T.Group();
-  grp.position.set(x, fy + 1.35, z);
-  for (let i = 0; i < SMOKE_OFFSETS.length; i++) {
-    const [ox, oy, oz, sc] = SMOKE_OFFSETS[i];
+  grp.visible = false;
+  for (let j = 0; j < SMOKE_OFFSETS.length; j++) {
+    const [ox, oy, oz, sc] = SMOKE_OFFSETS[j];
     const pf = new T.Mesh(smokePuffGeo, smokePuffMat);
     pf.position.set(ox, oy, oz); pf.scale.setScalar(sc); grp.add(pf);
   }
-  S.add(grp); smokes.push(grp); fx.push({ m: grp, t: dur });
+  S.add(grp);
+  SMOKE_POOL.push({ g: grp, inUse: false });
+}
+const WALL_GEO = new T.BoxGeometry(4, 2.5, 0.4);
+const WALL_MAT_GHOST = new T.MeshLambertMaterial({ color: 0x2fd0c8, transparent: true, opacity: 0.55 });
+const WALL_MAT_SOLID = new T.MeshLambertMaterial({ color: 0x2fd0c8 });
+
+function drop(f) {
+  if (f.smokeSlot) {
+    f.smokeSlot.inUse = false;
+    f.smokeSlot.g.visible = false;
+  } else if (f.m) {
+    S.remove(f.m);
+    disposeOwned(f.m);
+  }
+  const si = smokes.indexOf(f.m); if (si >= 0) smokes.splice(si, 1);
+  if (f.s) { f.s.forEach(q => { const i = solids.indexOf(q); if (i >= 0) solids.splice(i, 1); }); updateFields(); }
+}
+function smoke(x, z, dur = 12) {
+  const fy = getFloorY(x, z, 99);
+  const slot = SMOKE_POOL.find(s => !s.inUse) || SMOKE_POOL[0];
+  if (slot.inUse) {
+    const oldIdx = fx.findIndex(item => item.smokeSlot === slot);
+    if (oldIdx >= 0) { drop(fx[oldIdx]); fx.splice(oldIdx, 1); }
+  }
+  slot.inUse = true;
+  slot.g.position.set(x, fy + 1.35, z);
+  slot.g.visible = true;
+  smokes.push(slot.g);
+  fx.push({ m: slot.g, smokeSlot: slot, t: dur });
 }
 function spawnRemoteWall(x, y, z, rot) {
-  const m = box(4, 2.5, 0.4, 0x2fd0c8, x, y, z); m.rotation.y = rot;
+  const m = new T.Mesh(WALL_GEO, WALL_MAT_SOLID);
+  m.position.set(x, y, z); m.rotation.y = rot; S.add(m);
   const s = [], baseY = y - 1.25;
   for (let k = 0; k < 8; k++) { const o = (k - 3.5) * 0.5; s.push(addSolid(x + Math.cos(rot) * o, baseY + 1.25, z - Math.sin(rot) * o, 0.55, 2.5, 0.55)); }
   fx.push({ m, s, t: 12 }); updateFields();
@@ -4885,7 +5265,7 @@ function bounceSound(x, y, z, spd) {
   const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = 'triangle'; o.frequency.setValueAtTime(340 + Math.random() * 90, now); o.frequency.exponentialRampToValueAtTime(160, now + 0.05);
   g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-  o.connect(g).connect(out); o.start(now); o.stop(now + 0.06);
+  o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.06);
 }
 function smokePopSound(x, z) {
   const out = getSfxOut(); if (!out) return;
@@ -4894,7 +5274,7 @@ function smokePopSound(x, z) {
   for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.3);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7; g.gain.value = v;
-  src.connect(f).connect(g).connect(out); src.start(now);
+  src.connect(f).connect(g).connect(out); wireAudioCleanup(src, [f, g]); src.start(now);
 }
 function flashRingSound(intensity = 1) {
   const out = getSfxOut(); if (!out) return;
@@ -4904,13 +5284,13 @@ function flashRingSound(intensity = 1) {
     const src = ac.createBufferSource(), g = ac.createGain();
     src.buffer = buf;
     g.gain.setValueAtTime(Math.max(0.05, 0.42 * intensity), now);
-    src.connect(g).connect(out); src.start(now);
+    src.connect(g).connect(out); wireAudioCleanup(src, [g]); src.start(now);
     return;
   }
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(3400, now); o.frequency.exponentialRampToValueAtTime(2600, now + 1.1);
   g.gain.setValueAtTime(Math.max(0.03, 0.22 * intensity), now); g.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.35, 1.35 * intensity));
-  o.connect(g).connect(out); o.start(now); o.stop(now + Math.max(0.38, 1.4 * intensity));
+  o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + Math.max(0.38, 1.4 * intensity));
 }
 function concussSound(x, z) {
   const out = getSfxOut(); if (!out) return;
@@ -4925,17 +5305,18 @@ function concussSound(x, z) {
     src.buffer = buf;
     src.playbackRate.value = 0.95 + Math.random() * 0.1;
     g.gain.setValueAtTime(v, now);
+    let lpf = null;
     if (occluded) {
-      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = Math.max(480, 1400 - d * 18);
+      lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = Math.max(480, 1400 - d * 18);
       src.connect(lpf).connect(g);
     } else src.connect(g);
-    connectStereo(g, pan); src.start(now);
+    const pn = connectStereo(g, pan); wireAudioCleanup(src, [lpf, g, pn]); src.start(now);
     return;
   }
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(145, now); o.frequency.exponentialRampToValueAtTime(34, now + 0.45);
   g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-  o.connect(g); connectStereo(g, pan); o.start(now); o.stop(now + 0.5);
+  o.connect(g); const pn = connectStereo(g, pan); wireAudioCleanup(o, [g, pn]); o.start(now); o.stop(now + 0.5);
 }
 function explosionSound(x, z) {
   const out = getSfxOut(); if (!out) return;
@@ -4950,30 +5331,31 @@ function explosionSound(x, z) {
     src.buffer = buf;
     src.playbackRate.value = 0.94 + Math.random() * 0.12;
     g.gain.setValueAtTime(v, now);
+    let lpf = null;
     if (occluded || d > 16) {
-      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass';
+      lpf = ac.createBiquadFilter(); lpf.type = 'lowpass';
       lpf.frequency.value = occluded ? Math.max(480, 1300 - d * 18) : Math.max(1800, 9500 - d * 130);
       src.connect(lpf).connect(g);
     } else src.connect(g);
-    connectStereo(g, pan); src.start(now);
+    const pn = connectStereo(g, pan); wireAudioCleanup(src, [lpf, g, pn]); src.start(now);
     return;
   }
   const n = Math.floor(ac.sampleRate * 0.55), bufN = ac.createBuffer(1, n, ac.sampleRate), dat = bufN.getChannelData(0);
   for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.8);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   src.buffer = bufN; f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(180, now + 0.5); g.gain.value = v;
-  src.connect(f).connect(g); connectStereo(g, pan); src.start(now);
+  src.connect(f).connect(g); const pn = connectStereo(g, pan); wireAudioCleanup(src, [f, g, pn]); src.start(now);
   const o = ac.createOscillator(), og = ac.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(28, now + 0.38);
   og.gain.setValueAtTime(v * 0.5, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-  o.connect(og); connectStereo(og, pan); o.start(now); o.stop(now + 0.42);
+  o.connect(og); const pn2 = connectStereo(og, pan); wireAudioCleanup(o, [og, pn2]); o.start(now); o.stop(now + 0.42);
 }
 function pickupSound() {
   const out = getSfxOut(); if (!out) return;
   const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = 'triangle'; o.frequency.setValueAtTime(640, now); o.frequency.exponentialRampToValueAtTime(1040, now + 0.09);
   g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-  o.connect(g).connect(out); o.start(now); o.stop(now + 0.12);
+  o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.12);
 }
 
 // Pooled Bouncing Projectiles, 3D Bursts & Expanding Shockwave Rings
@@ -5009,7 +5391,8 @@ function spawnEqRing(x, y, z, color, maxS, dur) {
 }
 function spawnExplosionSparks(x, y, z) {
   const pt = new T.Vector3(x, y, z);
-  for (let i = 0; i < 24; i++) {
+  const count = Math.max(8, Math.round(24 * particleScale));
+  for (let i = 0; i < count; i++) {
     const s = SPARK_POOL[sparkIdx]; sparkIdx = (sparkIdx + 1) % SPARK_POOL.length;
     s.m.material = (i % 3 === 0) ? sparkMatHS : sparkMatBody; s.m.position.copy(pt); s.m.visible = true; s.m.scale.setScalar(1.45);
     const ang = Math.random() * Math.PI * 2, spd = 4.2 + Math.random() * 8.5;
@@ -5538,17 +5921,24 @@ const GEO_DEP = {
   turHit: new T.BoxGeometry(0.75, 1.05, 0.75),
   decoyHit: new T.BoxGeometry(0.96, 2.26, 0.72),
   tripAnchor: new T.BoxGeometry(0.22, 0.22, 0.22),
+  tripDiode: new T.BoxGeometry(0.1, 0.1, 0.1),
+  tripBeam: new T.BoxGeometry(0.035, 0.035, 1.0),
   tripHit: new T.BoxGeometry(0.45, 0.45, 0.45),
-  baitPod: new T.CylinderGeometry(0.14, 0.17, 0.12, 8)
+  baitPod: new T.CylinderGeometry(0.14, 0.17, 0.12, 8),
+  baitLed: new T.SphereGeometry(0.06, 6, 6)
 };
 
 function clearAllDeployables() {
-  for (let i = 0; i < deployables.length; i++) S.remove(deployables[i].g);
+  for (let i = 0; i < deployables.length; i++) {
+    S.remove(deployables[i].g);
+    disposeOwned(deployables[i].g);
+  }
   deployables.length = 0;
 }
 function spawnGlitchSparks(x, y, z, col = 0x2ef2ff) {
   const matUse = col === 0x2ef2ff ? sparkMatLegs : col === 0xffd24c ? sparkMatHS : sparkMatBody;
-  for (let i = 0; i < 16; i++) {
+  const count = Math.max(6, Math.round(16 * particleScale));
+  for (let i = 0; i < count; i++) {
     const s = SPARK_POOL[sparkIdx]; sparkIdx = (sparkIdx + 1) % SPARK_POOL.length;
     s.m.material = matUse; s.m.position.set(x, y, z); s.m.visible = true; s.m.scale.setScalar(1.25);
     const ang = Math.random() * Math.PI * 2, spd = 2.8 + Math.random() * 5.2;
@@ -5610,9 +6000,10 @@ function spawnDeployableLocal(info) {
   } else if (info.kind === 'Trip') {
     const g = new T.Group();
     const anchor = new T.Mesh(GEO_DEP.tripAnchor, M_DEP.metal); g.add(anchor);
-    const diode = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), isAlly ? M_DEP.allyGlow : M_DEP.enGlow); g.add(diode);
+    const diode = new T.Mesh(GEO_DEP.tripDiode, isAlly ? M_DEP.allyGlow : M_DEP.enGlow); g.add(diode);
     const bx = info.x2 - info.x, bz = info.z2 - info.z, len = Math.max(0.2, Math.hypot(bx, bz));
-    const beam = new T.Mesh(new T.BoxGeometry(0.035, 0.035, len), isAlly ? M_DEP.tripBeamAlly : M_DEP.tripBeamEn);
+    const beam = new T.Mesh(GEO_DEP.tripBeam, isAlly ? M_DEP.tripBeamAlly : M_DEP.tripBeamEn);
+    beam.scale.z = len;
     beam.position.set(bx * 0.5, 0, bz * 0.5);
     beam.rotation.y = Math.atan2(bx, bz);
     g.add(beam);
@@ -5623,7 +6014,7 @@ function spawnDeployableLocal(info) {
   } else if (info.kind === 'Bait') {
     const g = new T.Group();
     const pod = new T.Mesh(GEO_DEP.baitPod, M_DEP.baitBody); g.add(pod);
-    const led = new T.Mesh(new T.SphereGeometry(0.06, 6, 6), M_DEP.baitGlow); led.position.set(0, 0.09, 0); g.add(led);
+    const led = new T.Mesh(GEO_DEP.baitLed, M_DEP.baitGlow); led.position.set(0, 0.09, 0); g.add(led);
     g.position.set(info.x, info.y, info.z);
     dp.g = g; dp.settled = false; dp.settleT = 0.5; dp.playT = info.mode === 'arm' ? 2.0 : 4.0; dp.tickT = 0; dp.life = 6.0;
   } else return null;
@@ -5637,6 +6028,7 @@ function removeDeployableLocal(id, fxX, fxY, fxZ, col) {
     const d = deployables[idx];
     d.active = false;
     S.remove(d.g);
+    disposeOwned(d.g);
     deployables.splice(idx, 1);
     spawnGlitchSparks(fxX != null ? fxX : d.x, fxY != null ? fxY : d.y + 0.5, fxZ != null ? fxZ : d.z, col || 0x2ef2ff);
     if (d.kind === 'Decoy' || d.kind === 'Turret') glitchPopSound(fxX != null ? fxX : d.x, fxZ != null ? fxZ : d.z);
@@ -5821,7 +6213,7 @@ function updateDeployables(dt) {
 }
 
 let hold = null;
-function cancelWall() { if (hold) { S.remove(hold.m); hold = null; } }
+function cancelWall() { if (hold) { S.remove(hold.m); disposeOwned(hold.m); hold = null; } }
 function aimWall(dt) {
   const m = hold.m, kDir = (keys.ArrowUp | 0) - (keys.ArrowDown | 0);
   if (kDir) hold.a += kDir * 2.2 * dt; else if (Math.abs(hold.dy) > 32) hold.a -= Math.sign(hold.dy) * Math.min(2.2, (Math.abs(hold.dy) - 32) / 30) * dt;
@@ -5830,7 +6222,7 @@ function aimWall(dt) {
 }
 function placeWall() {
   const { m, i } = hold, r = m.rotation.y, s = []; hold = null;
-  m.material.opacity = 1; m.material.transparent = false; m.material.needsUpdate = true;
+  m.material = WALL_MAT_SOLID;
   const baseY = m.position.y - 1.25;
   for (let k = 0; k < 8; k++) { const o = (k - 3.5) * 0.5; s.push(addSolid(m.position.x + Math.cos(r) * o, baseY + 1.25, m.position.z - Math.sin(r) * o, 0.55, 2.5, 0.55)); }
   fx.push({ m, s, t: 12 }); used[i] = 1; updateFields();
@@ -5841,7 +6233,7 @@ function use(i, id, y0 = 0, el = null) {
   if (isFFA() || hold || menu || wait > 0 || over > 0 || hp <= 0 || used[i]) return;
   const n = picks[i]; if (!n) return;
   if (n === 'Wall') {
-    const m = box(4, 2.5, 0.4, 0x2fd0c8, 0, 1.25, 0); m.material.transparent = true; m.material.opacity = 0.55;
+    const m = new T.Mesh(WALL_GEO, WALL_MAT_GHOST); m.position.set(0, 1.25, 0); S.add(m);
     if (el && typeof id === 'number') el.setPointerCapture?.(id);
     hold = { i, id, m, a: 0, y0, lastY: y0, dy: 0 }; aimWall(0); return;
   }
@@ -6136,7 +6528,7 @@ function startRoundHost(skipBroadcast = false) {
   else if (wasDead) resetLoadoutOnDeath();
   W.forEach(w => w.a = w.m);
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
-  cancelWall(); fx.forEach(drop); fx = []; clearAllProjectiles(); clearAllLoot(); updateFields();
+  cancelWall(); clearFxPools(); updateFields();
   used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0; blindLight.intensity = 0;
   sites.forEach(s => s[3].visible = false);
@@ -6216,7 +6608,7 @@ function applyClientRound(msg) {
   else if (wasDead) resetLoadoutOnDeath();
   W.forEach(w => w.a = w.m);
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
-  cancelWall(); fx.forEach(drop); fx = []; clearAllProjectiles(); clearAllLoot();
+  cancelWall(); clearFxPools();
   used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0;
   sites.forEach(s => s[3].visible = false);
@@ -6265,10 +6657,22 @@ function endDeathmatch(winnerName) {
   boardOpen = true; renderBoard();
 }
 
+function clearFxPools() {
+  fx.forEach(drop); fx = [];
+  clearMarks();
+  clearAllProjectiles();
+  clearAllLoot();
+  for (let i = 0; i < TRACER_POOL.length; i++) { TRACER_POOL[i].t = 0; TRACER_POOL[i].m.visible = false; }
+  for (let i = 0; i < SPARK_POOL.length; i++) { SPARK_POOL[i].t = 0; SPARK_POOL[i].m.visible = false; }
+  finisherBeam.visible = false; finisherT = 0;
+  blindLight.intensity = 0;
+}
+
 function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
   menu = 1; boardOpen = false; buyOpen = false; $('buyModal').style.display = 'none'; cancelWall();
-  clearAllProjectiles(); clearAllLoot(); clearAllDeployables(); resetCoreState();
+  clearFxPools(); clearAllDeployables(); resetCoreState(); resetMapSystems();
+  feed.length = 0; renderFeed();
   flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
   $('eqStrip').style.display = 'none'; $('pickupBtn').style.display = 'none';
   $('dropCoreBtn').style.display = 'none'; $('plantPrompt').style.display = 'none'; $('statusPill').style.display = 'none'; $('coreHud').style.display = 'none';
@@ -6452,7 +6856,7 @@ function shoot() {
     }
   } else if (envDist >= 0) {
     endPt = C.position.clone().addScaledVector(V1, envDist);
-    if (cur < 3) { marks.push(box(0.06, 0.06, 0.06, 0x16191e, endPt.x, endPt.y, endPt.z)); if (marks.length > 35) S.remove(marks.shift()); }
+    if (cur < 3) addMark(endPt.x, endPt.y, endPt.z);
   } else {
     endPt = C.position.clone().addScaledVector(V1, cur < 3 ? 60 : 2.6);
   }
@@ -6477,7 +6881,7 @@ function shoot() {
   if (cur === 2) scope = 0;
 }
 
-function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, highGfx ? 1.5 : 1.0)); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
+function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
 function getSpec() {
@@ -7147,35 +7551,72 @@ function step(dt) {
 }
 
 // =========================================================================
-// 9. SILKY 60 FPS MAIN LOOP
+// 9. SILKY 60 FPS MAIN LOOP (FIXED TIMESTEP + FRAME CAP + AUTO-DOWNGRADE + PERF HUD)
 // =========================================================================
-function loop(now) {
-  try {
-  const dt = Math.min((now - last) / 1000, 0.05); last = now; time += dt;
+const FIXED_DT = 1 / 60;
+const MAX_SUBSTEPS = 4;
+let _simAccum = 0, _lastRenderTs = 0;
+let _perfAcc = 0, _perfFrames = 0, _smoothFps = 60, _lowFpsSec = 0, _lastFrameMs = 16.7;
+let _mxSim = 0;
 
-  // Gentle live 3D camera pan over Haven while in Lobby Menu!
-  if (menu) {
-    const ang = time * 0.14;
-    C.position.set(wx(16) + Math.cos(ang) * 14, 10.5, wz(21) + Math.sin(ang) * 14);
-    C.lookAt(wx(14), 2.8, wz(19));
-    gun.visible = false;
-    setHudMode(false);
-    R.render(S, C);
-    requestAnimationFrame(loop);
-    return;
+function updatePerfAndAutoDg(rawDt, frameMs) {
+  if (rawDt > 0.0005 && rawDt < 0.25) {
+    const instFps = 1 / rawDt;
+    _smoothFps += (instFps - _smoothFps) * Math.min(1, rawDt * 3.0);
+    _lastFrameMs += (frameMs - _lastFrameMs) * Math.min(1, rawDt * 4.0);
+  }
+  _perfAcc += rawDt;
+  _perfFrames++;
+
+  // Auto-Downgrade Protection: <46 FPS smoothed for 4+ continuous seconds in active gameplay (60 FPS cap)
+  if (autoDowngrade && !autoDowngraded && fpsCap === 60 && gfxMode !== 'low' && !menu && !document.hidden && assetsReady) {
+    if (_smoothFps < 46) {
+      _lowFpsSec += rawDt;
+      if (_lowFpsSec >= 4.0) {
+        _lowFpsSec = 0;
+        autoDowngraded = true;
+        setGfxMode('balanced', true);
+        showGfxToast('Auto-adjusted graphics for smooth FPS', 3800);
+      }
+    } else {
+      _lowFpsSec = Math.max(0, _lowFpsSec - rawDt * 0.5);
+    }
+  } else {
+    _lowFpsSec = 0;
   }
 
-  if (Math.abs(smoothLookX) > 0.01 || Math.abs(smoothLookY) > 0.01) {
-    const k = 1 - Math.exp(-28 * dt), sx = smoothLookX * k, sy = smoothLookY * k;
-    smoothLookX -= sx; smoothLookY -= sy; turn(sx, sy, 0.0056);
+  // Update lightweight top-left Perf Debug Overlay ~4 times/sec
+  if (showPerf && _perfAcc >= 0.25) {
+    const ph = $('perfHud');
+    if (ph) {
+      const fpsVal = (_perfFrames / Math.max(0.001, _perfAcc)).toFixed(0);
+      const msVal = _lastFrameMs.toFixed(1);
+      const calls = (R.info && R.info.render) ? R.info.render.calls : 0;
+      const tris = (R.info && R.info.render) ? R.info.render.triangles : 0;
+      const texs = (R.info && R.info.memory) ? R.info.memory.textures : 0;
+      const geos = (R.info && R.info.memory) ? R.info.memory.geometries : 0;
+      const objs = S.children ? S.children.length : 0;
+      const acts = typeof activeActors !== 'undefined' ? activeActors.length : 0;
+      const pooled = TRACER_POOL.length + SPARK_POOL.length + MARK_POOL.length + SMOKE_POOL.length + projPool.length + lootPool.length;
+      const capTag = `${fpsCap}${autoDowngraded ? '·A' : ''}`;
+      ph.textContent =
+        `FPS ${fpsVal} (${msVal}ms) [${capTag}]\n` +
+        `DC ${calls} · TRI ${tris.toLocaleString()}\n` +
+        `TEX ${texs} · GEO ${geos} · OBJ ${objs} (A:${acts} P:${pooled})`;
+    }
+    _perfAcc = 0;
+    _perfFrames = 0;
   }
+}
 
+function simulateFixed(dt) {
   if (flashOvT > 0) flashOvT = Math.max(0, flashOvT - dt);
   if (concussT > 0) concussT = Math.max(0, concussT - dt);
   if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
 
   let mx = joy.x + (keys.KeyD | 0) - (keys.KeyA | 0), mz = joy.y + (keys.KeyS | 0) - (keys.KeyW | 0);
   const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; } if (len < 0.12) mx = mz = 0;
+  _mxSim = mx;
   const low = crouch || keys.KeyC;
   const joyWalk = (joyId !== null && len >= 0.12 && len < 0.55);
   const silentWalk = !!(walkToggle || keys.ShiftLeft || joyWalk);
@@ -7190,13 +7631,13 @@ function loop(now) {
   isLocalNoisy = (hp > 0 && onGround && !isLocalSilent && moveSpdNow > 3.2);
 
   if (hp > 0) {
-    let dx = vel.x * dt, dz = vel.y * dt;
-    let nx = pos.x + dx, nz = pos.z + dz;
+    let mdx = vel.x * dt, mdz = vel.y * dt;
+    let nx = pos.x + mdx, nz = pos.z + mdz;
     if (wait > 0 && !isFFA() && curMode !== 't1v1') {
       nz = attack ? Math.max(wz(32.0), nz) : Math.min(wz(19.0), nz);
-      dz = nz - pos.z;
+      mdz = nz - pos.z;
     }
-    const [mxOut, mzOut] = movePlayerSwept(pos.x, pos.z, pos.y, dx, dz);
+    const [mxOut, mzOut] = movePlayerSwept(pos.x, pos.z, pos.y, mdx, mdz);
     pos.x = mxOut; pos.z = mzOut;
     if (jumpQ && onGround) { vy = 6.2; onGround = false; }
     jumpQ = false;
@@ -7209,32 +7650,11 @@ function loop(now) {
   if (re) { re -= dt; if (re <= 0) { re = 0; W[cur].a = W[cur].m; } }
   if (idle > 0.28) { shot = 0; const f = Math.exp(-8 * dt); rx *= f; ry *= f; }
 
-  const sb = getSpec();
-  activeActors.forEach(b => { if (!b.down || b.fallT > 0) b.g.visible = (b !== sb); });
   landDip *= Math.exp(-12 * dt);
   const targetRoll = hp > 0 ? (-mx * 0.018) : 0;
   camRoll += (targetRoll - camRoll) * Math.min(1, dt * 10);
 
-  if (hp > 0) {
-    const eyeTarget = pos.y + (low ? CHAR_EYE_CROUCH : CHAR_EYE_STAND) + landDip;
-    const concWobP = concussT > 0 ? Math.sin(time * 9.5) * 0.022 * Math.min(1, concussT) : 0;
-    const concWobR = concussT > 0 ? Math.cos(time * 7.2) * 0.032 * Math.min(1, concussT) : 0;
-    const shkX = shakeT > 0 ? (Math.random() - 0.5) * shakeAmp * (shakeT * 2.4) : 0;
-    const shkY = shakeT > 0 ? (Math.random() - 0.5) * shakeAmp * (shakeT * 2.4) : 0;
-    C.position.set(pos.x, C.position.y + (eyeTarget - C.position.y) * Math.min(1, dt * 18), pos.z);
-    C.rotation.set(pitch + rx + concWobP + shkY, yaw + ry + shkX, camRoll + concWobR); camYaw = yaw;
-    if (specGun) { specGun = false; model(); }
-  } else if (sb) {
-    C.position.set(sb.g.position.x, sb.g.position.y + CHAR_EYE_STAND, sb.g.position.z);
-    camYaw = sb.g.rotation.y + Math.PI; C.rotation.set(0, camYaw, 0); scope = 0;
-    $('specNote').textContent = `SPECTATING ${sb.name.toUpperCase()} · ${sb.hp} HP (TAP TO SWITCH)`;
-    if (!specGun) { specGun = true; const prev = cur; cur = 1; model(); cur = prev; }
-  }
-
   if (fire && cd <= 0 && !re && !buyOpen && wait <= 0 && over <= 0 && hp > 0 && (W[cur].auto || fresh)) { fresh = false; shoot(); }
-
-  const targetFov = (scope && hp > 0 && cur === 2) ? 24 : (dashT > 0 ? 84 : 75);
-  if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * Math.min(1, dt * 16); C.updateProjectionMatrix(); }
 
   for (let i = 0; i < TRACER_POOL.length; i++) { const tr = TRACER_POOL[i]; if (tr.t > 0) { tr.t -= dt; if (tr.t <= 0) tr.m.visible = false; } }
   for (let i = 0; i < SPARK_POOL.length; i++) {
@@ -7252,6 +7672,7 @@ function loop(now) {
     if (finisherT <= 0) finisherBeam.visible = false;
   }
 
+  const sb = getSpec();
   const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
   if (spd > 0.4 && onGround) {
     bob += dt * spd * 2.15;
@@ -7261,49 +7682,123 @@ function loop(now) {
       if (isLocalNoisy) playFootstep(pos.x, pos.y, pos.z, getFootstepSurface(pos.x, pos.z), true, isLocalSilent);
     }
   } else lastBobHalf = Math.floor(bob / Math.PI);
-  const bobAmp = (spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0;
   swayX *= Math.exp(-12 * dt); swayY *= Math.exp(-12 * dt);
   recoilKickZ *= Math.exp(-16 * dt); recoilKickRot *= Math.exp(-14 * dt);
   if (equipAnim > 0) equipAnim = Math.max(0, equipAnim - dt * 4.5);
   if (knifeSlashT > 0) knifeSlashT = Math.max(0, knifeSlashT - dt * 4.2);
-
-  gun.visible = hp > 0 ? !(scope && cur === 2) : !!sb;
-  const slashArc = Math.sin(knifeSlashT * Math.PI);
-  gun.position.set(
-    Math.sin(bob) * 0.011 * bobAmp - swayX - slashArc * 0.18,
-    Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25,
-    recoilKickZ - slashArc * 0.12
-  );
-  gun.rotation.set(recoilKickRot - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 + slashArc * 0.7, -mx * 0.055 + (re ? 0.38 : 0));
   if (mFlashMesh) { mFlashT -= dt; mFlashMesh.visible = mFlashT > 0; if (mFlashT > 0) mFlashMesh.rotation.z += dt * 38; }
 
   step(dt);
-  setHudMode(hp > 0);
 
-  const gap = 4 + Math.min(12, spd * 1.6 + recoilKickZ * 90);
-  $('xt').style.top = (-gap - 7) + 'px'; $('xb').style.top = gap + 'px';
-  $('xl').style.left = (-gap - 7) + 'px'; $('xr').style.left = gap + 'px';
-  hitFlash -= dt; $('hitX').style.opacity = hitFlash > 0 ? '1' : '0';
-
+  hitFlash -= dt;
   if (feed.length) { let ch = false; for (let i = feed.length - 1; i >= 0; i--) { feed[i].t -= dt; if (feed[i].t <= 0) { feed.splice(i, 1); ch = true; } } if (ch) renderFeed(); }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.display = 'none'; }
-  if (dmgVigT > 0) { dmgVigT -= dt; $('dmgVig').style.opacity = Math.max(0, dmgVigT * 3.0).toFixed(2); } else $('dmgVig').style.opacity = '0';
-  if (dmgArcT > 0) { dmgArcT -= dt; $('dmgArc').style.transform = `rotate(${dmgArcAng * 180 / Math.PI}deg)`; $('dmgArc').style.opacity = Math.min(1, dmgArcT * 2.2).toFixed(2); } else $('dmgArc').style.opacity = '0';
-  $('flashOv').style.opacity = flashOvT > 0 ? Math.min(1, (flashOvT / flashDur) * 1.35).toFixed(2) : '0';
-  $('concussVig').style.opacity = concussT > 0 ? Math.min(0.88, 0.45 + 0.35 * Math.sin(time * 8) * Math.min(1, concussT)).toFixed(2) : '0';
-  const inSmoke = hp > 0 && smokes.some(sm => Math.hypot(C.position.x - sm.position.x, C.position.y - sm.position.y, C.position.z - sm.position.z) < 2.95);
-  $('smokeVig').style.opacity = inSmoke ? '0.94' : '0';
-
+  if (dmgVigT > 0) dmgVigT = Math.max(0, dmgVigT - dt);
+  if (dmgArcT > 0) dmgArcT = Math.max(0, dmgArcT - dt);
   if (hitPopT > 0) { hitPopT -= dt; if (hitPopT <= 0) $('hitPop').style.opacity = '0'; }
-  if (buyOpen) { const bt = $('bmTimer'); if (bt) bt.textContent = `BUY PHASE · ${Math.max(0, Math.ceil(wait))}s`; }
-  const hpEl = $('hpVal'); hpEl.textContent = Math.max(0, hp); hpEl.classList.toggle('low', hp <= 35);
-  $('shdVal').textContent = Math.max(0, shield);
-  $('credHud').style.display = isFFA() ? 'none' : 'inline';
-  $('credHud').textContent = '¤' + credits;
-  $('amCur').textContent = cur === 3 ? '—' : re ? 'RLD' : W[cur].a;
-  $('amMax').textContent = cur === 3 ? 'KNIFE' : `/ ${W[cur].m}`;
+}
 
-  R.render(S, C);
+function loop(now) {
+  // Frame-rate cap throttling (60 FPS default or 30 FPS Battery Saver)
+  const minInterval = (1000 / fpsCap) - 1.5;
+  if (_lastRenderTs && (now - _lastRenderTs) < minInterval) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  const tStart = performance.now();
+  try {
+    const rawDt = Math.min(Math.max(0, (now - last) / 1000), 0.1);
+    last = now;
+    _lastRenderTs = now;
+    time += rawDt;
+
+    // Gentle live 3D camera pan over Haven while in Lobby Menu!
+    if (menu) {
+      _simAccum = 0;
+      const ang = time * 0.14;
+      C.position.set(wx(16) + Math.cos(ang) * 14, 10.5, wz(21) + Math.sin(ang) * 14);
+      C.lookAt(wx(14), 2.8, wz(19));
+      gun.visible = false;
+      setHudMode(false);
+      R.render(S, C);
+      updatePerfAndAutoDg(rawDt, performance.now() - tStart);
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    // Smooth yaw/pitch aiming updated EVERY rendered frame (never stuttery at 30/60/120 Hz!)
+    if (Math.abs(smoothLookX) > 0.01 || Math.abs(smoothLookY) > 0.01) {
+      const k = 1 - Math.exp(-28 * rawDt), sx = smoothLookX * k, sy = smoothLookY * k;
+      smoothLookX -= sx; smoothLookY -= sy; turn(sx, sy, 0.0056);
+    }
+
+    // Fixed-timestep simulation accumulator (clamped rawDt <= 0.1s, max 4 substeps per frame)
+    _simAccum = Math.min(_simAccum + rawDt, FIXED_DT * (MAX_SUBSTEPS + 1));
+    let substeps = 0;
+    while (_simAccum >= FIXED_DT && substeps < MAX_SUBSTEPS) {
+      simulateFixed(FIXED_DT);
+      _simAccum -= FIXED_DT;
+      substeps++;
+    }
+    if (substeps === MAX_SUBSTEPS) _simAccum = Math.min(_simAccum, FIXED_DT);
+
+    const low = crouch || keys.KeyC;
+    const sb = getSpec();
+    activeActors.forEach(b => { if (!b.down || b.fallT > 0) b.g.visible = (b !== sb); });
+
+    if (hp > 0) {
+      const eyeTarget = pos.y + (low ? CHAR_EYE_CROUCH : CHAR_EYE_STAND) + landDip;
+      const concWobP = concussT > 0 ? Math.sin(time * 9.5) * 0.022 * Math.min(1, concussT) : 0;
+      const concWobR = concussT > 0 ? Math.cos(time * 7.2) * 0.032 * Math.min(1, concussT) : 0;
+      const shkX = shakeT > 0 ? (Math.random() - 0.5) * shakeAmp * (shakeT * 2.4) : 0;
+      const shkY = shakeT > 0 ? (Math.random() - 0.5) * shakeAmp * (shakeT * 2.4) : 0;
+      C.position.set(pos.x, C.position.y + (eyeTarget - C.position.y) * Math.min(1, rawDt * 18), pos.z);
+      C.rotation.set(pitch + rx + concWobP + shkY, yaw + ry + shkX, camRoll + concWobR); camYaw = yaw;
+      if (specGun) { specGun = false; model(); }
+    } else if (sb) {
+      C.position.set(sb.g.position.x, sb.g.position.y + CHAR_EYE_STAND, sb.g.position.z);
+      camYaw = sb.g.rotation.y + Math.PI; C.rotation.set(0, camYaw, 0); scope = 0;
+      $('specNote').textContent = `SPECTATING ${sb.name.toUpperCase()} · ${sb.hp} HP (TAP TO SWITCH)`;
+      if (!specGun) { specGun = true; const prev = cur; cur = 1; model(); cur = prev; }
+    }
+
+    const targetFov = (scope && hp > 0 && cur === 2) ? 24 : (dashT > 0 ? 84 : 75);
+    if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * Math.min(1, rawDt * 16); C.updateProjectionMatrix(); }
+
+    const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
+    const bobAmp = (spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0;
+    gun.visible = hp > 0 ? !(scope && cur === 2) : !!sb;
+    const slashArc = Math.sin(knifeSlashT * Math.PI);
+    gun.position.set(
+      Math.sin(bob) * 0.011 * bobAmp - swayX - slashArc * 0.18,
+      Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25,
+      recoilKickZ - slashArc * 0.12
+    );
+    gun.rotation.set(recoilKickRot - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 + slashArc * 0.7, -_mxSim * 0.055 + (re ? 0.38 : 0));
+
+    setHudMode(hp > 0);
+    const gap = 4 + Math.min(12, spd * 1.6 + recoilKickZ * 90);
+    $('xt').style.top = (-gap - 7) + 'px'; $('xb').style.top = gap + 'px';
+    $('xl').style.left = (-gap - 7) + 'px'; $('xr').style.left = gap + 'px';
+    $('hitX').style.opacity = hitFlash > 0 ? '1' : '0';
+
+    $('dmgVig').style.opacity = dmgVigT > 0 ? Math.max(0, dmgVigT * 3.0).toFixed(2) : '0';
+    if (dmgArcT > 0) { $('dmgArc').style.transform = `rotate(${dmgArcAng * 180 / Math.PI}deg)`; $('dmgArc').style.opacity = Math.min(1, dmgArcT * 2.2).toFixed(2); } else $('dmgArc').style.opacity = '0';
+    $('flashOv').style.opacity = flashOvT > 0 ? Math.min(1, (flashOvT / flashDur) * 1.35).toFixed(2) : '0';
+    $('concussVig').style.opacity = concussT > 0 ? Math.min(0.88, 0.45 + 0.35 * Math.sin(time * 8) * Math.min(1, concussT)).toFixed(2) : '0';
+    const inSmoke = hp > 0 && smokes.some(sm => Math.hypot(C.position.x - sm.position.x, C.position.y - sm.position.y, C.position.z - sm.position.z) < 2.95);
+    $('smokeVig').style.opacity = inSmoke ? '0.94' : '0';
+
+    if (buyOpen) { const bt = $('bmTimer'); if (bt) bt.textContent = `BUY PHASE · ${Math.max(0, Math.ceil(wait))}s`; }
+    const hpEl = $('hpVal'); hpEl.textContent = Math.max(0, hp); hpEl.classList.toggle('low', hp <= 35);
+    $('shdVal').textContent = Math.max(0, shield);
+    $('credHud').style.display = isFFA() ? 'none' : 'inline';
+    $('credHud').textContent = '¤' + credits;
+    $('amCur').textContent = cur === 3 ? '—' : re ? 'RLD' : W[cur].a;
+    $('amMax').textContent = cur === 3 ? 'KNIFE' : `/ ${W[cur].m}`;
+
+    R.render(S, C);
+    updatePerfAndAutoDg(rawDt, performance.now() - tStart);
   } catch (err) { console.warn('Frame guard:', err); }
   requestAnimationFrame(loop);
 }

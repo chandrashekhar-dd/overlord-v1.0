@@ -80,10 +80,7 @@ canvas{position:fixed;inset:0}
 @keyframes medPop{0%{opacity:0;transform:translateX(-50%) scale(.45)}14%{opacity:1;transform:translateX(-50%) scale(1.1)}24%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(.88)}}
 @keyframes kmRing{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.55);opacity:0}}
 
-#xhair{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2;display:none}
-.xl{position:absolute;background:#5affb4;box-shadow:0 0 2px #000}
-#xt{width:2px;height:7px;left:-1px;top:-11px}#xb{width:2px;height:7px;left:-1px;top:4px}
-#xl{width:7px;height:2px;top:-1px;left:-11px}#xr{width:7px;height:2px;top:-1px;left:4px}
+#xhair{position:fixed;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;pointer-events:none;z-index:2;display:none;overflow:visible}
 #hitX{position:fixed;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;pointer-events:none;z-index:2;opacity:0;transition:opacity .06s}
 
 .b{position:fixed;z-index:3;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(12,17,24,.68);color:#eaf4fb;font:800 8px system-ui;letter-spacing:.3px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);margin:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;line-height:1;cursor:pointer}
@@ -207,6 +204,15 @@ canvas{position:fixed;inset:0}
 .lob-sfx-wrap{display:inline-flex;align-items:center;gap:5px;background:rgba(12,20,30,.82);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px}
 .lob-sfx-wrap .lob-chip{border:none;background:transparent;padding:2px 2px}
 #lobSfxVol{width:46px;height:14px;accent-color:#4ae6cc;cursor:pointer;margin:0}
+@media(max-width:920px){
+  .lob-top{gap:5px}
+  .lob-logo{font-size:13.5px;letter-spacing:1.8px}
+  #nameIn{width:70px;font-size:11px}
+  .net-tab{padding:5px 11px;font-size:10px;letter-spacing:1px}
+  .lob-right{gap:4px}
+  .lob-chip{padding:4px 6px;font-size:9px;letter-spacing:.4px}
+  #lobSfxVol{width:38px}
+}
 
 /* Mode Sub-Tabs */
 .lob-modes{display:flex;justify-content:center;gap:6px;padding:5px 0 4px;flex-wrap:wrap}
@@ -361,6 +367,47 @@ canvas{position:fixed;inset:0}
 .st-en-btn{display:none;border:1px solid #58ffe8;background:#1a5e52;color:#86ffea;font:800 9px system-ui;letter-spacing:.4px;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .st-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.1)}
 #setBtn{color:#c9e6ff}
+#xhModal{position:fixed;inset:0;z-index:18;background:rgba(6,11,18,.88);display:none;align-items:center;justify-content:center;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));box-sizing:border-box}
+.xh-box{width:100%;max-width:650px;max-height:calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:linear-gradient(180deg,#14212e,#0d151e);border:1px solid rgba(134,255,234,.32);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box;overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.6)}
+.xh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:5px;flex-shrink:0}
+.xh-head b{font:900 12.5px system-ui;letter-spacing:1.3px;color:#86ffea}
+.xh-grid{display:grid;grid-template-columns:202px minmax(0,1fr);gap:10px;min-height:0;flex:1;overflow:hidden}
+.xh-left{display:flex;flex-direction:column;gap:6px;min-height:0}
+.xh-preview{position:relative;width:100%;height:130px;border-radius:9px;border:1px solid rgba(255,255,255,.22);overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 22px rgba(0,0,0,.28);transition:background .15s;flex-shrink:0}
+.xh-preview.bg-plaster{background:radial-gradient(circle at 50% 42%,#f4e6cc 0%,#dcc39e 68%,#bfa178 100%)}
+.xh-preview.bg-garage{background:radial-gradient(circle at 50% 42%,#2a3542 0%,#182029 68%,#0e141b 100%)}
+.xh-preview.bg-sky{background:linear-gradient(180deg,#4c89c8 0%,#83b4e0 56%,#b7d2ea 100%)}
+.xh-preview svg{width:120px;height:120px;pointer-events:none;overflow:visible;flex:none}
+.xh-preview-tag{position:absolute;left:6px;top:5px;font:800 8px system-ui;letter-spacing:.7px;padding:2px 5px;border-radius:4px;background:rgba(7,13,20,.65);color:#dceaf4;text-transform:uppercase;pointer-events:none}
+.xh-bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:2px;flex-shrink:0}
+.xh-bg-btn{border:none;background:transparent;color:#93adc0;font:800 8px system-ui;letter-spacing:.25px;padding:4px 2px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.xh-bg-btn.act{background:#1d6b62;color:#86ffea}
+.xh-pre-lbl{font:800 8.5px system-ui;letter-spacing:.9px;color:#7fa0b5;text-transform:uppercase;padding-left:2px}
+.xh-presets{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.xh-pre{display:flex;align-items:center;gap:5px;border:1px solid rgba(255,255,255,.16);background:rgba(8,14,22,.76);color:#dce8f0;font:800 9px system-ui;padding:5px 6px;border-radius:6px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xh-pre:active{transform:scale(.96)}
+.xh-pre.act{border-color:#58ffe8;background:rgba(24,78,70,.72);color:#86ffea}
+.xh-pre-dot{width:8px;height:8px;border-radius:50%;border:1px solid rgba(0,0,0,.7);flex:none}
+.xh-pre.span2{grid-column:span 2;justify-content:center}
+.xh-right{display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px;touch-action:pan-y}
+.xh-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(8,14,22,.65);border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:5px 9px;flex-shrink:0}
+.xh-row.dim{opacity:.48}
+.xh-lbl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.xh-lbl span{font:800 10px system-ui;color:#eef6fa}
+.xh-lbl small{font:600 8.5px system-ui;color:#8aa6ba}
+.xh-swatches{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.xh-sw{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.22);padding:0;cursor:pointer;box-sizing:border-box;flex:none}
+.xh-sw.act{border-color:#fff;box-shadow:0 0 0 2px #58ffe8}
+#xhColor{width:26px;height:22px;padding:0;border:1px solid rgba(255,255,255,.28);border-radius:5px;background:transparent;cursor:pointer;flex:none}
+.xh-rng{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.xh-rng input[type="range"]{width:118px;accent-color:#58ffe8;cursor:pointer;margin:0;height:22px}
+.xh-rng b{min-width:34px;text-align:right;font:800 9.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#86ffea;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xh-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid rgba(255,255,255,.1);padding-top:5px;flex-shrink:0}
+@media(max-width:560px){
+  .xh-grid{grid-template-columns:1fr;overflow-y:auto}
+  .xh-right{overflow-y:visible}
+  .xh-preview{height:112px}
+}
 </style>
 </head>
 <body>
@@ -382,8 +429,8 @@ canvas{position:fixed;inset:0}
 <div id="buyModal"></div>
 <div id="feed"></div>
 
-<!-- Dynamic 4-Line Crosshair + Hitmarker -->
-<div id="xhair"><div class="xl" id="xt"></div><div class="xl" id="xb"></div><div class="xl" id="xl"></div><div class="xl" id="xr"></div></div>
+<!-- Dynamic SVG Crosshair + Hitmarker -->
+<svg id="xhair" width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"></svg>
 <svg id="hitX" viewBox="0 0 24 24"><path id="hitXPath" d="M5 5 L10 10 M19 5 L14 10 M5 19 L10 14 M19 19 L14 14" stroke="#ff5247" stroke-width="2.2" stroke-linecap="round"/></svg>
 <div id="hitPop"></div>
 
@@ -569,7 +616,81 @@ canvas{position:fixed;inset:0}
       <div class="st-lbl"><span>Invert Gyro</span><small>Flips both axes if device signs feel reversed</small></div>
       <button class="st-tgl" id="stGyroInv">OFF</button>
     </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Crosshair</span><small>Style, color, size, outline, dynamic spread &amp; presets</small></div>
+      <button class="st-opt act" id="stCrosshair" style="padding:5px 10px">CROSSHAIR</button>
+    </div>
     <div class="st-foot"><button class="act-btn sec" id="stDone" style="padding:6px 14px;font-size:11px">DONE</button></div>
+  </div>
+</div>
+
+<div id="xhModal" role="dialog" aria-label="Crosshair Editor">
+  <div class="xh-box">
+    <div class="xh-head"><b>CROSSHAIR EDITOR</b><button class="rt-btn" id="xhClose">CLOSE</button></div>
+    <div class="xh-grid">
+      <div class="xh-left">
+        <div class="xh-preview bg-plaster" id="xhPreviewBox">
+          <span class="xh-preview-tag" id="xhBgTag">Bright Plaster</span>
+          <svg id="xhPreviewSvg" width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"></svg>
+        </div>
+        <div class="xh-bgs" id="xhBgBtns">
+          <button class="xh-bg-btn act" data-xhbg="plaster">Plaster</button>
+          <button class="xh-bg-btn" data-xhbg="garage">Garage</button>
+          <button class="xh-bg-btn" data-xhbg="sky">Mid Sky</button>
+        </div>
+        <div class="xh-pre-lbl">One-Tap Presets</div>
+        <div class="xh-presets" id="xhPresets"></div>
+      </div>
+      <div class="xh-right">
+        <div class="xh-row">
+          <div class="xh-lbl"><span>Style</span><small>Cross, dot, ring, or T-reticle</small></div>
+          <div class="st-seg" id="xhStyles">
+            <button class="st-opt" data-xhstyle="cross">CROSS</button>
+            <button class="st-opt" data-xhstyle="dot">DOT</button>
+            <button class="st-opt" data-xhstyle="circle">CIRCLE</button>
+            <button class="st-opt" data-xhstyle="t">T</button>
+          </div>
+        </div>
+        <div class="xh-row">
+          <div class="xh-lbl"><span>Colour</span><small>Swatches or custom hex</small></div>
+          <div class="xh-swatches" id="xhSwatches">
+            <input type="color" id="xhColor" value="#5affb4" aria-label="Custom crosshair color">
+          </div>
+        </div>
+        <div class="xh-row">
+          <div class="xh-lbl"><span>Size</span><small id="xhSizeHint">Arm length (2–18 px)</small></div>
+          <div class="xh-rng"><input type="range" id="xhSize" min="2" max="18" step="1" value="7" aria-label="Crosshair size"><b id="xhSizeVal">7px</b></div>
+        </div>
+        <div class="xh-row" id="xhThickRow">
+          <div class="xh-lbl"><span>Thickness</span><small>Stroke width (1–6 px)</small></div>
+          <div class="xh-rng"><input type="range" id="xhThick" min="1" max="6" step="1" value="2" aria-label="Crosshair thickness"><b id="xhThickVal">2px</b></div>
+        </div>
+        <div class="xh-row" id="xhGapRow">
+          <div class="xh-lbl"><span>Gap</span><small id="xhGapHint">Center opening (0–14 px)</small></div>
+          <div class="xh-rng"><input type="range" id="xhGap" min="0" max="14" step="1" value="4" aria-label="Crosshair gap"><b id="xhGapVal">4px</b></div>
+        </div>
+        <div class="xh-row">
+          <div class="xh-lbl"><span>Opacity</span><small>Visibility (0.25–1.00)</small></div>
+          <div class="xh-rng"><input type="range" id="xhOpacity" min="0.25" max="1" step="0.05" value="1" aria-label="Crosshair opacity"><b id="xhOpacityVal">1.00</b></div>
+        </div>
+        <div class="xh-row">
+          <div class="xh-lbl"><span>Outline</span><small>Black backing stroke for bright walls</small></div>
+          <button class="st-tgl on" id="xhOutline">ON</button>
+        </div>
+        <div class="xh-row">
+          <div class="xh-lbl"><span>Dynamic Spread</span><small>Expand smoothly on move &amp; recoil</small></div>
+          <button class="st-tgl on" id="xhDynamic">ON</button>
+        </div>
+        <div class="xh-row" id="xhDotRow" style="display:none">
+          <div class="xh-lbl"><span>Center Dot</span><small>Optional crisp dot inside ring</small></div>
+          <button class="st-tgl" id="xhDot">OFF</button>
+        </div>
+      </div>
+    </div>
+    <div class="xh-foot">
+      <button class="act-btn ghost" id="xhReset" style="padding:5px 12px;font-size:10.5px">RESET</button>
+      <button class="act-btn sec" id="xhDone" style="padding:5px 16px;font-size:10.5px">DONE</button>
+    </div>
   </div>
 </div>
 
@@ -874,6 +995,286 @@ function isSettingsOpen() {
   const sm = $('settingsModal');
   return !!(sm && sm.style.display === 'flex');
 }
+function isCrosshairOpen() {
+  const xm = $('xhModal');
+  return !!(xm && xm.style.display === 'flex');
+}
+function isAnyModalOpen() {
+  return isSettingsOpen() || isCrosshairOpen();
+}
+
+// =========================================================================
+// CROSSHAIR SYSTEM (120x120 SVG Renderer + Editor + ovl_crosshair Storage)
+// =========================================================================
+const CROSSHAIR_LS_KEY = 'ovl_crosshair';
+const CROSSHAIR_SVG_NS = 'http://www.w3.org/2000/svg';
+const CROSSHAIR_SWATCHES = [
+  { name: 'Cyan',   hex: '#5affb4' },
+  { name: 'Green',  hex: '#3dff6e' },
+  { name: 'White',  hex: '#ffffff' },
+  { name: 'Yellow', hex: '#ffe247' },
+  { name: 'Red',    hex: '#ff4d4d' },
+  { name: 'Pink',   hex: '#ff66e5' }
+];
+const CROSSHAIR_DEFAULT = {
+  style: 'cross',
+  color: '#5affb4',
+  size: 7,
+  thickness: 2,
+  gap: 4,
+  outline: true,
+  opacity: 1,
+  dynamic: true,
+  dot: false
+};
+const CROSSHAIR_PRESETS = [
+  { id: 'default', label: 'Default Cyan', cfg: { style: 'cross',  color: '#5affb4', size: 7, thickness: 2, gap: 4, outline: true, opacity: 1,   dynamic: true, dot: false } },
+  { id: 'prodot',  label: 'Pro Dot',      cfg: { style: 'dot',    color: '#3dff6e', size: 3, thickness: 2, gap: 0, outline: true, opacity: 1,   dynamic: false, dot: false } },
+  { id: 'tsight',  label: 'T-Sight',      cfg: { style: 't',      color: '#ffe247', size: 7, thickness: 2, gap: 3, outline: true, opacity: 1,   dynamic: true, dot: false } },
+  { id: 'smgring', label: 'SMG Circle',   cfg: { style: 'circle', color: '#ffffff', size: 9, thickness: 2, gap: 0, outline: true, opacity: 0.9, dynamic: true, dot: true  } },
+  { id: 'tinyred', label: 'Tiny Red',     cfg: { style: 'cross',  color: '#ff4d4d', size: 4, thickness: 2, gap: 2, outline: true, opacity: 1,   dynamic: true, dot: false } }
+];
+const XH_BG_LABELS = { plaster: 'Bright Plaster', garage: 'Dark Garage', sky: 'Mid Sky' };
+function _sanitizeXhHex(c, fallback) {
+  return (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.trim())) ? c.trim().toLowerCase() : fallback;
+}
+function sanitizeCrosshairCfg(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const st = (src.style === 'cross' || src.style === 'dot' || src.style === 'circle' || src.style === 't') ? src.style : CROSSHAIR_DEFAULT.style;
+  return {
+    style: st,
+    color: _sanitizeXhHex(src.color, CROSSHAIR_DEFAULT.color),
+    size: Math.round(_clampNum(src.size, 2, 18, CROSSHAIR_DEFAULT.size)),
+    thickness: Math.round(_clampNum(src.thickness, 1, 6, CROSSHAIR_DEFAULT.thickness)),
+    gap: Math.round(_clampNum(src.gap, 0, 14, CROSSHAIR_DEFAULT.gap)),
+    outline: typeof src.outline === 'boolean' ? src.outline : CROSSHAIR_DEFAULT.outline,
+    opacity: Math.round(_clampNum(src.opacity, 0.25, 1, CROSSHAIR_DEFAULT.opacity) * 100) / 100,
+    dynamic: typeof src.dynamic === 'boolean' ? src.dynamic : CROSSHAIR_DEFAULT.dynamic,
+    dot: typeof src.dot === 'boolean' ? src.dot : CROSSHAIR_DEFAULT.dot
+  };
+}
+function loadCrosshair() {
+  try {
+    const raw = _readLs(CROSSHAIR_LS_KEY, '');
+    if (!raw) return sanitizeCrosshairCfg(CROSSHAIR_DEFAULT);
+    return sanitizeCrosshairCfg(JSON.parse(raw));
+  } catch (_) {
+    return sanitizeCrosshairCfg(CROSSHAIR_DEFAULT);
+  }
+}
+const CROSSHAIR = loadCrosshair();
+let _xhCurSpread = 0, _xhLastSpread = -999, _xhPreviewBg = 'plaster';
+function saveCrosshair() {
+  try { _writeLs(CROSSHAIR_LS_KEY, JSON.stringify(CROSSHAIR)); } catch (_) {}
+}
+function _xhEl(tag, attrs) {
+  const el = document.createElementNS(CROSSHAIR_SVG_NS, tag);
+  if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function _xhSetLineCoords(ln, x1, y1, x2, y2) {
+  ln.setAttribute('x1', x1); ln.setAttribute('y1', y1);
+  ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
+}
+function updateCrosshairSpread(svgEl, cfg, spreadPx) {
+  if (!svgEl || !svgEl._xhRefs) return;
+  const refs = svgEl._xhRefs;
+  const sp = (cfg && cfg.dynamic) ? Math.max(0, Math.min(36, Number.isFinite(spreadPx) ? spreadPx : 0)) : 0;
+  const c = 60, sz = refs.size;
+  if (refs.style === 'cross' || refs.style === 't') {
+    const g = Math.round((refs.gap + sp) * 2) / 2;
+    const f = refs.fg, o = refs.out;
+    if (f.top) _xhSetLineCoords(f.top, c, c - g - sz, c, c - g);
+    if (f.bot) _xhSetLineCoords(f.bot, c, c + g, c, c + g + sz);
+    if (f.lft) _xhSetLineCoords(f.lft, c - g - sz, c, c - g, c);
+    if (f.rgt) _xhSetLineCoords(f.rgt, c + g, c, c + g + sz, c);
+    if (o) {
+      if (o.top) _xhSetLineCoords(o.top, c, c - g - sz - 1, c, c - g + 1);
+      if (o.bot) _xhSetLineCoords(o.bot, c, c + g - 1, c, c + g + sz + 1);
+      if (o.lft) _xhSetLineCoords(o.lft, c - g - sz - 1, c, c - g + 1, c);
+      if (o.rgt) _xhSetLineCoords(o.rgt, c + g - 1, c, c + g + sz + 1, c);
+    }
+  } else if (refs.style === 'circle') {
+    const r = Math.max(1.5, Math.round((refs.size + (cfg.dynamic ? (refs.gap + sp) : 0)) * 2) / 2);
+    if (refs.fgRing) refs.fgRing.setAttribute('r', r);
+    if (refs.outRing) refs.outRing.setAttribute('r', r);
+  }
+}
+function renderCrosshairSvg(svgEl, cfg, spreadPx = 0) {
+  if (!svgEl) return;
+  const c = sanitizeCrosshairCfg(cfg);
+  const sp = Math.max(0, Math.min(36, Number.isFinite(spreadPx) ? spreadPx : 0));
+  svgEl.setAttribute('viewBox', '0 0 120 120');
+  svgEl.setAttribute('width', '120');
+  svgEl.setAttribute('height', '120');
+  svgEl.style.opacity = String(c.opacity);
+  while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+
+  const refs = { style: c.style, size: c.size, gap: c.gap, fg: {}, out: c.outline ? {} : null, fgRing: null, outRing: null };
+  const makeLine = (stroke, width) => _xhEl('line', {
+    stroke, 'stroke-width': width, 'stroke-linecap': 'butt', 'shape-rendering': 'crispEdges'
+  });
+
+  if (c.style === 'cross' || c.style === 't') {
+    const arms = c.style === 'cross' ? ['top', 'bot', 'lft', 'rgt'] : ['bot', 'lft', 'rgt'];
+    if (c.outline) {
+      arms.forEach(k => { const ln = makeLine('#000000', c.thickness + 2); refs.out[k] = ln; svgEl.appendChild(ln); });
+    }
+    arms.forEach(k => { const ln = makeLine(c.color, c.thickness); refs.fg[k] = ln; svgEl.appendChild(ln); });
+  } else if (c.style === 'dot') {
+    const r = Math.max(1, c.size * 0.5);
+    if (c.outline) svgEl.appendChild(_xhEl('circle', { cx: 60, cy: 60, r: r + 1, fill: '#000000' }));
+    svgEl.appendChild(_xhEl('circle', { cx: 60, cy: 60, r, fill: c.color }));
+  } else if (c.style === 'circle') {
+    if (c.outline) {
+      const oRing = _xhEl('circle', { cx: 60, cy: 60, r: c.size, fill: 'none', stroke: '#000000', 'stroke-width': c.thickness + 2 });
+      refs.outRing = oRing; svgEl.appendChild(oRing);
+    }
+    const fRing = _xhEl('circle', { cx: 60, cy: 60, r: c.size, fill: 'none', stroke: c.color, 'stroke-width': c.thickness });
+    refs.fgRing = fRing; svgEl.appendChild(fRing);
+    if (c.dot) {
+      const dr = Math.max(1, Math.min(3.2, c.thickness * 0.55));
+      if (c.outline) svgEl.appendChild(_xhEl('circle', { cx: 60, cy: 60, r: dr + 1, fill: '#000000' }));
+      svgEl.appendChild(_xhEl('circle', { cx: 60, cy: 60, r: dr, fill: c.color }));
+    }
+  }
+  svgEl._xhRefs = refs;
+  updateCrosshairSpread(svgEl, c, sp);
+}
+function applyCrosshair(persist = true) {
+  const clean = sanitizeCrosshairCfg(CROSSHAIR);
+  Object.assign(CROSSHAIR, clean);
+  if (persist) saveCrosshair();
+  if (!CROSSHAIR.dynamic) _xhCurSpread = 0;
+  _xhLastSpread = CROSSHAIR.dynamic ? _xhCurSpread : 0;
+  renderCrosshairSvg($('xhair'), CROSSHAIR, _xhLastSpread);
+  const pv = $('xhPreviewSvg');
+  if (pv) renderCrosshairSvg(pv, CROSSHAIR, 0);
+}
+function _crosshairMatchesPreset(pCfg) {
+  return CROSSHAIR.style === pCfg.style &&
+    CROSSHAIR.color.toLowerCase() === pCfg.color.toLowerCase() &&
+    CROSSHAIR.size === pCfg.size &&
+    CROSSHAIR.thickness === pCfg.thickness &&
+    CROSSHAIR.gap === pCfg.gap &&
+    CROSSHAIR.outline === pCfg.outline &&
+    Math.abs(CROSSHAIR.opacity - pCfg.opacity) < 0.01 &&
+    (pCfg.style !== 'circle' || CROSSHAIR.dot === !!pCfg.dot);
+}
+function setXhPreviewBg(bg) {
+  _xhPreviewBg = (bg === 'garage' || bg === 'sky') ? bg : 'plaster';
+  const box = $('xhPreviewBox'), tag = $('xhBgTag');
+  if (box) box.className = 'xh-preview bg-' + _xhPreviewBg;
+  if (tag) tag.textContent = XH_BG_LABELS[_xhPreviewBg];
+  const btns = $('xhBgBtns');
+  if (btns) btns.querySelectorAll('[data-xhbg]').forEach(b => b.classList.toggle('act', b.dataset.xhbg === _xhPreviewBg));
+}
+function syncCrosshairUi() {
+  const styles = $('xhStyles');
+  if (styles) styles.querySelectorAll('[data-xhstyle]').forEach(b => b.classList.toggle('act', b.dataset.xhstyle === CROSSHAIR.style));
+  const sw = $('xhSwatches');
+  if (sw) sw.querySelectorAll('[data-xhcol]').forEach(b => b.classList.toggle('act', b.dataset.xhcol.toLowerCase() === CROSSHAIR.color.toLowerCase()));
+  const colIn = $('xhColor'); if (colIn && colIn.value.toLowerCase() !== CROSSHAIR.color.toLowerCase()) colIn.value = CROSSHAIR.color;
+  const sz = $('xhSize'), szv = $('xhSizeVal'), szh = $('xhSizeHint');
+  if (sz) sz.value = String(CROSSHAIR.size);
+  if (szv) szv.textContent = CROSSHAIR.size + 'px';
+  if (szh) szh.textContent = CROSSHAIR.style === 'dot' ? 'Dot diameter (2–18 px)' : (CROSSHAIR.style === 'circle' ? 'Ring radius (2–18 px)' : 'Arm length (2–18 px)');
+  const th = $('xhThick'), thv = $('xhThickVal'), thr = $('xhThickRow');
+  if (th) th.value = String(CROSSHAIR.thickness);
+  if (thv) thv.textContent = CROSSHAIR.thickness + 'px';
+  if (thr) thr.classList.toggle('dim', CROSSHAIR.style === 'dot');
+  const gp = $('xhGap'), gpv = $('xhGapVal'), gpr = $('xhGapRow'), gph = $('xhGapHint');
+  if (gp) { gp.value = String(CROSSHAIR.gap); gp.disabled = (CROSSHAIR.style === 'dot'); }
+  if (gpv) gpv.textContent = CROSSHAIR.gap + 'px';
+  if (gpr) gpr.classList.toggle('dim', CROSSHAIR.style === 'dot');
+  if (gph) gph.textContent = CROSSHAIR.style === 'circle' ? 'Dynamic spread base (0–14 px)' : 'Center opening (0–14 px)';
+  const op = $('xhOpacity'), opv = $('xhOpacityVal');
+  if (op) op.value = String(CROSSHAIR.opacity);
+  if (opv) opv.textContent = CROSSHAIR.opacity.toFixed(2);
+  const ol = $('xhOutline');
+  if (ol) { ol.textContent = CROSSHAIR.outline ? 'ON' : 'OFF'; ol.classList.toggle('on', !!CROSSHAIR.outline); }
+  const dy = $('xhDynamic');
+  if (dy) { dy.textContent = CROSSHAIR.dynamic ? 'ON' : 'OFF'; dy.classList.toggle('on', !!CROSSHAIR.dynamic); }
+  const dr = $('xhDotRow'), db = $('xhDot');
+  if (dr) dr.style.display = CROSSHAIR.style === 'circle' ? 'flex' : 'none';
+  if (db) { db.textContent = CROSSHAIR.dot ? 'ON' : 'OFF'; db.classList.toggle('on', !!CROSSHAIR.dot); }
+  const pr = $('xhPresets');
+  if (pr) pr.querySelectorAll('[data-xhpre]').forEach(b => {
+    const p = CROSSHAIR_PRESETS[Number(b.dataset.xhpre)];
+    b.classList.toggle('act', !!(p && _crosshairMatchesPreset(p.cfg)));
+  });
+  setXhPreviewBg(_xhPreviewBg);
+  renderCrosshairSvg($('xhPreviewSvg'), CROSSHAIR, 0);
+}
+function openCrosshairEditor() {
+  if (typeof resetInputs === 'function') resetInputs();
+  else resetGyroState();
+  if (typeof exitAds === 'function') exitAds();
+  try { document.exitPointerLock?.(); } catch (_) {}
+  syncCrosshairUi();
+  const xm = $('xhModal');
+  if (xm) xm.style.display = 'flex';
+}
+function closeCrosshairEditor() {
+  resetGyroState();
+  const xm = $('xhModal');
+  if (xm) xm.style.display = 'none';
+}
+(function initCrosshairEditor() {
+  const swWrap = $('xhSwatches'), colIn = $('xhColor');
+  if (swWrap) {
+    CROSSHAIR_SWATCHES.forEach(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xh-sw';
+      b.dataset.xhcol = s.hex;
+      b.title = s.name;
+      b.setAttribute('aria-label', s.name);
+      b.style.background = s.hex;
+      b.onclick = () => { CROSSHAIR.color = s.hex; applyCrosshair(); syncCrosshairUi(); };
+      swWrap.insertBefore(b, colIn || null);
+    });
+  }
+  const prWrap = $('xhPresets');
+  if (prWrap) {
+    CROSSHAIR_PRESETS.forEach((p, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xh-pre' + (idx === CROSSHAIR_PRESETS.length - 1 ? ' span2' : '');
+      b.dataset.xhpre = String(idx);
+      const dot = document.createElement('span');
+      dot.className = 'xh-pre-dot';
+      dot.style.background = p.cfg.color;
+      b.appendChild(dot);
+      b.appendChild(document.createTextNode(p.label));
+      b.onclick = () => { Object.assign(CROSSHAIR, sanitizeCrosshairCfg(p.cfg)); applyCrosshair(); syncCrosshairUi(); };
+      prWrap.appendChild(b);
+    });
+  }
+  const xm = $('xhModal');
+  if (xm) {
+    xm.onclick = e => { if (e.target === xm) closeCrosshairEditor(); };
+    xm.querySelectorAll('[data-xhstyle]').forEach(b => {
+      b.onclick = () => { CROSSHAIR.style = b.dataset.xhstyle; applyCrosshair(); syncCrosshairUi(); };
+    });
+    xm.querySelectorAll('[data-xhbg]').forEach(b => {
+      b.onclick = () => setXhPreviewBg(b.dataset.xhbg);
+    });
+  }
+  if (colIn) colIn.oninput = e => { CROSSHAIR.color = _sanitizeXhHex(e.target.value, CROSSHAIR.color); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhSize')) $('xhSize').oninput = e => { CROSSHAIR.size = Math.round(_clampNum(e.target.value, 2, 18, 7)); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhThick')) $('xhThick').oninput = e => { CROSSHAIR.thickness = Math.round(_clampNum(e.target.value, 1, 6, 2)); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhGap')) $('xhGap').oninput = e => { CROSSHAIR.gap = Math.round(_clampNum(e.target.value, 0, 14, 4)); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhOpacity')) $('xhOpacity').oninput = e => { CROSSHAIR.opacity = Math.round(_clampNum(e.target.value, 0.25, 1, 1) * 100) / 100; applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhOutline')) $('xhOutline').onclick = () => { CROSSHAIR.outline = !CROSSHAIR.outline; applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhDynamic')) $('xhDynamic').onclick = () => { CROSSHAIR.dynamic = !CROSSHAIR.dynamic; applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhDot')) $('xhDot').onclick = () => { CROSSHAIR.dot = !CROSSHAIR.dot; applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhReset')) $('xhReset').onclick = () => { Object.assign(CROSSHAIR, sanitizeCrosshairCfg(CROSSHAIR_DEFAULT)); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhClose')) $('xhClose').onclick = closeCrosshairEditor;
+  if ($('xhDone')) $('xhDone').onclick = closeCrosshairEditor;
+  if ($('stCrosshair')) $('stCrosshair').onclick = () => openCrosshairEditor();
+  applyCrosshair(false);
+})();
 
 // Optional Gyro Fine Aim (iOS Safari DeviceMotionEvent.requestPermission + Android Chrome)
 const HAS_DEV_MOTION = typeof window !== 'undefined' && typeof window.DeviceMotionEvent !== 'undefined';
@@ -902,7 +1303,7 @@ function _onDeviceMotionGyro(e) {
   _lastGyroTs = now;
   if (dt <= 0) return;
   if (typeof menu === 'undefined' || menu || (typeof buyOpen !== 'undefined' && buyOpen) ||
-      (typeof boardOpen !== 'undefined' && boardOpen) || isSettingsOpen() ||
+      (typeof boardOpen !== 'undefined' && boardOpen) || isAnyModalOpen() ||
       (typeof hp !== 'undefined' && hp <= 0) || document.visibilityState === 'hidden') {
     gyroPendingYaw = 0; gyroPendingPitch = 0; return;
   }
@@ -1165,7 +1566,7 @@ function syncSettingsUi() {
   if (gi) { gi.textContent = ovlSettings.gyroInvert ? 'ON' : 'OFF'; gi.classList.toggle('on', !!ovlSettings.gyroInvert); }
   syncGyroUi();
 }
-function openSettings() { resetGyroState(); syncSettingsUi(); const sm = $('settingsModal'); if (sm) sm.style.display = 'flex'; }
+function openSettings() { if (typeof resetInputs === 'function') resetInputs(); else resetGyroState(); try { document.exitPointerLock?.(); } catch (_) {} syncSettingsUi(); const sm = $('settingsModal'); if (sm) sm.style.display = 'flex'; }
 function closeSettings() { resetGyroState(); const sm = $('settingsModal'); if (sm) sm.style.display = 'none'; }
 function setGfxMode(mode, fromAuto = false) {
   if (mode !== 'high' && mode !== 'balanced' && mode !== 'low') mode = 'high';
@@ -3182,12 +3583,12 @@ function getAdsMode(gunId) {
   return 'none';
 }
 function canAds(gunId) { return getAdsMode(gunId) !== 'none'; }
-function isAdsActive() { return !!(scope && hp > 0 && !menu && !buyOpen && !boardOpen && canAds()); }
+function isAdsActive() { return !!(scope && hp > 0 && !menu && !buyOpen && !boardOpen && !isAnyModalOpen() && canAds()); }
 function isSniperScopeActive() { return isAdsActive() && getAdsMode() === 'sniper'; }
 function isRifleAdsActive() { return isAdsActive() && getAdsMode() === 'rifle'; }
 function exitAds() { scope = 0; }
 function toggleAds() {
-  if (!canAds() || re || hp <= 0 || menu || buyOpen || boardOpen) { scope = 0; return; }
+  if (!canAds() || re || hp <= 0 || menu || buyOpen || boardOpen || isAnyModalOpen()) { scope = 0; return; }
   scope = scope ? 0 : 1;
 }
 function getActiveTouchSens() {
@@ -3199,7 +3600,7 @@ const _aaTmpVec = new T.Vector3();
 const AA_CONE_NDC = 0.11;
 const AA_MIN_MULT = 0.66;
 function getTouchAimAssistScale() {
-  if (!ovlSettings.aimAssist || menu || buyOpen || boardOpen || isSettingsOpen() || hp <= 0) return 1.0;
+  if (!ovlSettings.aimAssist || menu || buyOpen || boardOpen || isAnyModalOpen() || hp <= 0) return 1.0;
   if (typeof activeActors === 'undefined' || !activeActors.length) return 1.0;
   C.updateMatrixWorld();
   let bestD = AA_CONE_NDC;
@@ -3835,7 +4236,7 @@ function setBtnContent(b, iconKey, label) {
   b._icoSig = sig;
   b.innerHTML = `${HUD_ICO[iconKey] || ''}<span class="b-lbl">${label}</span>`;
 }
-button('f',  'FIRE', 'fire',   'right:14px;bottom:82px;width:72px;height:72px;border-color:#ff6b5eaa;background:rgba(130,28,28,.58);color:#ffe5e2', e => { fire = true; fresh = true; look[e.pointerId] = [e.clientX, e.clientY, 1, undefined, e.pointerType !== 'mouse']; }, 'b-fire');
+button('f',  'FIRE', 'fire',   'right:14px;bottom:82px;width:72px;height:72px;border-color:#ff6b5eaa;background:rgba(130,28,28,.58);color:#ffe5e2', e => { if (isAnyModalOpen()) return; fire = true; fresh = true; look[e.pointerId] = [e.clientX, e.clientY, 1, undefined, e.pointerType !== 'mouse']; }, 'b-fire');
 button('r',  'RLD',  'reload', 'right:98px;bottom:82px;width:46px;height:46px', reload);
 button('c',  'CRCH', 'crouch', 'right:84px;bottom:18px;width:46px;height:46px', () => { crouch ^= 1; btn.c.classList.toggle('on', !!crouch); });
 button('w',  'WALK', 'walk',   'right:212px;bottom:72px;width:44px;height:44px', () => { walkToggle ^= 1; btn.w.classList.toggle('on', !!walkToggle); });
@@ -3863,7 +4264,7 @@ function setWheelHi(idx) {
 }
 weapHub.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation();
-  if (menu || hp <= 0 || boardOpen || buyOpen) return;
+  if (menu || hp <= 0 || boardOpen || buyOpen || isAnyModalOpen()) return;
   wheelPtr = e.pointerId; wheelX = e.clientX; wheelY = e.clientY;
   weapHub.setPointerCapture?.(e.pointerId);
   weapWheel.style.left = Math.min(innerWidth - 102, Math.max(102, wheelX)) + 'px';
@@ -3903,7 +4304,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) reset
 addEventListener('touchend', e => { if (e.touches.length === 0) { joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none'; fire = false; btn.f.style.transform = ''; for (const k in look) delete look[k]; } }, { passive: true });
 addEventListener('touchcancel', e => { if (e.touches.length === 0) resetInputs(); }, { passive: true });
 addEventListener('pointerdown', e => {
-  if (e.target !== R.domElement || menu || boardOpen || buyOpen) return;
+  if (e.target !== R.domElement || menu || boardOpen || buyOpen || isAnyModalOpen()) return;
   if (hp <= 0) { if (!isFFA()) nextSpec(); return; }
   if (e.pointerType === 'mouse') {
     if (!document.pointerLockElement && R.domElement.requestPointerLock) R.domElement.requestPointerLock();
@@ -3937,7 +4338,7 @@ addEventListener('pointermove', e => {
     const clX = dist > lim ? rawX / dist * lim : rawX, clY = dist > lim ? rawY / dist * lim : rawY;
     joy.x = clX / lim; joy.y = clY / lim; JK.style.transform = `translate(${clX}px,${clY}px)`; return;
   }
-  if (document.pointerLockElement) { turn(e.movementX, e.movementY, 0.0022, false); return; }
+  if (document.pointerLockElement) { if (!isAnyModalOpen()) turn(e.movementX, e.movementY, 0.0022, false); return; }
   const l = look[e.pointerId];
   if (l) {
     const dx = e.clientX - l[0], dy = e.clientY - l[1];
@@ -3956,6 +4357,11 @@ function up(e) {
 }
 addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'INPUT') return; e.preventDefault(); });
 addEventListener('keydown', e => {
+  if (e.code === 'Escape') {
+    if (isCrosshairOpen()) { e.preventDefault(); closeCrosshairEditor(); return; }
+    if (isSettingsOpen()) { e.preventDefault(); closeSettings(); return; }
+  }
+  if (isAnyModalOpen()) return;
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   if (e.code === 'Tab') { e.preventDefault(); if (!menu) { boardOpen = true; renderBoard(); } return; }
   keys[e.code] = 1;
@@ -4607,6 +5013,7 @@ function renderLobby() {
         <span class="lob-sfx-wrap"><button class="lob-chip" id="lobSfx" style="color:${sfxMute ? '#ff867e' : '#8de3d2'}">${sfxMute ? 'SFX: MUTE' : `SFX: ${Math.round(sfxVol * 100)}%`}</button><input id="lobSfxVol" type="range" min="0" max="1" step="0.05" value="${sfxVol}" aria-label="SFX Volume"></span>
         <button class="lob-chip" id="lobFs" style="color:#d8eaff">${(isNativeFs() || pseudoFs) ? 'EXIT FS' : 'FULL'}</button>
         <button class="lob-chip" id="lobGfx" style="color:${autoDowngraded ? '#ffb020' : (gfxMode === 'high' ? '#8de3d2' : (gfxMode === 'low' ? '#ff9b7a' : '#ffe27a'))}">GFX: ${autoDowngraded ? 'AUTO' : (gfxMode === 'high' ? 'HIGH' : (gfxMode === 'low' ? 'LOW' : '60FPS'))}</button>
+        <button class="lob-chip" id="lobXh" style="color:#86ffea">CROSSHAIR</button>
         <button class="lob-chip" id="lobSet" style="color:#c9e6ff">SET</button>
       </div>
     </div>`;
@@ -4766,6 +5173,7 @@ function renderLobby() {
   };
   nameIn.onblur = () => { if (NET.role === 'client') netSendHost({ t: 'setName', name: playerName || 'Agent' }); };
   $('lobGfx').onclick = () => cycleGfxMode();
+  if ($('lobXh')) $('lobXh').onclick = () => openCrosshairEditor();
   if ($('lobSet')) $('lobSet').onclick = () => openSettings();
   const _lsx = $('lobSfx'), _lsv = $('lobSfxVol');
   if (_lsx) _lsx.onclick = () => toggleSfxMute();
@@ -5684,10 +6092,12 @@ function renderBoard() {
     <div class="sb-top"><b>OVERLOAD · ${MODES[curMode].label} ${NET.roomId ? '(' + NET.roomId + ')' : '(OFFLINE)'}</b><span>${isFFA() ? 'FFA · 20 KILLS' : (attack ? 'ATTACKING' : 'DEFENDING')}</span></div>
     ${body}
     <div class="sb-foot">
+      <button class="act-btn ghost" id="sbCrosshair">CROSSHAIR</button>
       <button class="act-btn ghost" id="sbClose">RESUME</button>
       <button class="act-btn pri" id="sbLobby">RETURN TO LOBBY</button>
     </div>
   </div>`;
+  $('sbCrosshair').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); openCrosshairEditor(); };
   $('sbClose').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); boardOpen = false; renderBoard(); };
   $('sbLobby').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); returnToLobby(); };
 }
@@ -7162,7 +7572,7 @@ function clearFxPools() {
 
 function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
-  menu = 1; boardOpen = false; buyOpen = false; exitAds(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
+  menu = 1; boardOpen = false; buyOpen = false; exitAds(); closeCrosshairEditor(); closeSettings(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
   clearFxPools(); clearAllDeployables(); resetCoreState(); resetMapSystems();
   feed.length = 0; renderFeed();
   flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
@@ -8164,7 +8574,7 @@ function simulateFixed(dt) {
   const joyWalk = (joyId !== null && len >= 0.12 && len < 0.55);
   const silentWalk = !!(walkToggle || keys.ShiftLeft || joyWalk);
   const adsSpdMult = isSniperScopeActive() ? 0.42 : (isRifleAdsActive() ? 0.72 : 1);
-  const sp = W[cur].sp * (low ? 0.46 : silentWalk ? 0.56 : adsSpdMult) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
+  const sp = W[cur].sp * (low ? 0.46 : silentWalk ? 0.56 : adsSpdMult) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || isAnyModalOpen() || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
   const tx = (mx * Math.cos(yaw) + mz * Math.sin(yaw)) * sp, tz = (mz * Math.cos(yaw) - mx * Math.sin(yaw)) * sp;
   const a = (tx * vel.x + tz * vel.y < 0 ? 64 : 38) * dt, dx = tx - vel.x, dz = tz - vel.y, dl = Math.hypot(dx, dz);
   if (dl <= a) vel.set(tx, tz); else { vel.x += dx / dl * a; vel.y += dz / dl * a; }
@@ -8198,7 +8608,7 @@ function simulateFixed(dt) {
   const targetRoll = hp > 0 ? (-mx * 0.018) : 0;
   camRoll += (targetRoll - camRoll) * Math.min(1, dt * 10);
 
-  if (fire && cd <= 0 && !re && !buyOpen && wait <= 0 && over <= 0 && hp > 0 && (W[cur].auto || fresh)) { fresh = false; shoot(); }
+  if (fire && cd <= 0 && !re && !buyOpen && !isAnyModalOpen() && wait <= 0 && over <= 0 && hp > 0 && (W[cur].auto || fresh)) { fresh = false; shoot(); }
 
   for (let i = 0; i < TRACER_POOL.length; i++) { const tr = TRACER_POOL[i]; if (tr.t > 0) { tr.t -= dt; if (tr.t <= 0) tr.m.visible = false; } }
   for (let i = 0; i < SPARK_POOL.length; i++) {
@@ -8277,7 +8687,7 @@ function loop(now) {
     }
     // Drain gyro fine-aim accumulator cleanly once per rendered frame (paused outside live combat)
     if (gyroPendingYaw !== 0 || gyroPendingPitch !== 0) {
-      if (ovlSettings.gyroMode !== 'off' && hp > 0 && !buyOpen && !boardOpen && !isSettingsOpen() &&
+      if (ovlSettings.gyroMode !== 'off' && hp > 0 && !buyOpen && !boardOpen && !isAnyModalOpen() &&
           (ovlSettings.gyroMode === 'on' || isAdsActive())) {
         const gY = gyroPendingYaw, gP = gyroPendingPitch;
         yaw += gY;
@@ -8344,9 +8754,17 @@ function loop(now) {
     gun.rotation.set(recoilKickRot * (1 - adsBlend * 0.22) - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 * swayMult + slashArc * 0.7, -_mxSim * 0.055 * swayMult + (re ? 0.38 : 0));
 
     setHudMode(hp > 0);
-    const gap = (4 + Math.min(12, spd * 1.6 + recoilKickZ * 90)) * (1 - adsBlend * 0.22);
-    $('xt').style.top = (-gap - 7) + 'px'; $('xb').style.top = gap + 'px';
-    $('xl').style.left = (-gap - 7) + 'px'; $('xr').style.left = gap + 'px';
+    if (CROSSHAIR.dynamic) {
+      const targetSpread = Math.min(14, spd * 1.45 + recoilKickZ * 90) * (1 - adsBlend * 0.28);
+      _xhCurSpread += (targetSpread - _xhCurSpread) * Math.min(1, rawDt * 18);
+      if (Math.abs(_xhCurSpread - _xhLastSpread) > 0.15) {
+        _xhLastSpread = _xhCurSpread;
+        updateCrosshairSpread($('xhair'), CROSSHAIR, _xhCurSpread);
+      }
+    } else if (_xhLastSpread !== 0) {
+      _xhCurSpread = 0; _xhLastSpread = 0;
+      updateCrosshairSpread($('xhair'), CROSSHAIR, 0);
+    }
     $('hitX').style.opacity = hitFlash > 0 ? '1' : '0';
 
     $('dmgVig').style.opacity = dmgVigT > 0 ? Math.max(0, dmgVigT * 3.0).toFixed(2) : '0';

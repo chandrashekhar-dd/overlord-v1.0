@@ -347,6 +347,9 @@ canvas{position:fixed;inset:0}
 .st-opt.act{background:#1d6b62;color:#86ffea;box-shadow:0 0 8px rgba(88,255,232,.25)}
 .st-tgl{min-width:52px;border:1px solid rgba(255,255,255,.18);background:rgba(24,34,46,.9);color:#9bb2c4;font:800 10px system-ui;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer}
 .st-tgl.on{background:#1a5e52;border-color:#58ffe8;color:#86ffea}
+.st-fov{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.st-fov input[type="range"]{width:92px;accent-color:#58ffe8;cursor:pointer;margin:0}
+.st-fov b{min-width:86px;text-align:right;font:800 9.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#86ffea;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.1)}
 #setBtn{color:#c9e6ff}
 </style>
@@ -484,6 +487,17 @@ canvas{position:fixed;inset:0}
         <button class="st-opt" data-fps="60">60 FPS</button>
         <button class="st-opt" data-fps="30">30 FPS</button>
       </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Field of View</span><small>Vertical FOV (50°–70°) · live horizontal readout</small></div>
+      <div class="st-fov">
+        <input type="range" id="stFov" min="50" max="70" step="1" value="60" aria-label="Vertical FOV">
+        <b id="stFovVal">60° V (≈91° H)</b>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Enemy Outline (LOS)</span><small>Crimson silhouette rim only when directly visible</small></div>
+      <button class="st-tgl on" id="stOutline">ON</button>
     </div>
     <div class="st-row">
       <div class="st-lbl"><span>Auto-Downgrade Protection</span><small>Lower shadows, bumps &amp; particles if &lt;46 FPS for 4s</small></div>
@@ -752,6 +766,21 @@ let highGfx = gfxMode === 'high';
 let fpsCap = parseInt(_readLs('ovl_fps_cap', '60'), 10) === 30 ? 30 : 60;
 let showPerf = _readLs('ovl_show_perf', '0') === '1';
 let autoDowngrade = _readLs('ovl_auto_dg', '1') !== '0';
+const ovlSettings = (() => {
+  const def = { fov: 60, outline: true };
+  try {
+    const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
+    if (raw && typeof raw === 'object') {
+      const f = Number(raw.fov);
+      if (Number.isFinite(f)) def.fov = Math.max(50, Math.min(70, Math.round(f)));
+      if (typeof raw.outline === 'boolean') def.outline = raw.outline;
+    }
+  } catch (_) {}
+  return def;
+})();
+function _saveOvlSettings() {
+  try { _writeLs('ovl_settings', JSON.stringify(ovlSettings)); } catch (_) {}
+}
 let autoDowngraded = false;
 let particleScale = gfxMode === 'low' ? 0.5 : (gfxMode === 'balanced' ? 0.85 : 1.0);
 let _gfxToastTimer = null, _fsSyncTimer = null;
@@ -775,7 +804,7 @@ document.body.prepend(R.domElement);
 
 const S = new T.Scene();
 S.fog = new T.FogExp2(0xbcd3e6, 0.0046);
-const C = new T.PerspectiveCamera(75, 1, 0.05, 250);
+const C = new T.PerspectiveCamera(ovlSettings.fov, 1, 0.05, 250);
 C.rotation.order = 'YXZ';
 S.add(C);
 
@@ -829,12 +858,25 @@ const emergLights = [];
   addEmergStrip(wx(17.5), 4.95, wz(17.6), 2.6, 0.09, 0.18, false); // B Site south strip
 }
 
+function computeHFovDeg(vFovDeg, aspect) {
+  const a = (Number.isFinite(aspect) && aspect > 0.1) ? aspect : ((typeof C !== 'undefined' && C.aspect > 0.1) ? C.aspect : (innerWidth / Math.max(1, innerHeight)));
+  return 2 * Math.atan(Math.tan(vFovDeg * Math.PI / 360) * a) * (180 / Math.PI);
+}
+function syncFovReadout() {
+  const v = ovlSettings.fov;
+  const h = Math.round(computeHFovDeg(v, C.aspect));
+  const fv = $('stFovVal'); if (fv) fv.textContent = `${v}° V (≈${h}° H)`;
+  const fs = $('stFov'); if (fs && Number(fs.value) !== v) fs.value = String(v);
+}
 function syncSettingsUi() {
   const sm = $('settingsModal');
   if (sm) {
     sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
     sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
   }
+  syncFovReadout();
+  const ol = $('stOutline');
+  if (ol) { ol.textContent = ovlSettings.outline ? 'ON' : 'OFF'; ol.classList.toggle('on', !!ovlSettings.outline); }
   const ad = $('stAutoDg');
   if (ad) { ad.textContent = autoDowngrade ? 'ON' : 'OFF'; ad.classList.toggle('on', autoDowngrade); }
   const pf = $('stPerf');
@@ -898,6 +940,23 @@ if ($('settingsModal')) {
     b.onclick = () => { fpsCap = parseInt(b.dataset.fps, 10) === 30 ? 30 : 60; _writeLs('ovl_fps_cap', fpsCap); syncSettingsUi(); };
   });
 }
+if ($('stFov')) $('stFov').oninput = e => {
+  const v = Math.max(50, Math.min(70, Math.round(Number(e.target.value) || 60)));
+  ovlSettings.fov = v;
+  _saveOvlSettings();
+  if (!(typeof scope !== 'undefined' && scope && typeof hp !== 'undefined' && hp > 0 && typeof cur !== 'undefined' && cur === 2) && !(typeof dashT !== 'undefined' && dashT > 0)) {
+    C.fov = v; C.updateProjectionMatrix();
+  }
+  syncFovReadout();
+};
+if ($('stOutline')) $('stOutline').onclick = () => {
+  ovlSettings.outline = !ovlSettings.outline;
+  _saveOvlSettings();
+  if (!ovlSettings.outline && typeof actorPool !== 'undefined') {
+    actorPool.forEach(a => { a.outlineOn = false; if (a.outlineU) a.outlineU.value = 0; });
+  }
+  syncSettingsUi();
+};
 if ($('stAutoDg')) $('stAutoDg').onclick = () => { autoDowngrade = !autoDowngrade; _writeLs('ovl_auto_dg', autoDowngrade ? '1' : '0'); syncSettingsUi(); };
 if ($('stPerf')) $('stPerf').onclick = () => { showPerf = !showPerf; _writeLs('ovl_show_perf', showPerf ? '1' : '0'); syncSettingsUi(); };
 
@@ -2050,7 +2109,7 @@ B.build(S);
 // =========================================================================
 // 2. FAST COLLISION, RAMP FLOOR HEIGHTS & ANALYTICAL RAYCASTING
 // =========================================================================
-const STEP_H = 0.72, RAD = 0.36, PLAYER_H = 1.92;
+const STEP_H = 0.72, RAD = 0.36, PLAYER_H = 1.78;
 function getFloorY(x, z, footY = 99) {
   let best = -999;
   for (let i = 0; i < floors.length; i++) {
@@ -2300,46 +2359,89 @@ const M_AGENT = {
   rifleGlowA: new T.MeshBasicMaterial({ color: 0x54ffe4 }),
   corePack: new T.MeshBasicMaterial({ color: 0xffd24c })
 };
+const OVL_RIM_COLOR = new T.Color(0xff283c);
+const _olTmpFwd = new T.Vector3();
+function attachOutlineShader(mat, rimUniformObj) {
+  if (!mat || !mat.isMaterial || mat.isMeshBasicMaterial || mat.isShaderMaterial || mat.userData._ovlRimAttached) return mat;
+  mat.userData._ovlRimAttached = true;
+  mat.customProgramCacheKey = () => 'ovl_rim_v1';
+  mat.onBeforeCompile = shader => {
+    if (!shader.vertexShader.includes('#include <worldpos_vertex>') || !shader.fragmentShader.includes('#include <fog_fragment>')) return;
+    shader.uniforms.uOvlRim = rimUniformObj;
+    shader.uniforms.uOvlRimCol = { value: OVL_RIM_COLOR };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOvlNrm;\nvarying vec3 vOvlView;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvOvlNrm = transformedNormal;\nvOvlView = -mvPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uOvlRim;\nuniform vec3 uOvlRimCol;\nvarying vec3 vOvlNrm;\nvarying vec3 vOvlView;')
+      .replace('#include <fog_fragment>', [
+        'if (uOvlRim > 0.01) {',
+        '  float _onl = length(vOvlNrm);',
+        '  float _ovl = length(vOvlView);',
+        '  if (_onl > 0.0001 && _ovl > 0.0001) {',
+        '    float _ndv = abs(dot(vOvlNrm / _onl, vOvlView / _ovl));',
+        '    float _f = pow(clamp(1.0 - _ndv, 0.0, 1.0), 1.9);',
+        '    float _edge = smoothstep(0.18, 0.65, _f);',
+        '    vec3 _rimC = uOvlRimCol * (0.35 + 1.15 * _edge);',
+        '    gl_FragColor.rgb = mix(gl_FragColor.rgb, _rimC, clamp(uOvlRim * (0.16 + 0.84 * _edge), 0.0, 1.0));',
+        '  }',
+        '}',
+        '#include <fog_fragment>'
+      ].join('\n'));
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
 const GEO_A = {
   torso: new T.BoxGeometry(0.48, 0.58, 0.28), vest: new T.BoxGeometry(0.52, 0.36, 0.32), shldr: new T.BoxGeometry(0.18, 0.16, 0.24),
   head: new T.BoxGeometry(0.28, 0.30, 0.28), visor: new T.BoxGeometry(0.24, 0.09, 0.06), hair: new T.BoxGeometry(0.30, 0.12, 0.30),
   leg: new T.BoxGeometry(0.18, 0.74, 0.20), arm: new T.BoxGeometry(0.14, 0.44, 0.15),
   rifle: new T.BoxGeometry(0.07, 0.10, 0.64), rifleAcc: new T.BoxGeometry(0.08, 0.03, 0.34),
   corePack: new T.BoxGeometry(0.26, 0.26, 0.14),
-  hitHead: new T.BoxGeometry(0.52, 0.49, 0.52),
-  hitBody: new T.BoxGeometry(0.96, 0.88, 0.65),
-  hitLegs: new T.BoxGeometry(0.78, 0.99, 0.60)
+  // Contiguous 1.80m silhouette hitboxes (zero gaps, zero overlaps): legs [0.00..0.84], body [0.84..1.48], head [1.48..1.80]
+  hitHead: new T.BoxGeometry(0.38, 0.32, 0.38),
+  hitBody: new T.BoxGeometry(0.72, 0.64, 0.48),
+  hitLegs: new T.BoxGeometry(0.58, 0.84, 0.44)
 };
-const CHAR_SCALE = 1.30; // Characters 30% larger than base!
-const CHAR_BASE_HEIGHT = 1.72;
-const CHAR_EYE_STAND = 1.88;
-const CHAR_EYE_CROUCH = 1.32;
-const CHAR_AIM_CHEST = 1.44;
-const CHAR_HEAD_Y = 2.08;
+const CHAR_WORLD_HEIGHT = 1.80;
+const CHAR_BASE_HEIGHT = 1.75; // Procedural rig top (hair 1.69 + 0.06) with feet grounded at y=0
+const CHAR_SCALE = CHAR_WORLD_HEIGHT / CHAR_BASE_HEIGHT; // ~1.0286 -> exact 1.80m final height
+const CHAR_EYE_STAND = 1.60;
+const CHAR_EYE_CROUCH = 1.12;
+const CHAR_AIM_CHEST = 1.16;
+const CHAR_HEAD_Y = 1.64;
 const hitInvisMat = new T.MeshBasicMaterial({ visible: false });
 const flashCoreGeo = new T.SphereGeometry(0.2, 10, 8), flashHaloGeo = new T.SphereGeometry(0.42, 12, 10), flashRayGeo = new T.BoxGeometry(0.75, 0.07, 0.07);
 const flashCoreMat = new T.MeshBasicMaterial({ color: 0xfff566 }), flashHaloMat = new T.MeshBasicMaterial({ color: 0xffcc00, transparent: true, opacity: 0.45, depthWrite: false });
 const BOT_NAMES = ['Kairo', 'Vex', 'Sora', 'Nyx', 'Raze', 'Viper', 'Omen', 'Jett', 'Reyna', 'Cypher'];
 
-// Pre-allocated Pool of 10 Articulated Humanoid Rigs (30% larger + grounded feet + scaled Head/Body/Legs hitboxes)
+// Pre-allocated Pool of 10 Articulated Humanoid Rigs (1.80m realistic scale + grounded feet + per-actor rim shader + contiguous hitboxes)
 const actorPool = [];
 for (let i = 0; i < 10; i++) {
   const g = new T.Group(); g.visible = false; S.add(g);
   const rig = new T.Group(); rig.scale.setScalar(CHAR_SCALE); g.add(rig);
-  const torso = new T.Mesh(GEO_A.torso, M_AGENT.enCoat); torso.position.set(0, 1.08, 0); torso.castShadow = true; rig.add(torso);
-  const vest = new T.Mesh(GEO_A.vest, M_AGENT.vest); vest.position.set(0, 1.12, 0.01); rig.add(vest);
-  const shL = new T.Mesh(GEO_A.shldr, M_AGENT.enAccent); shL.position.set(-0.31, 1.28, 0); rig.add(shL);
-  const shR = new T.Mesh(GEO_A.shldr, M_AGENT.enAccent); shR.position.set(0.31, 1.28, 0); rig.add(shR);
-  const head = new T.Mesh(GEO_A.head, M_AGENT.skin); head.position.set(0, 1.56, 0); head.castShadow = true; rig.add(head);
-  const visor = new T.Mesh(GEO_A.visor, M_AGENT.visor); visor.position.set(0, 1.58, 0.145); rig.add(visor);
-  const hair = new T.Mesh(GEO_A.hair, M_AGENT.enAccent); hair.position.set(0, 1.69, -0.01); rig.add(hair);
+  const outlineU = { value: 0 };
+  const fbCoatMat = attachOutlineShader(M_AGENT.enCoat.clone(), outlineU);
+  const fbAccentMat = attachOutlineShader(M_AGENT.enAccent.clone(), outlineU);
+  const fbVestMat = attachOutlineShader(M_AGENT.vest.clone(), outlineU);
+  const fbPantsMat = attachOutlineShader(M_AGENT.pants.clone(), outlineU);
+  const fbSkinMat = attachOutlineShader(M_AGENT.skin.clone(), outlineU);
+  const fbVisorMat = attachOutlineShader(M_AGENT.visor.clone(), outlineU);
+  const fbRifleMat = attachOutlineShader(M_AGENT.rifle.clone(), outlineU);
+  const torso = new T.Mesh(GEO_A.torso, fbCoatMat); torso.position.set(0, 1.08, 0); torso.castShadow = true; rig.add(torso);
+  const vest = new T.Mesh(GEO_A.vest, fbVestMat); vest.position.set(0, 1.12, 0.01); rig.add(vest);
+  const shL = new T.Mesh(GEO_A.shldr, fbAccentMat); shL.position.set(-0.31, 1.28, 0); rig.add(shL);
+  const shR = new T.Mesh(GEO_A.shldr, fbAccentMat); shR.position.set(0.31, 1.28, 0); rig.add(shR);
+  const head = new T.Mesh(GEO_A.head, fbSkinMat); head.position.set(0, 1.56, 0); head.castShadow = true; rig.add(head);
+  const visor = new T.Mesh(GEO_A.visor, fbVisorMat); visor.position.set(0, 1.58, 0.145); rig.add(visor);
+  const hair = new T.Mesh(GEO_A.hair, fbAccentMat); hair.position.set(0, 1.69, -0.01); rig.add(hair);
   const corePack = new T.Mesh(GEO_A.corePack, M_AGENT.corePack); corePack.position.set(0, 1.12, -0.22); corePack.visible = false; rig.add(corePack);
   const legLPiv = new T.Group(); legLPiv.position.set(-0.13, 0.76, 0); rig.add(legLPiv);
-  const legL = new T.Mesh(GEO_A.leg, M_AGENT.pants); legL.position.set(0, -0.39, 0); legL.castShadow = true; legLPiv.add(legL);
+  const legL = new T.Mesh(GEO_A.leg, fbPantsMat); legL.position.set(0, -0.39, 0); legL.castShadow = true; legLPiv.add(legL);
   const legRPiv = new T.Group(); legRPiv.position.set(0.13, 0.76, 0); rig.add(legRPiv);
-  const legR = new T.Mesh(GEO_A.leg, M_AGENT.pants); legR.position.set(0, -0.39, 0); legR.castShadow = true; legRPiv.add(legR);
+  const legR = new T.Mesh(GEO_A.leg, fbPantsMat); legR.position.set(0, -0.39, 0); legR.castShadow = true; legRPiv.add(legR);
   // Two-handed rifle grip: place weapon in front of chest & align both arms from shoulders onto grip/handguard
-  const rf = new T.Mesh(GEO_A.rifle, M_AGENT.rifle); rf.position.set(0.08, 1.15, 0.40); rf.rotation.set(0, -0.14, 0); rig.add(rf);
+  const rf = new T.Mesh(GEO_A.rifle, fbRifleMat); rf.position.set(0.08, 1.15, 0.40); rf.rotation.set(0, -0.14, 0); rig.add(rf);
   const rfAcc = new T.Mesh(GEO_A.rifleAcc, M_AGENT.rifleGlowE); rfAcc.position.set(0.08, 1.185, 0.40); rfAcc.rotation.set(0, -0.14, 0); rig.add(rfAcc);
   const _upY = new T.Vector3(0, 1, 0);
   const _fitArm = (m, ax, ay, az, bx, by, bz) => {
@@ -2349,21 +2451,22 @@ for (let i = 0; i < 10; i++) {
     m.scale.set(1, Math.max(0.75, (len + 0.08) / 0.44), 1);
     m.quaternion.setFromUnitVectors(_upY, dir.normalize());
   };
-  const armL = new T.Mesh(GEO_A.arm, M_AGENT.enCoat); _fitArm(armL, -0.28, 1.24, 0.02, 0.05, 1.13, 0.46); rig.add(armL);
-  const armR = new T.Mesh(GEO_A.arm, M_AGENT.enCoat); _fitArm(armR, 0.28, 1.24, 0.02, 0.11, 1.14, 0.28); rig.add(armR);
+  const armL = new T.Mesh(GEO_A.arm, fbCoatMat); _fitArm(armL, -0.28, 1.24, 0.02, 0.05, 1.13, 0.46); rig.add(armL);
+  const armR = new T.Mesh(GEO_A.arm, fbCoatMat); _fitArm(armR, 0.28, 1.24, 0.02, 0.11, 1.14, 0.28); rig.add(armR);
   const fg = new T.Group(); fg.position.set(0, 1.58, 0.28);
   fg.add(new T.Mesh(flashCoreGeo, flashCoreMat), new T.Mesh(flashHaloGeo, flashHaloMat));
   const r1 = new T.Mesh(flashRayGeo, flashCoreMat), r2 = new T.Mesh(flashRayGeo, flashCoreMat);
   r1.rotation.z = 0.78; r2.rotation.z = -0.78; fg.add(r1, r2); fg.visible = false; rig.add(fg);
 
-  const hbLegs = new T.Mesh(GEO_A.hitLegs, hitInvisMat); hbLegs.position.set(0, 0.495, 0); g.add(hbLegs);
-  const hbBody = new T.Mesh(GEO_A.hitBody, hitInvisMat); hbBody.position.set(0, 1.43, 0); g.add(hbBody);
-  const hbHead = new T.Mesh(GEO_A.hitHead, hitInvisMat); hbHead.position.set(0, 2.12, 0); g.add(hbHead);
+  const hbLegs = new T.Mesh(GEO_A.hitLegs, hitInvisMat); hbLegs.position.set(0, 0.42, 0); g.add(hbLegs);
+  const hbBody = new T.Mesh(GEO_A.hitBody, hitInvisMat); hbBody.position.set(0, 1.16, 0); g.add(hbBody);
+  const hbHead = new T.Mesh(GEO_A.hitHead, hitInvisMat); hbHead.position.set(0, 1.64, 0); g.add(hbHead);
 
   const a = {
     slot: i, active: false, id: '', name: 'Bot', isBot: true, isMe: false, team: 1,
     g, rig, legL: legLPiv, legR: legRPiv, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
     coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rfAcc,
+    fbCoatMat, fbAccentMat, outlineU, outlineCheckT: i * 0.007, outlineOn: false,
     visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf],
     hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6, _lastStepIdx: undefined,
     silent: false, noisy: 0,
@@ -2389,11 +2492,23 @@ let myId = 'local';
 function styleActor(a) {
   const isEnemy = isFFA() || a.team !== myTeam;
   if (typeof syncActorGlbModel === 'function') syncActorGlbModel(a, isEnemy);
-  const coat = isEnemy ? M_AGENT.enCoat : M_AGENT.allyCoat;
-  const acc = isEnemy ? M_AGENT.enAccent : M_AGENT.allyAccent;
+  const coatSrc = isEnemy ? M_AGENT.enCoat : M_AGENT.allyCoat;
+  const accSrc = isEnemy ? M_AGENT.enAccent : M_AGENT.allyAccent;
   const glow = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
-  a.coatMeshes.forEach(m => m.material = coat);
-  a.accentMeshes.forEach(m => m.material = acc);
+  const scanOn = typeof scanT !== 'undefined' && scanT > 0;
+  if (a.fbCoatMat) {
+    a.fbCoatMat.color.copy(coatSrc.color);
+    a.fbCoatMat.emissive.copy(coatSrc.emissive);
+    a.fbCoatMat.depthTest = !(isEnemy && scanOn);
+    a.coatMeshes.forEach(m => m.material = a.fbCoatMat);
+  } else a.coatMeshes.forEach(m => m.material = coatSrc);
+  if (a.fbAccentMat) {
+    a.fbAccentMat.color.copy(accSrc.color);
+    a.fbAccentMat.emissive.copy(accSrc.emissive);
+    a.fbAccentMat.depthTest = !(isEnemy && scanOn);
+    a.accentMeshes.forEach(m => m.material = a.fbAccentMat);
+  } else a.accentMeshes.forEach(m => m.material = accSrc);
+  if (!isEnemy && a.outlineU) { a.outlineOn = false; a.outlineU.value = 0; }
   a.rfAcc.material = glow;
   if (a.glbTeamRing) a.glbTeamRing.material = glow;
   if (a.glbBadges) a.glbBadges.forEach(m => m.material = glow);
@@ -2871,7 +2986,6 @@ function buildFpsHands(weaponId) {
 // === AUTOMATIC .GLB WEAPON & AGENT LOADER WITH AUTO-FIT & SILENT FALLBACK ===
 const GLB_GUNS = Object.create(null);
 const GLB_AGENTS = { ally: null, enemy: null, shared: null };
-const CHAR_WORLD_HEIGHT = 1.88;
 
 function makeMuzzleFlash(x, y, z, size = 0.15) {
   const m = part(size, size, 0.024, mFlashMat, x, y, z, 0, 0, 0.78);
@@ -3023,6 +3137,8 @@ function syncActorGlbModel(a, isEnemy) {
         if (!mt || !mt.clone) return mt;
         const c = mt.clone();
         if ('envMapIntensity' in c) c.envMapIntensity = 1.1;
+        c.depthTest = true;
+        if (typeof attachOutlineShader === 'function' && a.outlineU) attachOutlineShader(c, a.outlineU);
         teamMats.push(c);
         return c;
       });
@@ -3156,7 +3272,7 @@ function updateActorAnim(a, dt) {
     tryLoadWeapon(id, files, 0);
   });
 
-  // Load 3D character models (./assets/characters/ally.glb & enemy.glb) scaled by CHAR_BASE_HEIGHT so CHAR_SCALE=1.30 applies!
+  // Load 3D character models (./assets/characters/ally.glb & enemy.glb) normalized to exact 1.80m world height with feet grounded at y=0
   LOADER.charTotal = 2;
   LOADER.charDone = 0; LOADER.charOk = 0;
   const tryLoadAgent = (slotKey, pathList, idx = 0) => {
@@ -3187,7 +3303,7 @@ function updateActorAnim(a, dt) {
               const sz = new T.Vector3(), ct = new T.Vector3();
               b.getSize(sz); b.getCenter(ct);
               if (!b.isEmpty() && sz.y > 0.0001) {
-                // Normalize to CHAR_BASE_HEIGHT (1.72m) inside actor.rig so CHAR_SCALE (1.30) scales final height to ~2.24m
+                // Normalize to CHAR_BASE_HEIGHT (1.75m) inside actor.rig so CHAR_SCALE (1.80/1.75) gives exact 1.80m world height with feet grounded at y=0
                 const k = CHAR_BASE_HEIGHT / sz.y;
                 sc.scale.setScalar(k);
                 sc.position.set(-ct.x * k, -b.min.y * k, -ct.z * k);
@@ -5919,7 +6035,7 @@ const GEO_DEP = {
   turBarrel: new T.BoxGeometry(0.09, 0.09, 0.42),
   turVisor: new T.BoxGeometry(0.26, 0.08, 0.06),
   turHit: new T.BoxGeometry(0.75, 1.05, 0.75),
-  decoyHit: new T.BoxGeometry(0.96, 2.26, 0.72),
+  decoyHit: new T.BoxGeometry(0.72, 1.80, 0.54),
   tripAnchor: new T.BoxGeometry(0.22, 0.22, 0.22),
   tripDiode: new T.BoxGeometry(0.1, 0.1, 0.1),
   tripBeam: new T.BoxGeometry(0.035, 0.035, 1.0),
@@ -5974,7 +6090,7 @@ function buildDecoyMesh() {
   const armL = new T.Mesh(GEO_A.arm, M_DEP.holo); armL.position.set(-0.24, 1.14, 0.18); armL.rotation.set(-1.15, 0.35, 0); rig.add(armL);
   const armR = new T.Mesh(GEO_A.arm, M_DEP.holo); armR.position.set(0.24, 1.14, 0.16); armR.rotation.set(-1.25, -0.1, 0); rig.add(armR);
   const rf = new T.Mesh(GEO_A.rifle, M_DEP.holoAcc); rf.position.set(0.20, 1.19, 0.42); rig.add(rf);
-  const hitMesh = new T.Mesh(GEO_DEP.decoyHit, depHitMat); hitMesh.position.set(0, 1.13, 0); g.add(hitMesh);
+  const hitMesh = new T.Mesh(GEO_DEP.decoyHit, depHitMat); hitMesh.position.set(0, 0.90, 0); g.add(hitMesh);
   return { g, legL: legLPiv, legR: legRPiv, hitMesh };
 }
 function spawnDeployableLocal(info) {
@@ -6881,7 +6997,7 @@ function shoot() {
   if (cur === 2) scope = 0;
 }
 
-function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
+function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); if (typeof syncFovReadout === 'function') syncFovReadout(); }
 addEventListener('resize', size); size();
 
 function getSpec() {
@@ -7018,15 +7134,25 @@ function step(dt) {
   const scanOn = scanT > 0;
   if (M_AGENT.enCoat.depthTest === scanOn) {
     M_AGENT.enCoat.depthTest = M_AGENT.enAccent.depthTest = !scanOn;
-    activeActors.forEach(b => { if (isFFA() || b.team !== myTeam) b.visMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0); });
+    activeActors.forEach(b => {
+      const isEn = isFFA() || b.team !== myTeam;
+      if (isEn) {
+        b.visMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
+        if (b.fbCoatMat) b.fbCoatMat.depthTest = !scanOn;
+        if (b.fbAccentMat) b.fbAccentMat.depthTest = !scanOn;
+      }
+    });
   }
-  // Per-actor Recon outline (Decoy reveal), slow/ping decay & Core backpack indicator
+  const _olOn = !!(typeof ovlSettings !== 'undefined' && ovlSettings.outline);
+  const _camFwd = _olTmpFwd;
+  C.getWorldDirection(_camFwd);
+  // Per-actor Recon outline (Decoy reveal), LOS-only enemy rim outline, slow/ping decay & Core backpack indicator
   activeActors.forEach(b => {
     if (b.slowT > 0) b.slowT = Math.max(0, b.slowT - dt);
     if (b.pingT > 0) b.pingT = Math.max(0, b.pingT - dt);
-    const wasRec = b.reconT > 0;
     if (b.reconT > 0) b.reconT = Math.max(0, b.reconT - dt);
-    if (b.reconT > 0 && !b.down && (isFFA() || b.team !== myTeam)) {
+    const isEn = isFFA() || b.team !== myTeam;
+    if (b.reconT > 0 && !b.down && isEn) {
       if (!b._reconStyled) {
         b._reconStyled = true;
         b.coatMeshes.forEach(m => { m.material = M_AGENT.reconCoat; m.renderOrder = 2; });
@@ -7037,6 +7163,32 @@ function step(dt) {
       styleActor(b);
       b.coatMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
       b.accentMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
+    }
+    if (b.outlineU) {
+      if (!_olOn || menu || !isEn || b.down || scanOn || b.reconT > 0) {
+        b.outlineOn = false;
+        b.outlineU.value = 0;
+      } else {
+        const dx = b.g.position.x - C.position.x;
+        const dy = (b.g.position.y + 1.35) - C.position.y;
+        const dz = b.g.position.z - C.position.z;
+        const dot = dx * _camFwd.x + dy * _camFwd.y + dz * _camFwd.z;
+        if (dot <= 0.05) {
+          b.outlineOn = false;
+          b.outlineU.value = 0;
+        } else {
+          b.outlineCheckT -= dt;
+          if (b.outlineCheckT <= 0) {
+            b.outlineCheckT = 0.066; // ~15 Hz per enemy actor
+            const ex = b.g.position.x, ey = b.g.position.y, ez = b.g.position.z;
+            let los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + 1.45, ez);
+            if (!los) los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + CHAR_HEAD_Y, ez);
+            if (!los) los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + CHAR_AIM_CHEST, ez);
+            b.outlineOn = los;
+          }
+          b.outlineU.value = b.outlineOn ? 1.0 : 0.0;
+        }
+      }
     }
     if (b.corePack) b.corePack.visible = !isFFA() && !armed && !b.down && b.id === coreCarrierId && (attack || hasLOS(C.position.x, C.position.y, C.position.z, b.g.position.x, b.g.position.y + 1.2, b.g.position.z));
   });
@@ -7762,17 +7914,19 @@ function loop(now) {
       if (!specGun) { specGun = true; const prev = cur; cur = 1; model(); cur = prev; }
     }
 
-    const targetFov = (scope && hp > 0 && cur === 2) ? 24 : (dashT > 0 ? 84 : 75);
+    const baseFov = ovlSettings.fov;
+    const targetFov = (scope && hp > 0 && cur === 2) ? 22 : (dashT > 0 ? Math.min(82, baseFov + 8) : baseFov);
     if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * Math.min(1, rawDt * 16); C.updateProjectionMatrix(); }
 
     const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
     const bobAmp = (spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0;
     gun.visible = hp > 0 ? !(scope && cur === 2) : !!sb;
     const slashArc = Math.sin(knifeSlashT * Math.PI);
+    gun.scale.setScalar(0.90);
     gun.position.set(
-      Math.sin(bob) * 0.011 * bobAmp - swayX - slashArc * 0.18,
-      Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25,
-      recoilKickZ - slashArc * 0.12
+      0.015 + Math.sin(bob) * 0.011 * bobAmp - swayX - slashArc * 0.18,
+      0.024 + Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25,
+      -0.075 + recoilKickZ - slashArc * 0.12
     );
     gun.rotation.set(recoilKickRot - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 + slashArc * 0.7, -_mxSim * 0.055 + (re ? 0.38 : 0));
 

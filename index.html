@@ -335,21 +335,30 @@ canvas{position:fixed;inset:0}
 #perfHud{position:fixed;top:calc(6px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));z-index:12;pointer-events:none;display:none;background:rgba(7,13,20,.82);border:1px solid rgba(134,255,234,.28);border-radius:7px;padding:4px 8px;font:700 9.5px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:#d6f5ee;font-variant-numeric:tabular-nums;white-space:pre;backdrop-filter:blur(4px);box-shadow:0 4px 12px rgba(0,0,0,.35)}
 #gfxToast{position:fixed;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:14;pointer-events:none;display:none;background:rgba(16,24,34,.92);border:1px solid rgba(255,210,76,.55);color:#ffe27a;border-radius:999px;padding:5px 12px;font:700 10.5px system-ui;letter-spacing:.3px;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
 #settingsModal{position:fixed;inset:0;z-index:16;background:rgba(6,11,18,.84);display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));box-sizing:border-box}
-.st-box{width:100%;max-width:420px;background:linear-gradient(180deg,#14212e,#0d151e);border:1px solid rgba(134,255,234,.3);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;box-shadow:0 16px 42px rgba(0,0,0,.55)}
-.st-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px}
-.st-head b{font:900 13px system-ui;letter-spacing:1.4px;color:#86ffea}
-.st-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(8,14,22,.65);border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:7px 10px}
-.st-lbl{display:flex;flex-direction:column;gap:2px}
-.st-lbl span{font:800 11px system-ui;color:#eef6fa}
-.st-lbl small{font:600 9.5px system-ui;color:#8aa6ba}
-.st-seg{display:flex;gap:3px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:2px}
-.st-opt{border:none;background:transparent;color:#93adc0;font:800 9.5px system-ui;letter-spacing:.5px;padding:4px 8px;border-radius:4px;cursor:pointer}
+.st-box{width:100%;max-width:480px;max-height:calc(100vh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#14212e,#0d151e);border:1px solid rgba(134,255,234,.3);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box;box-shadow:0 16px 42px rgba(0,0,0,.55)}
+.st-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px;position:sticky;top:-11px;background:#13202c;z-index:2;margin:-2px -2px 0;padding:4px 2px 6px}
+.st-head b{font:900 12.5px system-ui;letter-spacing:1.3px;color:#86ffea}
+.st-sec{font:800 9.5px system-ui;letter-spacing:1.2px;color:#58ffe8;opacity:.82;text-transform:uppercase;padding:4px 2px 0;border-top:1px solid rgba(255,255,255,.08);margin-top:2px}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(8,14,22,.65);border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:6px 10px}
+.st-lbl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.st-lbl span{font:800 10.5px system-ui;color:#eef6fa}
+.st-lbl small{font:600 9px system-ui;color:#8aa6ba}
+.st-seg{display:flex;gap:3px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:2px;flex-shrink:0}
+.st-opt{border:none;background:transparent;color:#93adc0;font:800 9px system-ui;letter-spacing:.4px;padding:4px 7px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .st-opt.act{background:#1d6b62;color:#86ffea;box-shadow:0 0 8px rgba(88,255,232,.25)}
-.st-tgl{min-width:52px;border:1px solid rgba(255,255,255,.18);background:rgba(24,34,46,.9);color:#9bb2c4;font:800 10px system-ui;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer}
+.st-tgl{min-width:52px;border:1px solid rgba(255,255,255,.18);background:rgba(24,34,46,.9);color:#9bb2c4;font:800 9.5px system-ui;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer;flex-shrink:0}
 .st-tgl.on{background:#1a5e52;border-color:#58ffe8;color:#86ffea}
-.st-fov{display:flex;align-items:center;gap:7px;flex-shrink:0}
-.st-fov input[type="range"]{width:92px;accent-color:#58ffe8;cursor:pointer;margin:0}
+.st-fov,.st-rng{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.st-fov input[type="range"],.st-rng input[type="range"]{width:92px;accent-color:#58ffe8;cursor:pointer;margin:0}
 .st-fov b{min-width:86px;text-align:right;font:800 9.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#86ffea;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-rng input[type="range"]{width:104px}
+.st-rng b{min-width:40px;text-align:right;font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#86ffea;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-gyro-meta{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.st-status{font:800 9px system-ui;letter-spacing:.4px;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:#9bb2c4;white-space:nowrap}
+.st-status.ok{background:rgba(26,94,82,.75);border:1px solid rgba(88,255,232,.45);color:#86ffea}
+.st-status.warn{background:rgba(92,68,20,.75);border:1px solid rgba(255,210,76,.45);color:#ffe27a}
+.st-status.err{background:rgba(104,30,30,.75);border:1px solid rgba(255,107,94,.45);color:#ff9e96}
+.st-en-btn{display:none;border:1px solid #58ffe8;background:#1a5e52;color:#86ffea;font:800 9px system-ui;letter-spacing:.4px;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .st-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.1)}
 #setBtn{color:#c9e6ff}
 </style>
@@ -506,6 +515,59 @@ canvas{position:fixed;inset:0}
     <div class="st-row">
       <div class="st-lbl"><span>Show Perf Overlay</span><small>Top-left FPS, draw calls, tris &amp; memory pill</small></div>
       <button class="st-tgl" id="stPerf">OFF</button>
+    </div>
+    <div class="st-sec">Touch Aiming</div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Look Sensitivity</span><small>Normal hip-fire camera turning (0.4–2.5)</small></div>
+      <div class="st-rng">
+        <input type="range" id="stSensLook" min="0.4" max="2.5" step="0.05" value="1.0" aria-label="Look Sensitivity">
+        <b id="stSensLookVal">1.00×</b>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Firing Sensitivity</span><small>Active while holding/dragging FIRE (0.3–2.0)</small></div>
+      <div class="st-rng">
+        <input type="range" id="stSensFire" min="0.3" max="2.0" step="0.05" value="0.75" aria-label="Firing Sensitivity">
+        <b id="stSensFireVal">0.75×</b>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Scoped / ADS Sensitivity</span><small>Rifle ADS &amp; sniper scope zoom (0.2–1.8)</small></div>
+      <div class="st-rng">
+        <input type="range" id="stSensScoped" min="0.2" max="1.8" step="0.05" value="0.55" aria-label="Scoped / ADS Sensitivity">
+        <b id="stSensScopedVal">0.55×</b>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Touch Aim Assist</span><small>Mild slowdown over visible enemies (no auto-lock)</small></div>
+      <button class="st-tgl" id="stAimAssist">ON</button>
+    </div>
+    <div class="st-sec">Gyro Fine Aim</div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Gyro Mode</span><small>Uses rotationRate (no gimbal lock, landscape-aware)</small></div>
+      <div class="st-seg">
+        <button class="st-opt" data-gyro="off">OFF</button>
+        <button class="st-opt" data-gyro="ads">ADS ONLY</button>
+        <button class="st-opt" data-gyro="on">ALWAYS ON</button>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Gyro Status</span><small>iOS Safari requires motion permission</small></div>
+      <div class="st-gyro-meta">
+        <span class="st-status" id="stGyroStatus">Off</span>
+        <button class="st-en-btn" id="stGyroEnable">ENABLE GYRO</button>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Gyro Sensitivity</span><small>Fine-aim tilt multiplier (0.2–2.5)</small></div>
+      <div class="st-rng">
+        <input type="range" id="stGyroSens" min="0.2" max="2.5" step="0.05" value="1.0" aria-label="Gyro Sensitivity">
+        <b id="stGyroSensVal">1.00×</b>
+      </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Invert Gyro</span><small>Flips both axes if device signs feel reversed</small></div>
+      <button class="st-tgl" id="stGyroInv">OFF</button>
     </div>
     <div class="st-foot"><button class="act-btn sec" id="stDone" style="padding:6px 14px;font-size:11px">DONE</button></div>
   </div>
@@ -766,20 +828,221 @@ let highGfx = gfxMode === 'high';
 let fpsCap = parseInt(_readLs('ovl_fps_cap', '60'), 10) === 30 ? 30 : 60;
 let showPerf = _readLs('ovl_show_perf', '0') === '1';
 let autoDowngrade = _readLs('ovl_auto_dg', '1') !== '0';
+const IS_TOUCH_DEVICE = (() => {
+  try {
+    return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+  } catch (_) { return false; }
+})();
+function _clampNum(v, lo, hi, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+}
 const ovlSettings = (() => {
-  const def = { fov: 60, outline: true };
+  const def = {
+    fov: 60,
+    outline: true,
+    sensLook: 1.0,
+    sensFire: 0.75,
+    sensScoped: 0.55,
+    aimAssist: IS_TOUCH_DEVICE,
+    gyroMode: 'off',
+    gyroSens: 1.0,
+    gyroInvert: false
+  };
   try {
     const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
     if (raw && typeof raw === 'object') {
       const f = Number(raw.fov);
       if (Number.isFinite(f)) def.fov = Math.max(50, Math.min(70, Math.round(f)));
       if (typeof raw.outline === 'boolean') def.outline = raw.outline;
+      if (raw.sensLook !== undefined) def.sensLook = Math.round(_clampNum(raw.sensLook, 0.4, 2.5, 1.0) * 100) / 100;
+      if (raw.sensFire !== undefined) def.sensFire = Math.round(_clampNum(raw.sensFire, 0.3, 2.0, 0.75) * 100) / 100;
+      if (raw.sensScoped !== undefined) def.sensScoped = Math.round(_clampNum(raw.sensScoped, 0.2, 1.8, 0.55) * 100) / 100;
+      if (typeof raw.aimAssist === 'boolean') def.aimAssist = raw.aimAssist;
+      if (raw.gyroMode === 'off' || raw.gyroMode === 'ads' || raw.gyroMode === 'on') def.gyroMode = raw.gyroMode;
+      if (raw.gyroSens !== undefined) def.gyroSens = Math.round(_clampNum(raw.gyroSens, 0.2, 2.5, 1.0) * 100) / 100;
+      if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
     }
   } catch (_) {}
   return def;
 })();
 function _saveOvlSettings() {
   try { _writeLs('ovl_settings', JSON.stringify(ovlSettings)); } catch (_) {}
+}
+function isSettingsOpen() {
+  const sm = $('settingsModal');
+  return !!(sm && sm.style.display === 'flex');
+}
+
+// Optional Gyro Fine Aim (iOS Safari DeviceMotionEvent.requestPermission + Android Chrome)
+const HAS_DEV_MOTION = typeof window !== 'undefined' && typeof window.DeviceMotionEvent !== 'undefined';
+const NEEDS_GYRO_PERM = HAS_DEV_MOTION && typeof window.DeviceMotionEvent.requestPermission === 'function';
+let gyroPermState = !HAS_DEV_MOTION ? 'unsupported' : (NEEDS_GYRO_PERM ? 'prompt' : 'granted');
+let gyroListening = false, gyroPendingYaw = 0, gyroPendingPitch = 0, _lastGyroTs = 0;
+const GYRO_DEADZONE_DPS = 1.4;
+const GYRO_MAX_DPS = 260;
+const GYRO_MAX_STEP_RAD = 0.14;
+const _DEG2RAD = Math.PI / 180;
+function getScreenOrientationAngle() {
+  let ang = 90;
+  try {
+    if (screen && screen.orientation && typeof screen.orientation.angle === 'number') ang = screen.orientation.angle;
+    else if (typeof window.orientation === 'number') ang = window.orientation;
+  } catch (_) {}
+  return ((Math.round(ang / 90) * 90) % 360 + 360) % 360;
+}
+function resetGyroState() {
+  gyroPendingYaw = 0; gyroPendingPitch = 0; _lastGyroTs = 0;
+}
+function _onDeviceMotionGyro(e) {
+  if (ovlSettings.gyroMode === 'off') { resetGyroState(); return; }
+  const now = performance.now();
+  const dt = _lastGyroTs > 0 ? Math.max(0.004, Math.min(0.05, (now - _lastGyroTs) / 1000)) : 0;
+  _lastGyroTs = now;
+  if (dt <= 0) return;
+  if (typeof menu === 'undefined' || menu || (typeof buyOpen !== 'undefined' && buyOpen) ||
+      (typeof boardOpen !== 'undefined' && boardOpen) || isSettingsOpen() ||
+      (typeof hp !== 'undefined' && hp <= 0) || document.visibilityState === 'hidden') {
+    gyroPendingYaw = 0; gyroPendingPitch = 0; return;
+  }
+  const activeMode = ovlSettings.gyroMode;
+  const zoomed = typeof isAdsActive === 'function' ? isAdsActive() : false;
+  if (activeMode === 'ads' && !zoomed) { gyroPendingYaw = 0; gyroPendingPitch = 0; return; }
+  const rr = e && e.rotationRate;
+  if (!rr || (rr.alpha === null && rr.beta === null && rr.gamma === null)) return;
+  const b = Number.isFinite(rr.beta) ? rr.beta : 0;
+  const g = Number.isFinite(rr.gamma) ? rr.gamma : 0;
+  const ang = getScreenOrientationAngle();
+  let yawDps, pitchDps;
+  if (ang === 90 || ang === 270) {
+    // Landscape: port on right (90) vs port on left (270 / -90)
+    const flip = ang === 90 ? 1 : -1;
+    yawDps = b * flip;
+    pitchDps = -g * flip;
+  } else {
+    // Portrait fallback (0 / 180)
+    const flip = ang === 0 ? 1 : -1;
+    yawDps = g * flip;
+    pitchDps = b * flip;
+  }
+  // Smooth deadzone to suppress tremor drift + spike clamp
+  yawDps = Math.abs(yawDps) <= GYRO_DEADZONE_DPS ? 0 : Math.sign(yawDps) * (Math.min(GYRO_MAX_DPS, Math.abs(yawDps)) - GYRO_DEADZONE_DPS);
+  pitchDps = Math.abs(pitchDps) <= GYRO_DEADZONE_DPS ? 0 : Math.sign(pitchDps) * (Math.min(GYRO_MAX_DPS, Math.abs(pitchDps)) - GYRO_DEADZONE_DPS);
+  if (yawDps === 0 && pitchDps === 0) return;
+  const inv = ovlSettings.gyroInvert ? -1 : 1;
+  const sens = (typeof getActiveTouchSens === 'function' ? getActiveTouchSens() : ovlSettings.sensLook) * ovlSettings.gyroSens;
+  const sniperScale = (typeof isSniperScopeActive === 'function' && isSniperScopeActive()) ? 0.62 : 1.0;
+  const k = _DEG2RAD * sens * sniperScale * inv * dt;
+  const dYaw = Math.max(-GYRO_MAX_STEP_RAD, Math.min(GYRO_MAX_STEP_RAD, yawDps * k));
+  const dPitch = Math.max(-GYRO_MAX_STEP_RAD, Math.min(GYRO_MAX_STEP_RAD, pitchDps * k));
+  gyroPendingYaw = Math.max(-0.22, Math.min(0.22, gyroPendingYaw + dYaw));
+  gyroPendingPitch = Math.max(-0.22, Math.min(0.22, gyroPendingPitch + dPitch));
+}
+function attachGyroListener() {
+  if (!HAS_DEV_MOTION || gyroListening) return;
+  if (NEEDS_GYRO_PERM && gyroPermState !== 'granted') return;
+  window.addEventListener('devicemotion', _onDeviceMotionGyro, { passive: true });
+  gyroListening = true;
+  _lastGyroTs = 0;
+}
+function detachGyroListener() {
+  if (!gyroListening) return;
+  window.removeEventListener('devicemotion', _onDeviceMotionGyro);
+  gyroListening = false;
+  resetGyroState();
+}
+function requestGyroPermission(targetMode) {
+  if (!HAS_DEV_MOTION) { gyroPermState = 'unsupported'; syncGyroUi(); return; }
+  if (!NEEDS_GYRO_PERM) {
+    gyroPermState = 'granted';
+    if (targetMode) { ovlSettings.gyroMode = targetMode; _saveOvlSettings(); }
+    if (ovlSettings.gyroMode !== 'off') attachGyroListener();
+    syncSettingsUi();
+    return;
+  }
+  try {
+    // Must be called synchronously inside user click/pointer gesture on iOS Safari
+    const p = window.DeviceMotionEvent.requestPermission();
+    if (p && typeof p.then === 'function') {
+      p.then(state => {
+        if (state === 'granted') {
+          gyroPermState = 'granted';
+          ovlSettings.gyroMode = targetMode || (ovlSettings.gyroMode === 'off' ? 'ads' : ovlSettings.gyroMode);
+          _saveOvlSettings();
+          attachGyroListener();
+        } else {
+          gyroPermState = 'denied';
+          ovlSettings.gyroMode = 'off';
+          _saveOvlSettings();
+          detachGyroListener();
+        }
+        syncSettingsUi();
+      }).catch(() => {
+        gyroPermState = 'denied';
+        ovlSettings.gyroMode = 'off';
+        _saveOvlSettings();
+        detachGyroListener();
+        syncSettingsUi();
+      });
+    }
+  } catch (_) {
+    gyroPermState = 'denied';
+    syncSettingsUi();
+  }
+}
+function setGyroMode(mode) {
+  if (mode !== 'off' && mode !== 'ads' && mode !== 'on') mode = 'off';
+  if (mode === 'off') {
+    ovlSettings.gyroMode = 'off';
+    _saveOvlSettings();
+    detachGyroListener();
+    syncSettingsUi();
+    return;
+  }
+  if (!HAS_DEV_MOTION) {
+    gyroPermState = 'unsupported';
+    ovlSettings.gyroMode = 'off';
+    _saveOvlSettings();
+    syncSettingsUi();
+    return;
+  }
+  if (NEEDS_GYRO_PERM && gyroPermState !== 'granted') {
+    requestGyroPermission(mode);
+    return;
+  }
+  ovlSettings.gyroMode = mode;
+  _saveOvlSettings();
+  attachGyroListener();
+  syncSettingsUi();
+}
+function syncGyroUi() {
+  const st = $('stGyroStatus'), eb = $('stGyroEnable');
+  if (st) {
+    st.className = 'st-status';
+    if (gyroPermState === 'unsupported') {
+      st.textContent = 'Unsupported';
+      st.classList.add('err');
+    } else if (gyroPermState === 'denied') {
+      st.textContent = 'Permission needed';
+      st.classList.add('err');
+    } else if (gyroPermState === 'prompt') {
+      st.textContent = 'Permission needed';
+      st.classList.add('warn');
+    } else if (ovlSettings.gyroMode !== 'off' && gyroListening) {
+      st.textContent = 'Active';
+      st.classList.add('ok');
+    } else {
+      st.textContent = 'Off';
+    }
+  }
+  if (eb) {
+    eb.style.display = (NEEDS_GYRO_PERM && gyroPermState !== 'granted') ? 'inline-block' : 'none';
+  }
+}
+window.addEventListener('orientationchange', resetGyroState, { passive: true });
+if (ovlSettings.gyroMode !== 'off' && HAS_DEV_MOTION && !NEEDS_GYRO_PERM) {
+  attachGyroListener();
 }
 let autoDowngraded = false;
 let particleScale = gfxMode === 'low' ? 0.5 : (gfxMode === 'balanced' ? 0.85 : 1.0);
@@ -873,6 +1136,7 @@ function syncSettingsUi() {
   if (sm) {
     sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
     sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
+    sm.querySelectorAll('[data-gyro]').forEach(b => b.classList.toggle('act', b.dataset.gyro === ovlSettings.gyroMode));
   }
   syncFovReadout();
   const ol = $('stOutline');
@@ -883,9 +1147,26 @@ function syncSettingsUi() {
   if (pf) { pf.textContent = showPerf ? 'ON' : 'OFF'; pf.classList.toggle('on', showPerf); }
   const ph = $('perfHud');
   if (ph) ph.style.display = showPerf ? 'block' : 'none';
+  const sl = $('stSensLook'), slv = $('stSensLookVal');
+  if (sl) sl.value = String(ovlSettings.sensLook);
+  if (slv) slv.textContent = ovlSettings.sensLook.toFixed(2) + '×';
+  const sf = $('stSensFire'), sfv = $('stSensFireVal');
+  if (sf) sf.value = String(ovlSettings.sensFire);
+  if (sfv) sfv.textContent = ovlSettings.sensFire.toFixed(2) + '×';
+  const ss = $('stSensScoped'), ssv = $('stSensScopedVal');
+  if (ss) ss.value = String(ovlSettings.sensScoped);
+  if (ssv) ssv.textContent = ovlSettings.sensScoped.toFixed(2) + '×';
+  const aa = $('stAimAssist');
+  if (aa) { aa.textContent = ovlSettings.aimAssist ? 'ON' : 'OFF'; aa.classList.toggle('on', !!ovlSettings.aimAssist); }
+  const gs = $('stGyroSens'), gsv = $('stGyroSensVal');
+  if (gs) gs.value = String(ovlSettings.gyroSens);
+  if (gsv) gsv.textContent = ovlSettings.gyroSens.toFixed(2) + '×';
+  const gi = $('stGyroInv');
+  if (gi) { gi.textContent = ovlSettings.gyroInvert ? 'ON' : 'OFF'; gi.classList.toggle('on', !!ovlSettings.gyroInvert); }
+  syncGyroUi();
 }
-function openSettings() { syncSettingsUi(); const sm = $('settingsModal'); if (sm) sm.style.display = 'flex'; }
-function closeSettings() { const sm = $('settingsModal'); if (sm) sm.style.display = 'none'; }
+function openSettings() { resetGyroState(); syncSettingsUi(); const sm = $('settingsModal'); if (sm) sm.style.display = 'flex'; }
+function closeSettings() { resetGyroState(); const sm = $('settingsModal'); if (sm) sm.style.display = 'none'; }
 function setGfxMode(mode, fromAuto = false) {
   if (mode !== 'high' && mode !== 'balanced' && mode !== 'low') mode = 'high';
   if (!fromAuto) {
@@ -939,12 +1220,16 @@ if ($('settingsModal')) {
   $('settingsModal').querySelectorAll('[data-fps]').forEach(b => {
     b.onclick = () => { fpsCap = parseInt(b.dataset.fps, 10) === 30 ? 30 : 60; _writeLs('ovl_fps_cap', fpsCap); syncSettingsUi(); };
   });
+  $('settingsModal').querySelectorAll('[data-gyro]').forEach(b => {
+    b.onclick = () => setGyroMode(b.dataset.gyro);
+  });
 }
 if ($('stFov')) $('stFov').oninput = e => {
   const v = Math.max(50, Math.min(70, Math.round(Number(e.target.value) || 60)));
   ovlSettings.fov = v;
   _saveOvlSettings();
-  if (!(typeof scope !== 'undefined' && scope && typeof hp !== 'undefined' && hp > 0 && typeof cur !== 'undefined' && cur === 2) && !(typeof dashT !== 'undefined' && dashT > 0)) {
+  const zoomed = typeof isAdsActive === 'function' ? isAdsActive() : false;
+  if (!zoomed && !(typeof dashT !== 'undefined' && dashT > 0)) {
     C.fov = v; C.updateProjectionMatrix();
   }
   syncFovReadout();
@@ -959,6 +1244,39 @@ if ($('stOutline')) $('stOutline').onclick = () => {
 };
 if ($('stAutoDg')) $('stAutoDg').onclick = () => { autoDowngrade = !autoDowngrade; _writeLs('ovl_auto_dg', autoDowngrade ? '1' : '0'); syncSettingsUi(); };
 if ($('stPerf')) $('stPerf').onclick = () => { showPerf = !showPerf; _writeLs('ovl_show_perf', showPerf ? '1' : '0'); syncSettingsUi(); };
+if ($('stSensLook')) $('stSensLook').oninput = e => {
+  ovlSettings.sensLook = Math.round(_clampNum(e.target.value, 0.4, 2.5, 1.0) * 100) / 100;
+  _saveOvlSettings();
+  const v = $('stSensLookVal'); if (v) v.textContent = ovlSettings.sensLook.toFixed(2) + '×';
+};
+if ($('stSensFire')) $('stSensFire').oninput = e => {
+  ovlSettings.sensFire = Math.round(_clampNum(e.target.value, 0.3, 2.0, 0.75) * 100) / 100;
+  _saveOvlSettings();
+  const v = $('stSensFireVal'); if (v) v.textContent = ovlSettings.sensFire.toFixed(2) + '×';
+};
+if ($('stSensScoped')) $('stSensScoped').oninput = e => {
+  ovlSettings.sensScoped = Math.round(_clampNum(e.target.value, 0.2, 1.8, 0.55) * 100) / 100;
+  _saveOvlSettings();
+  const v = $('stSensScopedVal'); if (v) v.textContent = ovlSettings.sensScoped.toFixed(2) + '×';
+};
+if ($('stAimAssist')) $('stAimAssist').onclick = () => {
+  ovlSettings.aimAssist = !ovlSettings.aimAssist;
+  _saveOvlSettings();
+  syncSettingsUi();
+};
+if ($('stGyroEnable')) $('stGyroEnable').onclick = () => {
+  requestGyroPermission(ovlSettings.gyroMode === 'off' ? 'ads' : ovlSettings.gyroMode);
+};
+if ($('stGyroSens')) $('stGyroSens').oninput = e => {
+  ovlSettings.gyroSens = Math.round(_clampNum(e.target.value, 0.2, 2.5, 1.0) * 100) / 100;
+  _saveOvlSettings();
+  const v = $('stGyroSensVal'); if (v) v.textContent = ovlSettings.gyroSens.toFixed(2) + '×';
+};
+if ($('stGyroInv')) $('stGyroInv').onclick = () => {
+  ovlSettings.gyroInvert = !ovlSettings.gyroInvert;
+  _saveOvlSettings();
+  syncSettingsUi();
+};
 
 // Fullscreen Controller (Chrome, Edge, Firefox, Desktop/iPad Safari + iPhone Safari graceful fallback)
 let pseudoFs = false;
@@ -2466,7 +2784,7 @@ for (let i = 0; i < 10; i++) {
     slot: i, active: false, id: '', name: 'Bot', isBot: true, isMe: false, team: 1,
     g, rig, legL: legLPiv, legR: legRPiv, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
     coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rfAcc,
-    fbCoatMat, fbAccentMat, outlineU, outlineCheckT: i * 0.007, outlineOn: false,
+    fbCoatMat, fbAccentMat, outlineU, outlineCheckT: i * 0.007, outlineOn: false, inLOS: false,
     visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf],
     hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6, _lastStepIdx: undefined,
     silent: false, noisy: 0,
@@ -2508,7 +2826,7 @@ function styleActor(a) {
     a.fbAccentMat.depthTest = !(isEnemy && scanOn);
     a.accentMeshes.forEach(m => m.material = a.fbAccentMat);
   } else a.accentMeshes.forEach(m => m.material = accSrc);
-  if (!isEnemy && a.outlineU) { a.outlineOn = false; a.outlineU.value = 0; }
+  if (!isEnemy) { a.inLOS = false; if (a.outlineU) { a.outlineOn = false; a.outlineU.value = 0; } }
   a.rfAcc.material = glow;
   if (a.glbTeamRing) a.glbTeamRing.material = glow;
   if (a.glbBadges) a.glbBadges.forEach(m => m.material = glow);
@@ -2658,6 +2976,7 @@ function setSlotWeapon(slotIdx, gunId, unlock = true, ammoOverride = null) {
   const def = GUNS[gunId]; if (!def) return;
   W[slotIdx] = Object.assign({}, def, { a: ammoOverride != null ? Math.max(0, Math.min(def.m, ammoOverride)) : def.m });
   ownedSlot[slotIdx] = !!unlock;
+  if (typeof cur !== 'undefined' && cur === slotIdx && typeof exitAds === 'function') exitAds();
   if (typeof wwOpts !== 'undefined' && wwOpts[slotIdx]) wwOpts[slotIdx].textContent = ownedSlot[slotIdx] ? def.n.toUpperCase() : 'LOCKED';
 }
 function resetLoadoutForNewHalf() {
@@ -2841,17 +3160,63 @@ function renderBuyMenu() {
   };
   $('bmClose').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); buyOpen = false; bm.style.display = 'none'; renderEqStrip(); };
 }
-$('buyBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (!isFFA() && wait > 0 && hp > 0 && !menu) { buyOpen = !buyOpen; renderBuyMenu(); } };
+$('buyBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (!isFFA() && wait > 0 && hp > 0 && !menu) { buyOpen = !buyOpen; if (buyOpen) exitAds(); renderBuyMenu(); } };
 $('buyModal').onpointerdown = e => { if (e.target === $('buyModal')) { e.preventDefault(); buyOpen = false; $('buyModal').style.display = 'none'; renderEqStrip(); } };
 function addCredits(amt) { credits = Math.max(0, Math.min(9000, credits + amt)); }
 
 let cur = 0, lastGun = 0, cd = 0, re = 0, shot = 0, idle = 9, fire = false, fresh = true;
-let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, isLocalSilent = false, stepTimer = 0, lastBobHalf = 0, scope = 0, kills = 0, roundKills = 0;
+let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, isLocalSilent = false, stepTimer = 0, lastBobHalf = 0, scope = 0, adsBlend = 0, kills = 0, roundKills = 0;
 let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgArcT = 0, dmgArcAng = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
 let equipAnim = 0, knifeSlashT = 0, landDip = 0, camRoll = 0, swayX = 0, swayY = 0, recoilKickZ = 0, recoilKickRot = 0;
 let smoothLookX = 0, smoothLookY = 0, myRespawnT = 0;
 const pos = new T.Vector3(0, 0, 35), vel = new T.Vector2(), keys = {}, joy = { x: 0, y: 0 };
 let vy = 0, onGround = true, jumpQ = false;
+
+// ADS / Scope Eligibility (ONLY spectre, vandal, marshal, operator; explicitly disabled on classic, sheriff, knife)
+const RIFLE_ADS_IDS = new Set(['spectre', 'vandal']);
+const SNIPER_SCOPE_IDS = new Set(['marshal', 'operator']);
+function getAdsMode(gunId) {
+  const id = gunId !== undefined ? gunId : (W[cur] ? W[cur].id : '');
+  if (SNIPER_SCOPE_IDS.has(id)) return 'sniper';
+  if (RIFLE_ADS_IDS.has(id)) return 'rifle';
+  return 'none';
+}
+function canAds(gunId) { return getAdsMode(gunId) !== 'none'; }
+function isAdsActive() { return !!(scope && hp > 0 && !menu && !buyOpen && !boardOpen && canAds()); }
+function isSniperScopeActive() { return isAdsActive() && getAdsMode() === 'sniper'; }
+function isRifleAdsActive() { return isAdsActive() && getAdsMode() === 'rifle'; }
+function exitAds() { scope = 0; }
+function toggleAds() {
+  if (!canAds() || re || hp <= 0 || menu || buyOpen || boardOpen) { scope = 0; return; }
+  scope = scope ? 0 : 1;
+}
+function getActiveTouchSens() {
+  if (isAdsActive()) return ovlSettings.sensScoped;
+  if (fire) return ovlSettings.sensFire;
+  return ovlSettings.sensLook;
+}
+const _aaTmpVec = new T.Vector3();
+const AA_CONE_NDC = 0.11;
+const AA_MIN_MULT = 0.66;
+function getTouchAimAssistScale() {
+  if (!ovlSettings.aimAssist || menu || buyOpen || boardOpen || isSettingsOpen() || hp <= 0) return 1.0;
+  if (typeof activeActors === 'undefined' || !activeActors.length) return 1.0;
+  C.updateMatrixWorld();
+  let bestD = AA_CONE_NDC;
+  for (let i = 0; i < activeActors.length; i++) {
+    const a = activeActors[i];
+    if (!a || a.down || !a.inLOS) continue;
+    if (!isFFA() && a.team === myTeam) continue;
+    _aaTmpVec.set(a.g.position.x, a.g.position.y + 1.35, a.g.position.z).project(C);
+    if (_aaTmpVec.z < -1 || _aaTmpVec.z > 1) continue;
+    const d = Math.hypot(_aaTmpVec.x, _aaTmpVec.y);
+    if (d < bestD) bestD = d;
+  }
+  if (bestD >= AA_CONE_NDC) return 1.0;
+  const t = bestD / AA_CONE_NDC;
+  const smooth = t * t * (3 - 2 * t);
+  return AA_MIN_MULT + (1.0 - AA_MIN_MULT) * smooth;
+}
 
 const gun = new T.Group(); C.add(gun);
 const mFlashMat = new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.94, depthWrite: false });
@@ -3445,11 +3810,11 @@ function equip(i) {
   }
   const changed = cur !== i;
   if (changed && cur !== 3) lastGun = cur;
-  cur = i; re = 0; cd = 0.26; shot = 0; scope = 0; equipAnim = 1.0; model();
+  cur = i; re = 0; cd = 0.26; shot = 0; exitAds(); equipAnim = 1.0; model();
   if (changed && !menu) playEquipSound();
   $('whLbl').textContent = W[cur].n.toUpperCase();
 }
-function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m) { re = w.rl; scope = 0; playReloadSound(); } }
+function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m) { re = w.rl; exitAds(); playReloadSound(); } }
 
 const btn = {}, look = {};
 function button(id, label, iconKey, css, fn, extraCls = '') {
@@ -3470,12 +3835,12 @@ function setBtnContent(b, iconKey, label) {
   b._icoSig = sig;
   b.innerHTML = `${HUD_ICO[iconKey] || ''}<span class="b-lbl">${label}</span>`;
 }
-button('f',  'FIRE', 'fire',   'right:14px;bottom:82px;width:72px;height:72px;border-color:#ff6b5eaa;background:rgba(130,28,28,.58);color:#ffe5e2', e => { fire = true; fresh = true; look[e.pointerId] = [e.clientX, e.clientY, 1]; }, 'b-fire');
+button('f',  'FIRE', 'fire',   'right:14px;bottom:82px;width:72px;height:72px;border-color:#ff6b5eaa;background:rgba(130,28,28,.58);color:#ffe5e2', e => { fire = true; fresh = true; look[e.pointerId] = [e.clientX, e.clientY, 1, undefined, e.pointerType !== 'mouse']; }, 'b-fire');
 button('r',  'RLD',  'reload', 'right:98px;bottom:82px;width:46px;height:46px', reload);
 button('c',  'CRCH', 'crouch', 'right:84px;bottom:18px;width:46px;height:46px', () => { crouch ^= 1; btn.c.classList.toggle('on', !!crouch); });
 button('w',  'WALK', 'walk',   'right:212px;bottom:72px;width:44px;height:44px', () => { walkToggle ^= 1; btn.w.classList.toggle('on', !!walkToggle); });
 button('j',  'JMP',  'jump',   'right:156px;bottom:72px;width:46px;height:46px', () => { jumpQ = true; });
-button('s',  'ADS',  'ads',    'right:98px;bottom:138px;width:46px;height:46px', () => { if (cur === 2 && !re) scope ^= 1; });
+button('s',  'ADS',  'ads',    'right:98px;bottom:138px;width:46px;height:46px', () => { toggleAds(); });
 button('sp', 'NEXT', 'spec',   'bottom:68px;left:50%;transform:translateX(-50%);width:auto;height:34px;display:none', () => nextSpec(), 'b-row');
 button('d',  'DROP', 'drop',   'right:156px;bottom:128px;width:46px;height:46px;border-color:#ffb020aa;color:#ffd885', () => { if (cur !== 3 && isDroppableGun(W[cur].id)) dropEquippedGun(); else if (coreCarrierId === myId && !armed) dropCoreAction(); });
 button('a',  'ARM',  'arm',    'right:140px;bottom:16px;width:auto;min-width:78px;height:42px;border-color:#ffb020;color:#ffe27a', e => { useId = e.pointerId; onUsePressed(); }, 'b-row');
@@ -3527,6 +3892,8 @@ const J = $('joy'), JK = $('joyKnob');
 function resetInputs() {
   joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none';
   fire = false; useId = null; btn.f.style.transform = '';
+  smoothLookX = 0; smoothLookY = 0;
+  resetGyroState();
   wheelPtr = null; weapWheel.style.display = 'none';
   for (const k in look) delete look[k];
   for (const k in keys) keys[k] = 0;
@@ -3540,18 +3907,25 @@ addEventListener('pointerdown', e => {
   if (hp <= 0) { if (!isFFA()) nextSpec(); return; }
   if (e.pointerType === 'mouse') {
     if (!document.pointerLockElement && R.domElement.requestPointerLock) R.domElement.requestPointerLock();
-    if (e.button === 2) { if (cur === 2) scope ^= 1; } else { fire = fresh = true; }
-    look[e.pointerId] = [e.clientX, e.clientY]; return;
+    if (e.button === 2) { toggleAds(); } else { fire = fresh = true; }
+    look[e.pointerId] = [e.clientX, e.clientY, 0, undefined, false]; return;
   }
   if (e.clientX < innerWidth * 0.48 && joyId === null) {
     joyId = e.pointerId; jx = e.clientX; jy = e.clientY;
     J.style.cssText = `display:block;left:${jx}px;top:${jy}px`; JK.style.transform = 'translate(0px,0px)';
     R.domElement.setPointerCapture?.(e.pointerId);
-  } else look[e.pointerId] = [e.clientX, e.clientY];
+  } else look[e.pointerId] = [e.clientX, e.clientY, 0, undefined, true];
 });
 R.domElement.addEventListener('lostpointercapture', e => { if (e.pointerId === joyId) { joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none'; } });
-function turn(dx, dy, s) {
-  s *= scope ? 0.34 : 1; const rxD = dx * s, ryD = dy * s;
+function turn(dx, dy, s, isTouch = false) {
+  if (isTouch) {
+    const sniperScale = isSniperScopeActive() ? 0.62 : 1.0;
+    s *= getActiveTouchSens() * sniperScale;
+    if (ovlSettings.aimAssist) s *= getTouchAimAssistScale();
+  } else {
+    s *= isAdsActive() ? (isSniperScopeActive() ? 0.34 : 0.72) : 1;
+  }
+  const rxD = dx * s, ryD = dy * s;
   yaw -= rxD; pitch = Math.max(-1.4, Math.min(1.4, pitch - ryD));
   swayX = Math.max(-0.045, Math.min(0.045, swayX + rxD * 0.25));
   swayY = Math.max(-0.035, Math.min(0.035, swayY + ryD * 0.22));
@@ -3563,12 +3937,14 @@ addEventListener('pointermove', e => {
     const clX = dist > lim ? rawX / dist * lim : rawX, clY = dist > lim ? rawY / dist * lim : rawY;
     joy.x = clX / lim; joy.y = clY / lim; JK.style.transform = `translate(${clX}px,${clY}px)`; return;
   }
-  if (document.pointerLockElement) { turn(e.movementX, e.movementY, 0.0022); return; }
+  if (document.pointerLockElement) { turn(e.movementX, e.movementY, 0.0022, false); return; }
   const l = look[e.pointerId];
   if (l) {
     const dx = e.clientX - l[0], dy = e.clientY - l[1];
     if (l[2]) { l[3] ??= l[1]; btn.f.style.transform = `translateY(${Math.max(-40, Math.min(40, e.clientY - l[3]))}px)`; }
-    smoothLookX += dx; smoothLookY += dy; l[0] = e.clientX; l[1] = e.clientY;
+    if (l[4]) { smoothLookX += dx; smoothLookY += dy; }
+    else { turn(dx, dy, 0.0056, false); }
+    l[0] = e.clientX; l[1] = e.clientY;
   }
 });
 function up(e) {
@@ -3600,7 +3976,7 @@ addEventListener('keydown', e => {
     else if (nearLootGun) pickupNearestGun();
   }
   if (e.code === 'KeyR') reload();
-  if (e.code === 'KeyB' && !isFFA() && wait > 0 && hp > 0) { buyOpen = !buyOpen; renderBuyMenu(); }
+  if (e.code === 'KeyB' && !isFFA() && wait > 0 && hp > 0) { buyOpen = !buyOpen; if (buyOpen) exitAds(); renderBuyMenu(); }
 });
 addEventListener('keyup', e => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -4046,7 +4422,7 @@ function handleClientMsg(msg) {
         hp = hpE; if (shdE != null) shield = shdE; kills = killsE;
         if (myActor) { myActor.hp = hp; myActor.shield = shield; myActor.down = downE; myActor.kills = kills; }
         if (downE && wasAlive) {
-          hp = 0; buyOpen = false; $('buyModal').style.display = 'none';
+          hp = 0; exitAds(); buyOpen = false; $('buyModal').style.display = 'none';
           eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 }; flashOvT = 0; concussT = 0; slowT = 0; overcharging = false; overchargeProg = 0;
           renderEqStrip(); resetInputs();
         }
@@ -6786,7 +7162,7 @@ function clearFxPools() {
 
 function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
-  menu = 1; boardOpen = false; buyOpen = false; $('buyModal').style.display = 'none'; cancelWall();
+  menu = 1; boardOpen = false; buyOpen = false; exitAds(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
   clearFxPools(); clearAllDeployables(); resetCoreState(); resetMapSystems();
   feed.length = 0; renderFeed();
   flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
@@ -6834,7 +7210,7 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
     const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : pos.x), sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : pos.z);
     dmgArcAng = Math.atan2(sx - pos.x, sz - pos.z) - yaw; dmgArcT = 0.52;
     if (hp <= 0) {
-      hp = 0; shield = 0; if (myActor) { myActor.hp = 0; myActor.shield = 0; myActor.down = 1; }
+      hp = 0; shield = 0; exitAds(); if (myActor) { myActor.hp = 0; myActor.shield = 0; myActor.down = 1; }
       buyOpen = false; $('buyModal').style.display = 'none';
       if (!isFFA()) {
         const ds = getBestDroppableSlot();
@@ -6904,8 +7280,13 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
 }
 
 function shoot() {
-  const w = W[cur], speed = vel.length();
-  if (cur < 3) { if (!w.a) { reload(); return; } w.a--; mFlashT = 0.045; recoilKickZ = cur === 2 ? 0.14 : 0.068; recoilKickRot = cur === 2 ? 0.16 : 0.065; }
+  const w = W[cur], speed = vel.length(), sniperW = getAdsMode(w.id) === 'sniper', rifleAds = isRifleAdsActive();
+  if (cur < 3) {
+    if (!w.a) { reload(); return; }
+    w.a--; mFlashT = 0.045;
+    recoilKickZ = sniperW ? 0.14 : (rifleAds ? 0.054 : 0.068);
+    recoilKickRot = sniperW ? 0.16 : (rifleAds ? 0.052 : 0.065);
+  }
   else { knifeSlashT = 1.0; }
   playGunshot3D(w.id, pos.x, pos.y + 1.4, pos.z, true, shot + 1);
 
@@ -6913,7 +7294,8 @@ function shoot() {
   if (cur < 3) {
     const runMult = w.id === 'spectre' ? 0.55 : 1.0;
     err = speed > 1.8 ? (0.025 + speed * 0.0055) * runMult : crouch ? 0.0008 : 0.002;
-    if (cur === 2 && !scope) err += (w.id === 'marshal' ? 0.015 : 0.055);
+    if (sniperW && !isSniperScopeActive()) err += (w.id === 'marshal' ? 0.015 : 0.055);
+    else if (rifleAds) err *= 0.82;
   }
   V1.set((Math.random() - 0.5) * err * 2, (Math.random() - 0.5) * err * 2, -1).normalize().applyQuaternion(C.quaternion);
   const maxD = cur < 3 ? 110 : 2.6;
@@ -6993,8 +7375,10 @@ function shoot() {
     else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
     else if (hitGLock) damageDoorLockHost(dmgOut);
   }
-  const k = w.k(shot++); rx += k[0] * (crouch ? 0.7 : 1); ry += k[1]; idle = 0; cd = w.r * (concussT > 0 ? 1.82 : 1);
-  if (cur === 2) scope = 0;
+  const k = w.k(shot++);
+  const recAdsMult = isRifleAdsActive() ? 0.85 : 1;
+  rx += k[0] * (crouch ? 0.7 : 1) * recAdsMult; ry += k[1] * recAdsMult; idle = 0; cd = w.r * (concussT > 0 ? 1.82 : 1);
+  if (getAdsMode(w.id) === 'sniper') exitAds();
 }
 
 function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); if (typeof syncFovReadout === 'function') syncFovReadout(); }
@@ -7023,8 +7407,12 @@ function setHudMode(alive) {
   $('buyBtn').style.display = showBuyBtn ? 'flex' : 'none';
   if (showBuyBtn) { const bl = $('buyLbl'); if (bl) bl.textContent = `BUY ${Math.ceil(wait)}s · ¤${credits}`; }
   if (buyOpen && (wait <= 0 || !alive || over > 0)) { buyOpen = false; $('buyModal').style.display = 'none'; renderEqStrip(); }
+  if (buyOpen || !alive || !canAds()) exitAds();
   combatIds.forEach(k => { if (btn[k]) btn[k].style.display = showC ? 'flex' : 'none'; });
-  btn.s.style.display = showC && cur === 2 ? 'flex' : 'none';
+  const adsAllowed = showC && canAds();
+  btn.s.style.display = adsAllowed ? 'flex' : 'none';
+  btn.s.disabled = !adsAllowed;
+  btn.s.classList.toggle('on', adsAllowed && isAdsActive());
   if (btn.d) btn.d.style.display = showC && !isFFA() && cur !== 3 && isDroppableGun(W[cur].id) ? 'flex' : 'none';
   const hasCore = showC && !isFFA() && !armed && coreCarrierId === myId;
   $('coreHud').style.display = hasCore ? 'flex' : 'none';
@@ -7036,8 +7424,9 @@ function setHudMode(alive) {
   $('botHud').style.display = showC ? 'flex' : 'none';
   $('abStrip').style.display = isFFA() ? 'none' : 'flex';
   $('eqStrip').style.display = (showC && !isFFA() && EQ_LIST.some(k => eqCount[k] > 0)) ? 'flex' : 'none';
-  $('xhair').style.display = showC && !(scope && cur === 2) ? 'block' : 'none';
-  $('scopeOv').style.display = showC && scope && cur === 2 ? 'block' : 'none';
+  const snpScope = showC && isSniperScopeActive();
+  $('xhair').style.display = showC && !snpScope ? 'block' : 'none';
+  $('scopeOv').style.display = snpScope ? 'block' : 'none';
   const showSpec = !alive && !isFFA() && inGame && over <= 0 && activeActors.some(b => b.team === myTeam && !b.down);
   btn.sp.style.display = showSpec ? 'flex' : 'none';
   $('specNote').style.display = showSpec ? 'block' : 'none';
@@ -7144,6 +7533,7 @@ function step(dt) {
     });
   }
   const _olOn = !!(typeof ovlSettings !== 'undefined' && ovlSettings.outline);
+  const _aaOn = !!(typeof ovlSettings !== 'undefined' && ovlSettings.aimAssist);
   const _camFwd = _olTmpFwd;
   C.getWorldDirection(_camFwd);
   // Per-actor Recon outline (Decoy reveal), LOS-only enemy rim outline, slow/ping decay & Core backpack indicator
@@ -7164,28 +7554,29 @@ function step(dt) {
       b.coatMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
       b.accentMeshes.forEach(m => m.renderOrder = scanOn ? 1 : 0);
     }
-    if (b.outlineU) {
-      if (!_olOn || menu || !isEn || b.down || scanOn || b.reconT > 0) {
-        b.outlineOn = false;
-        b.outlineU.value = 0;
+    if (menu || !isEn || b.down || (!_olOn && !_aaOn)) {
+      b.inLOS = false;
+      if (b.outlineU) { b.outlineOn = false; b.outlineU.value = 0; }
+    } else {
+      const dx = b.g.position.x - C.position.x;
+      const dy = (b.g.position.y + 1.35) - C.position.y;
+      const dz = b.g.position.z - C.position.z;
+      const dot = dx * _camFwd.x + dy * _camFwd.y + dz * _camFwd.z;
+      if (dot <= 0.05) {
+        b.inLOS = false;
+        if (b.outlineU) { b.outlineOn = false; b.outlineU.value = 0; }
       } else {
-        const dx = b.g.position.x - C.position.x;
-        const dy = (b.g.position.y + 1.35) - C.position.y;
-        const dz = b.g.position.z - C.position.z;
-        const dot = dx * _camFwd.x + dy * _camFwd.y + dz * _camFwd.z;
-        if (dot <= 0.05) {
-          b.outlineOn = false;
-          b.outlineU.value = 0;
-        } else {
-          b.outlineCheckT -= dt;
-          if (b.outlineCheckT <= 0) {
-            b.outlineCheckT = 0.066; // ~15 Hz per enemy actor
-            const ex = b.g.position.x, ey = b.g.position.y, ez = b.g.position.z;
-            let los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + 1.45, ez);
-            if (!los) los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + CHAR_HEAD_Y, ez);
-            if (!los) los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + CHAR_AIM_CHEST, ez);
-            b.outlineOn = los;
-          }
+        b.outlineCheckT -= dt;
+        if (b.outlineCheckT <= 0) {
+          b.outlineCheckT = 0.066; // ~15 Hz per enemy actor
+          const ex = b.g.position.x, ey = b.g.position.y, ez = b.g.position.z;
+          let los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + 1.45, ez);
+          if (!los) los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + CHAR_HEAD_Y, ez);
+          if (!los) los = hasLOS(C.position.x, C.position.y, C.position.z, ex, ey + CHAR_AIM_CHEST, ez);
+          b.inLOS = los;
+        }
+        if (b.outlineU) {
+          b.outlineOn = (_olOn && !scanOn && b.reconT <= 0) ? !!b.inLOS : false;
           b.outlineU.value = b.outlineOn ? 1.0 : 0.0;
         }
       }
@@ -7772,7 +8163,8 @@ function simulateFixed(dt) {
   const low = crouch || keys.KeyC;
   const joyWalk = (joyId !== null && len >= 0.12 && len < 0.55);
   const silentWalk = !!(walkToggle || keys.ShiftLeft || joyWalk);
-  const sp = W[cur].sp * (low ? 0.46 : silentWalk ? 0.56 : scope ? 0.42 : 1) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
+  const adsSpdMult = isSniperScopeActive() ? 0.42 : (isRifleAdsActive() ? 0.72 : 1);
+  const sp = W[cur].sp * (low ? 0.46 : silentWalk ? 0.56 : adsSpdMult) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
   const tx = (mx * Math.cos(yaw) + mz * Math.sin(yaw)) * sp, tz = (mz * Math.cos(yaw) - mx * Math.sin(yaw)) * sp;
   const a = (tx * vel.x + tz * vel.y < 0 ? 64 : 38) * dt, dx = tx - vel.x, dz = tz - vel.y, dl = Math.hypot(dx, dz);
   if (dl <= a) vel.set(tx, tz); else { vel.x += dx / dl * a; vel.y += dz / dl * a; }
@@ -7881,7 +8273,19 @@ function loop(now) {
     // Smooth yaw/pitch aiming updated EVERY rendered frame (never stuttery at 30/60/120 Hz!)
     if (Math.abs(smoothLookX) > 0.01 || Math.abs(smoothLookY) > 0.01) {
       const k = 1 - Math.exp(-28 * rawDt), sx = smoothLookX * k, sy = smoothLookY * k;
-      smoothLookX -= sx; smoothLookY -= sy; turn(sx, sy, 0.0056);
+      smoothLookX -= sx; smoothLookY -= sy; turn(sx, sy, 0.0056, true);
+    }
+    // Drain gyro fine-aim accumulator cleanly once per rendered frame (paused outside live combat)
+    if (gyroPendingYaw !== 0 || gyroPendingPitch !== 0) {
+      if (ovlSettings.gyroMode !== 'off' && hp > 0 && !buyOpen && !boardOpen && !isSettingsOpen() &&
+          (ovlSettings.gyroMode === 'on' || isAdsActive())) {
+        const gY = gyroPendingYaw, gP = gyroPendingPitch;
+        yaw += gY;
+        pitch = Math.max(-1.4, Math.min(1.4, pitch + gP));
+        swayX = Math.max(-0.045, Math.min(0.045, swayX - gY * 0.14));
+        swayY = Math.max(-0.035, Math.min(0.035, swayY - gP * 0.12));
+      }
+      gyroPendingYaw = 0; gyroPendingPitch = 0;
     }
 
     // Fixed-timestep simulation accumulator (clamped rawDt <= 0.1s, max 4 substeps per frame)
@@ -7909,29 +8313,38 @@ function loop(now) {
       if (specGun) { specGun = false; model(); }
     } else if (sb) {
       C.position.set(sb.g.position.x, sb.g.position.y + CHAR_EYE_STAND, sb.g.position.z);
-      camYaw = sb.g.rotation.y + Math.PI; C.rotation.set(0, camYaw, 0); scope = 0;
+      camYaw = sb.g.rotation.y + Math.PI; C.rotation.set(0, camYaw, 0); exitAds();
       $('specNote').textContent = `SPECTATING ${sb.name.toUpperCase()} · ${sb.hp} HP (TAP TO SWITCH)`;
       if (!specGun) { specGun = true; const prev = cur; cur = 1; model(); cur = prev; }
     }
 
     const baseFov = ovlSettings.fov;
-    const targetFov = (scope && hp > 0 && cur === 2) ? 22 : (dashT > 0 ? Math.min(82, baseFov + 8) : baseFov);
+    const sniperZoom = isSniperScopeActive();
+    const rifleZoom = isRifleAdsActive();
+    const targetFov = sniperZoom
+      ? (W[cur].id === 'operator' ? 20 : 22)
+      : rifleZoom
+        ? Math.max(38, baseFov * 0.74)
+        : (dashT > 0 ? Math.min(82, baseFov + 8) : baseFov);
     if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * Math.min(1, rawDt * 16); C.updateProjectionMatrix(); }
+    adsBlend += ((rifleZoom ? 1 : 0) - adsBlend) * Math.min(1, rawDt * 14);
+    if (Math.abs(adsBlend) < 0.002) adsBlend = 0;
 
     const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
-    const bobAmp = (spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0;
-    gun.visible = hp > 0 ? !(scope && cur === 2) : !!sb;
+    const bobAmp = ((spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0) * (1 - adsBlend * 0.55);
+    const swayMult = 1 - adsBlend * 0.45;
+    gun.visible = hp > 0 ? !sniperZoom : !!sb;
     const slashArc = Math.sin(knifeSlashT * Math.PI);
     gun.scale.setScalar(0.90);
     gun.position.set(
-      0.015 + Math.sin(bob) * 0.011 * bobAmp - swayX - slashArc * 0.18,
-      0.024 + Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25,
-      -0.075 + recoilKickZ - slashArc * 0.12
+      0.015 + Math.sin(bob) * 0.011 * bobAmp - swayX * swayMult - slashArc * 0.18 - adsBlend * 0.115,
+      0.024 + Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY * swayMult - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25 + adsBlend * 0.048,
+      -0.075 + recoilKickZ * (1 - adsBlend * 0.22) - slashArc * 0.12 + adsBlend * 0.065
     );
-    gun.rotation.set(recoilKickRot - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 + slashArc * 0.7, -_mxSim * 0.055 + (re ? 0.38 : 0));
+    gun.rotation.set(recoilKickRot * (1 - adsBlend * 0.22) - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 * swayMult + slashArc * 0.7, -_mxSim * 0.055 * swayMult + (re ? 0.38 : 0));
 
     setHudMode(hp > 0);
-    const gap = 4 + Math.min(12, spd * 1.6 + recoilKickZ * 90);
+    const gap = (4 + Math.min(12, spd * 1.6 + recoilKickZ * 90)) * (1 - adsBlend * 0.22);
     $('xt').style.top = (-gap - 7) + 'px'; $('xb').style.top = gap + 'px';
     $('xl').style.left = (-gap - 7) + 'px'; $('xr').style.left = gap + 'px';
     $('hitX').style.opacity = hitFlash > 0 ? '1' : '0';

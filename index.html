@@ -67,7 +67,7 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .bh-val{font:900 22px system-ui;line-height:1;font-variant-numeric:tabular-nums}
 .bh-val.low{color:#ff5a52}
 .bh-sub{font:700 11px system-ui;color:#a5b4c2}
-.bh-abs{display:flex;gap:6px;pointer-events:auto;align-items:center}
+.bh-abs{display:flex;gap:6px;pointer-events:auto;align-items:center;opacity:var(--hud-op,1);transform-origin:center center;transform:translateY(var(--hud-drag-y,0px)) scale(var(--hud-scale,1))}
 .ab-slot{position:relative;width:44px;height:44px;border-radius:9px;border:1.5px solid rgba(255,255,255,.42);background:rgba(14,20,28,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .08s,border-color .12s;padding:0;overflow:hidden}
 .ab-slot:active{transform:scale(.93)}
 .ab-slot.on{border-color:#3dff8b;box-shadow:0 0 12px #3dff8b66;color:#3dff8b}
@@ -97,7 +97,7 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 #xhair{position:fixed;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;pointer-events:none;z-index:2;display:none;overflow:visible}
 #hitX{position:fixed;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;pointer-events:none;z-index:2;opacity:0;transition:opacity .06s}
 
-.b{position:fixed;z-index:3;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(12,17,24,.7);color:#eaf4fb;font:800 8px system-ui;letter-spacing:.3px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);margin:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;line-height:1;cursor:pointer;box-sizing:border-box}
+.b{position:fixed;z-index:3;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(12,17,24,.7);color:#eaf4fb;font:800 8px system-ui;letter-spacing:.3px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);margin:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;line-height:1;cursor:pointer;box-sizing:border-box;opacity:var(--hud-op,1);transform-origin:center center;transform:translateY(var(--hud-drag-y,0px)) scale(calc(var(--hud-scale,1) * var(--hud-press,1)))}
 .b svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
 .b.b-fire{right:12px;bottom:72px;width:68px;height:68px;border-color:#ff6b5eaa;background:rgba(130,28,28,.62);color:#ffe5e2}
 .b.b-fire svg{width:28px;height:28px;stroke-width:2.1}
@@ -114,10 +114,11 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .b.b-row{flex-direction:row;gap:5px}
 .b.b-row .b-lbl{font-size:9px;letter-spacing:.45px}
 .b.b-row svg{width:14px;height:14px}
-.b:active{transform:scale(.93)}
+.b:active{--hud-press:.93}
 .b.on{border-color:#ffb020;color:#ffb020;box-shadow:0 0 10px #ffb02055}
 
-#weapHub{position:fixed;z-index:3;right:calc(10px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:2px solid rgba(141,227,210,.78);background:radial-gradient(circle,rgba(26,38,48,.92),rgba(11,16,22,.9));color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 14px #0008;touch-action:none}
+#weapHub{position:fixed;z-index:3;right:calc(10px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:2px solid rgba(141,227,210,.78);background:radial-gradient(circle,rgba(26,38,48,.92),rgba(11,16,22,.9));color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 14px #0008;touch-action:none;opacity:var(--hud-op,1);transform-origin:center center;transform:translateY(var(--hud-drag-y,0px)) scale(calc(var(--hud-scale,1) * var(--hud-press,1)))}
+#weapHub:active{--hud-press:.94}
 #weapHub .wh-lbl{font:800 9px system-ui;letter-spacing:.35px;color:#8de3d2}
 #weapHub .wh-hint{font:700 6.5px system-ui;color:#a8b8c6;opacity:.85}
 #weapWheel{position:fixed;z-index:5;width:186px;height:186px;margin:-93px 0 0 -93px;border-radius:50%;background:radial-gradient(circle,rgba(14,20,28,.45) 0%,rgba(14,20,28,.92) 48%,rgba(14,20,28,.95) 100%);border:2px solid rgba(141,227,210,.55);box-shadow:0 0 28px #000b;display:none;pointer-events:none}
@@ -135,7 +136,7 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 #smokeVig{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(166,182,192,.86) 0%,rgba(128,144,156,.94) 100%);transition:opacity .16s}
 #concussVig{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 38%,rgba(148,68,255,.68) 100%);transition:opacity .12s}
 #flashOv{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:#fff}
-#eqStrip{position:fixed;z-index:3;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));display:none;gap:4px;align-items:center}
+#eqStrip{position:fixed;z-index:3;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));display:none;gap:4px;align-items:center;opacity:var(--hud-op,1);transform-origin:center center;transform:translateY(var(--hud-drag-y,0px)) scale(var(--hud-scale,1))}
 .eq-btn{width:42px;height:42px;border-radius:9px;border:1.5px solid rgba(255,255,255,.38);background:rgba(12,18,26,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);position:relative;padding:0;line-height:1}
 .eq-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .eq-btn:active{transform:scale(.92)}
@@ -164,9 +165,9 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 #silentArmBtn{pointer-events:auto;border:1.5px solid #8ea8bc;background:rgba(14,22,30,.94);color:#d0e0ec;min-height:26px;padding:3px 10px;border-radius:13px;font:800 8.5px system-ui;letter-spacing:.7px;cursor:pointer;display:none;white-space:nowrap}
 #silentArmBtn.on{border-color:#58ffe8;background:rgba(18,62,60,.94);color:#86ffea;box-shadow:0 0 10px rgba(88,255,232,.35)}
 /* Dedicated DROP CORE button on bottom-left cleanly above eqStrip — impossible to hit by accident or collide with combat/objective buttons */
-#dropCoreBtn{position:fixed;z-index:4;left:calc(8px + env(safe-area-inset-left));bottom:calc(56px + env(safe-area-inset-bottom));min-height:36px;height:36px;padding:0 11px;border-radius:18px;border:1.5px solid #ffd24c;background:rgba(76,46,8,.92);color:#ffe27a;font:800 9.5px system-ui;letter-spacing:.55px;display:none;flex-direction:row;align-items:center;justify-content:center;gap:5px;line-height:1;cursor:pointer;white-space:nowrap;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);box-shadow:0 2px 12px rgba(255,176,32,.3)}
+#dropCoreBtn{position:fixed;z-index:4;left:calc(8px + env(safe-area-inset-left));bottom:calc(56px + env(safe-area-inset-bottom));min-height:36px;height:36px;padding:0 11px;border-radius:18px;border:1.5px solid #ffd24c;background:rgba(76,46,8,.92);color:#ffe27a;font:800 9.5px system-ui;letter-spacing:.55px;display:none;flex-direction:row;align-items:center;justify-content:center;gap:5px;line-height:1;cursor:pointer;white-space:nowrap;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);box-shadow:0 2px 12px rgba(255,176,32,.3);opacity:var(--hud-op,1);transform-origin:center center;transform:translateY(var(--hud-drag-y,0px)) scale(calc(var(--hud-scale,1) * var(--hud-press,1)))}
 #dropCoreBtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#dropCoreBtn:active{transform:scale(.94)}
+#dropCoreBtn:active{--hud-press:.94}
 #statusPill{position:relative;display:none;padding:3px 11px;border-radius:10px;font:800 9.5px system-ui;letter-spacing:.9px;background:rgba(70,18,22,.9);border:1px solid #ff6b63;color:#ffc4c0;pointer-events:none;white-space:nowrap}
 .lob-loadout{max-width:740px}
 .ab-chip{padding:4px 8px;font-size:10px}
@@ -509,6 +510,74 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
   .xh-right{overflow-y:visible}
   .xh-preview{height:112px}
 }
+
+/* =========================================================================
+   SCREEN LAYOUT PRESETS (COMPACT / STANDARD / WIDE) & HUD LAYOUT EDITOR
+   ========================================================================= */
+#hudSafeProbe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none;visibility:hidden;z-index:-1}
+
+/* Compact preset: tighter edge footprint & slightly smaller default controls */
+body.hud-preset-compact .b.b-fire{right:8px;bottom:62px;width:60px;height:60px}
+body.hud-preset-compact .b.b-crch{right:62px;bottom:6px;width:36px;height:36px}
+body.hud-preset-compact .b.b-rld{right:74px;bottom:58px;width:38px;height:38px}
+body.hud-preset-compact .b.b-jmp{right:118px;bottom:58px;width:38px;height:38px}
+body.hud-preset-compact .b.b-walk{right:162px;bottom:58px;width:36px;height:36px}
+body.hud-preset-compact .b.b-ads{right:74px;bottom:102px;width:38px;height:38px}
+body.hud-preset-compact .b.b-dropgun{right:118px;bottom:102px;height:32px;min-height:32px;padding:0 8px}
+body.hud-preset-compact #weapHub{right:calc(6px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));width:48px;height:48px}
+body.hud-preset-compact #eqStrip{left:calc(6px + env(safe-area-inset-left));bottom:calc(6px + env(safe-area-inset-bottom));gap:3px}
+body.hud-preset-compact #dropCoreBtn{left:calc(6px + env(safe-area-inset-left));bottom:calc(48px + env(safe-area-inset-bottom));height:32px;min-height:32px;padding:0 9px;font-size:8.5px}
+body.hud-preset-compact .ab-slot{width:38px;height:38px}
+
+/* Wide preset: roomier spacing & larger default targets */
+body.hud-preset-wide .b.b-fire{right:20px;bottom:84px;width:74px;height:74px}
+body.hud-preset-wide .b.b-crch{right:86px;bottom:14px;width:46px;height:46px}
+body.hud-preset-wide .b.b-rld{right:104px;bottom:78px;width:48px;height:48px}
+body.hud-preset-wide .b.b-jmp{right:162px;bottom:78px;width:48px;height:48px}
+body.hud-preset-wide .b.b-walk{right:220px;bottom:78px;width:46px;height:46px}
+body.hud-preset-wide .b.b-ads{right:104px;bottom:136px;width:48px;height:48px}
+body.hud-preset-wide .b.b-dropgun{right:162px;bottom:136px;height:40px;min-height:40px;padding:0 12px}
+body.hud-preset-wide #weapHub{right:calc(18px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:62px;height:62px}
+body.hud-preset-wide #eqStrip{left:calc(16px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));gap:6px}
+body.hud-preset-wide #dropCoreBtn{left:calc(16px + env(safe-area-inset-left));bottom:calc(68px + env(safe-area-inset-bottom));height:38px;min-height:38px;padding:0 13px}
+body.hud-preset-wide .ab-slot{width:46px;height:46px}
+
+/* Custom positioned item (applied via left/top, never transform translate) */
+.hud-custom-pos{position:fixed!important;right:auto!important;bottom:auto!important;margin:0!important}
+
+/* HUD Layout Editor Backdrop & Alignment Grid */
+#hudEditBg{position:fixed;inset:0;z-index:22;display:none;pointer-events:auto;touch-action:none;background-color:rgba(5,10,16,.76);background-image:linear-gradient(rgba(88,255,232,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(88,255,232,.14) 1px,transparent 1px),linear-gradient(rgba(88,255,232,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(88,255,232,.05) 1px,transparent 1px);background-size:10% 10%,10% 10%,2% 2%,2% 2%}
+#hudEditSafe{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);border:1.5px dashed rgba(255,226,122,.36);border-radius:8px;pointer-events:none;box-sizing:border-box}
+#hudEditSafe:after{content:"SAFE AREA";position:absolute;right:6px;bottom:4px;font:800 8px system-ui;letter-spacing:.9px;color:rgba(255,226,122,.5)}
+
+/* Editor active item visuals */
+body.hud-editing .hud-edit-item{display:flex!important;visibility:visible!important;z-index:25!important;cursor:grab!important;touch-action:none!important;outline:1.5px dashed rgba(88,255,232,.84)!important;outline-offset:2px;user-select:none;-webkit-user-select:none}
+body.hud-editing .hud-edit-item.hud-sel{outline:2.5px solid #ffe27a!important;box-shadow:0 0 0 4px rgba(255,226,122,.26),0 0 18px rgba(88,255,232,.55)!important;z-index:26!important}
+body.hud-editing .hud-edit-item.hud-dragging{cursor:grabbing!important}
+body.hud-editing #abStrip .ab-slot,body.hud-editing #eqStrip .eq-btn,body.hud-editing .hud-edit-item *{pointer-events:none!important}
+body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing #weapHub:active,body.hud-editing .ab-slot:active,body.hud-editing .eq-btn:active{--hud-press:1}
+.hud-eq-ph{border-style:dashed!important;border-color:rgba(88,255,232,.7)!important;background:rgba(12,24,30,.72)!important;color:#86ffea!important;font:800 7.5px system-ui!important;letter-spacing:.4px}
+
+/* Compact Floating HUD Editor Toolbar (iPhone 13 landscape friendly) */
+#hudEditBar{position:fixed;z-index:28;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top));display:none;flex-direction:column;gap:5px;padding:7px 10px;border-radius:11px;background:rgba(11,19,28,.94);border:1.5px solid rgba(88,255,232,.48);box-shadow:0 10px 28px rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;touch-action:manipulation}
+#hudEditBar.bar-bottom{top:auto;bottom:calc(6px + env(safe-area-inset-bottom))}
+.heb-row{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+.heb-name{font:900 10px system-ui;letter-spacing:.9px;color:#ffe27a;background:rgba(76,56,14,.72);border:1px solid rgba(255,210,76,.55);border-radius:6px;padding:3px 7px;white-space:nowrap}
+.heb-coord{font:700 8.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8aa6ba;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heb-rng{display:flex;align-items:center;gap:5px;font:800 9px system-ui;color:#cfe4ef;white-space:nowrap}
+.heb-rng input[type="range"]{width:86px;height:20px;accent-color:#58ffe8;cursor:pointer;margin:0}
+.heb-rng b{min-width:34px;text-align:right;font:800 9px ui-monospace,SFMono-Regular,Menlo,monospace;color:#86ffea;font-variant-numeric:tabular-nums}
+.heb-btn{min-height:26px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(22,34,46,.92);color:#dceaf4;font:800 8.5px system-ui;letter-spacing:.45px;cursor:pointer;white-space:nowrap}
+.heb-btn:active{transform:scale(.95)}
+.heb-btn.on{background:#1a5e52;border-color:#58ffe8;color:#86ffea}
+.heb-btn.warn{border-color:rgba(255,176,32,.55);color:#ffe27a}
+.heb-btn.save{background:#1b7364;border-color:#58ffe8;color:#e6fff9}
+.heb-note{font:700 8px system-ui;color:#86ffea;text-align:center;min-height:10px;opacity:.92}
+@media(max-width:680px){
+  #hudEditBar{padding:5px 7px;gap:4px}
+  .heb-rng input[type="range"]{width:68px}
+  .heb-btn{padding:0 6px;font-size:8px}
+}
 </style>
 </head>
 <body>
@@ -729,6 +798,18 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
       <div class="st-lbl"><span>Crosshair</span><small>Style, color, size, outline, dynamic spread &amp; presets</small></div>
       <button class="st-opt act" id="stCrosshair" style="padding:5px 10px">CROSSHAIR</button>
     </div>
+    <div class="st-sec">HUD &amp; Controls</div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Screen Layout</span><small id="stHudPresetHint">Preset defaults for uncustomized controls</small></div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
+        <div class="st-seg" id="stHudPresets">
+          <button class="st-opt" data-hudpreset="compact">COMPACT</button>
+          <button class="st-opt" data-hudpreset="standard">STANDARD</button>
+          <button class="st-opt" data-hudpreset="wide">WIDE</button>
+        </div>
+        <button class="st-opt act" id="stEditHud" style="padding:5px 10px">EDIT HUD LAYOUT</button>
+      </div>
+    </div>
     <div class="st-foot"><button class="act-btn sec" id="stDone" style="padding:6px 14px;font-size:11px">DONE</button></div>
   </div>
 </div>
@@ -801,6 +882,27 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
       <button class="act-btn sec" id="xhDone" style="padding:5px 16px;font-size:10.5px">DONE</button>
     </div>
   </div>
+</div>
+
+<!-- Safe-Area Measurement Probe & Custom HUD Layout Editor Overlay -->
+<div id="hudSafeProbe" aria-hidden="true"></div>
+<div id="hudEditBg" aria-hidden="true"><div id="hudEditSafe"></div></div>
+<div id="hudEditBar" role="dialog" aria-label="HUD Layout Editor">
+  <div class="heb-row">
+    <span class="heb-name" id="hebName">FIRE</span>
+    <span class="heb-coord" id="hebCoord">X 90% · Y 68%</span>
+    <button class="heb-btn" id="hebSnap">GRID: OFF</button>
+    <button class="heb-btn" id="hebMoveBar">MOVE BAR ↓</button>
+    <button class="heb-btn warn" id="hebResetItem">RESET ITEM</button>
+    <button class="heb-btn warn" id="hebResetAll">RESET ALL</button>
+    <button class="heb-btn" id="hebCancel">CANCEL</button>
+    <button class="heb-btn save" id="hebSave">SAVE</button>
+  </div>
+  <div class="heb-row">
+    <label class="heb-rng">SIZE <input type="range" id="hebSize" min="70" max="160" step="1" value="100" aria-label="Button size percent"><b id="hebSizeVal">100%</b></label>
+    <label class="heb-rng">OPACITY <input type="range" id="hebOp" min="35" max="100" step="1" value="100" aria-label="Button opacity percent"><b id="hebOpVal">100%</b></label>
+  </div>
+  <div class="heb-note" id="hebNote">Tap any control to select · drag smoothly inside safe area</div>
 </div>
 
 <!-- Dependencies: Three.js r128 + GLTFLoader + PeerJS 1.5.5 (GitHub Pages Static P2P) -->
@@ -1094,7 +1196,8 @@ const ovlSettings = (() => {
     aimAssist: IS_TOUCH_DEVICE,
     gyroMode: 'off',
     gyroSens: 1.0,
-    gyroInvert: false
+    gyroInvert: false,
+    hudPreset: 'standard'
   };
   try {
     const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
@@ -1109,6 +1212,7 @@ const ovlSettings = (() => {
       if (raw.gyroMode === 'off' || raw.gyroMode === 'ads' || raw.gyroMode === 'on') def.gyroMode = raw.gyroMode;
       if (raw.gyroSens !== undefined) def.gyroSens = Math.round(_clampNum(raw.gyroSens, 0.2, 2.5, 1.0) * 100) / 100;
       if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
+      if (raw.hudPreset === 'compact' || raw.hudPreset === 'standard' || raw.hudPreset === 'wide') def.hudPreset = raw.hudPreset;
     }
   } catch (_) {}
   return def;
@@ -1116,6 +1220,7 @@ const ovlSettings = (() => {
 function _saveOvlSettings() {
   try { _writeLs('ovl_settings', JSON.stringify(ovlSettings)); } catch (_) {}
 }
+let hudEditOpen = false;
 function isSettingsOpen() {
   const sm = $('settingsModal');
   return !!(sm && sm.style.display === 'flex');
@@ -1124,8 +1229,11 @@ function isCrosshairOpen() {
   const xm = $('xhModal');
   return !!(xm && xm.style.display === 'flex');
 }
+function isHudEditOpen() {
+  return !!hudEditOpen;
+}
 function isAnyModalOpen() {
-  return isSettingsOpen() || isCrosshairOpen();
+  return isSettingsOpen() || isCrosshairOpen() || isHudEditOpen();
 }
 
 // =========================================================================
@@ -1663,6 +1771,14 @@ function syncSettingsUi() {
     sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
     sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
     sm.querySelectorAll('[data-gyro]').forEach(b => b.classList.toggle('act', b.dataset.gyro === ovlSettings.gyroMode));
+    sm.querySelectorAll('[data-hudpreset]').forEach(b => b.classList.toggle('act', b.dataset.hudpreset === ovlSettings.hudPreset));
+  }
+  const hph = $('stHudPresetHint');
+  if (hph) {
+    const cnt = typeof getHudOverrideCount === 'function' ? getHudOverrideCount() : 0;
+    hph.textContent = cnt > 0
+      ? `${cnt} custom override${cnt === 1 ? '' : 's'} active · presets keep custom items separate`
+      : 'Preset defaults for all touch controls (tap Edit to customize)';
   }
   syncFovReadout();
   const ol = $('stOutline');
@@ -1749,7 +1865,11 @@ if ($('settingsModal')) {
   $('settingsModal').querySelectorAll('[data-gyro]').forEach(b => {
     b.onclick = () => setGyroMode(b.dataset.gyro);
   });
+  $('settingsModal').querySelectorAll('[data-hudpreset]').forEach(b => {
+    b.onclick = () => { if (typeof setHudPreset === 'function') setHudPreset(b.dataset.hudpreset); };
+  });
 }
+if ($('stEditHud')) $('stEditHud').onclick = () => { if (typeof openHudEditor === 'function') openHudEditor(true); };
 if ($('stFov')) $('stFov').oninput = e => {
   const v = Math.max(50, Math.min(70, Math.round(Number(e.target.value) || 60)));
   ovlSettings.fov = v;
@@ -4353,7 +4473,7 @@ function button(id, label, iconKey, css, fn, extraCls = '') {
   b.innerHTML = `${ico}<span class="b-lbl">${label}</span>`;
   b.style.cssText = css;
   document.body.append(b);
-  b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); fn(e); };
+  b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; fn(e); };
   return btn[id] = b;
 }
 function setBtnContent(b, iconKey, label) {
@@ -4383,9 +4503,9 @@ if ($('midBotStack')) {
   if (btn.a) $('midBotStack').insertBefore(btn.a, $('specNote'));
   if (btn.sp) $('midBotStack').appendChild(btn.sp);
 }
-$('pickupBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); pickupNearestGun(); };
-$('dropCoreBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); dropCoreAction(); };
-$('silentArmBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); toggleSilentArmMode(); };
+$('pickupBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; pickupNearestGun(); };
+$('dropCoreBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; dropCoreAction(); };
+$('silentArmBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; toggleSilentArmMode(); };
 
 const weapHub = $('weapHub'), weapWheel = $('weapWheel');
 const wwOpts = { 1: weapWheel.querySelector('.ww-up'), 0: weapWheel.querySelector('.ww-dn'), 3: weapWheel.querySelector('.ww-lt'), 2: weapWheel.querySelector('.ww-rt') };
@@ -4402,7 +4522,7 @@ function setWheelHi(idx) {
 }
 weapHub.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation();
-  if (menu || hp <= 0 || boardOpen || buyOpen || isAnyModalOpen()) return;
+  if (hudEditOpen || menu || hp <= 0 || boardOpen || buyOpen || isAnyModalOpen()) return;
   wheelPtr = e.pointerId; wheelX = e.clientX; wheelY = e.clientY;
   weapHub.setPointerCapture?.(e.pointerId);
   weapWheel.style.left = Math.min(innerWidth - 102, Math.max(102, wheelX)) + 'px';
@@ -4410,27 +4530,29 @@ weapHub.addEventListener('pointerdown', e => {
   weapWheel.style.display = 'block'; setWheelHi(-1);
 });
 weapHub.addEventListener('pointermove', e => {
+  if (hudEditOpen) return;
   if (e.pointerId !== wheelPtr) return;
   const dx = e.clientX - wheelX, dy = e.clientY - wheelY;
   if (Math.hypot(dx, dy) < 22) { setWheelHi(-1); return; }
   if (Math.abs(dx) > Math.abs(dy)) setWheelHi(dx < 0 ? 3 : 2); else setWheelHi(dy < 0 ? 1 : 0);
 });
 function endWheel(e) {
+  if (hudEditOpen) { wheelPtr = null; weapWheel.style.display = 'none'; return; }
   if (e.pointerId !== wheelPtr) return;
   wheelPtr = null; weapWheel.style.display = 'none';
   if (wheelSel >= 0) equip(wheelSel); else equip(cur === 3 ? lastGun : 3);
 }
 weapHub.addEventListener('pointerup', endWheel);
 weapHub.addEventListener('pointercancel', endWheel);
-$('ab0').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); use(0, e.pointerId, e.clientY, e.currentTarget); });
-$('ab1').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); use(1, e.pointerId, e.clientY, e.currentTarget); });
-$('menuPill').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); returnToLobby(); });
+$('ab0').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; use(0, e.pointerId, e.clientY, e.currentTarget); });
+$('ab1').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; use(1, e.pointerId, e.clientY, e.currentTarget); });
+$('menuPill').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; returnToLobby(); });
 
 let joyId = null, jx = 0, jy = 0;
 const J = $('joy'), JK = $('joyKnob');
 function resetInputs() {
   joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none';
-  fire = false; useId = null; btn.f.style.transform = '';
+  fire = false; useId = null; if (btn.f) btn.f.style.setProperty('--hud-drag-y', '0px');
   smoothLookX = 0; smoothLookY = 0;
   resetGyroState();
   wheelPtr = null; weapWheel.style.display = 'none';
@@ -4439,10 +4561,10 @@ function resetInputs() {
 }
 addEventListener('blur', resetInputs);
 document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); });
-addEventListener('touchend', e => { if (e.touches.length === 0) { joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none'; fire = false; btn.f.style.transform = ''; for (const k in look) delete look[k]; } }, { passive: true });
+addEventListener('touchend', e => { if (e.touches.length === 0) { joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none'; fire = false; if (btn.f) btn.f.style.setProperty('--hud-drag-y', '0px'); for (const k in look) delete look[k]; } }, { passive: true });
 addEventListener('touchcancel', e => { if (e.touches.length === 0) resetInputs(); }, { passive: true });
 addEventListener('pointerdown', e => {
-  if (e.target !== R.domElement || menu || boardOpen || buyOpen || isAnyModalOpen()) return;
+  if (hudEditOpen || e.target !== R.domElement || menu || boardOpen || buyOpen || isAnyModalOpen()) return;
   if (hp <= 0) { if (!isFFA()) nextSpec(); return; }
   if (e.pointerType === 'mouse') {
     if (!document.pointerLockElement && R.domElement.requestPointerLock) R.domElement.requestPointerLock();
@@ -4470,6 +4592,7 @@ function turn(dx, dy, s, isTouch = false) {
   swayY = Math.max(-0.035, Math.min(0.035, swayY + ryD * 0.22));
 }
 addEventListener('pointermove', e => {
+  if (hudEditOpen) return;
   if (hold && hold.id === e.pointerId) { const stepY = e.clientY - hold.lastY; hold.lastY = e.clientY; hold.dy = e.clientY - hold.y0; hold.a -= stepY * 0.018; return; }
   if (e.pointerId === joyId) {
     const rawX = e.clientX - jx, rawY = e.clientY - jy, dist = Math.hypot(rawX, rawY), lim = 44;
@@ -4480,22 +4603,24 @@ addEventListener('pointermove', e => {
   const l = look[e.pointerId];
   if (l) {
     const dx = e.clientX - l[0], dy = e.clientY - l[1];
-    if (l[2]) { l[3] ??= l[1]; btn.f.style.transform = `translateY(${Math.max(-40, Math.min(40, e.clientY - l[3]))}px)`; }
+    if (l[2]) { l[3] ??= l[1]; btn.f.style.setProperty('--hud-drag-y', `${Math.max(-40, Math.min(40, e.clientY - l[3]))}px`); }
     if (l[4]) { smoothLookX += dx; smoothLookY += dy; }
     else { turn(dx, dy, 0.0056, false); }
     l[0] = e.clientX; l[1] = e.clientY;
   }
 });
 function up(e) {
+  if (hudEditOpen) return;
   if (hold && hold.id === e.pointerId) placeWall();
   if (e.pointerId === useId) useId = null;
-  if (look[e.pointerId]?.[2]) btn.f.style.transform = '';
+  if (look[e.pointerId]?.[2] && btn.f) btn.f.style.setProperty('--hud-drag-y', '0px');
   if (e.pointerId === joyId) { joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none'; }
   else { if (look[e.pointerId]?.[2] || e.pointerType === 'mouse') fire = false; delete look[e.pointerId]; }
 }
 addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'INPUT') return; e.preventDefault(); });
 addEventListener('keydown', e => {
   if (e.code === 'Escape') {
+    if (isHudEditOpen()) { e.preventDefault(); closeHudEditor(false); return; }
     if (isCrosshairOpen()) { e.preventDefault(); closeCrosshairEditor(); return; }
     if (isSettingsOpen()) { e.preventDefault(); closeSettings(); return; }
   }
@@ -4527,6 +4652,497 @@ addEventListener('keyup', e => {
   if (e.code === 'Tab') { boardOpen = false; renderBoard(); return; }
   keys[e.code] = 0;
 });
+
+// =========================================================================
+// CUSTOM DRAGGABLE & RESIZABLE HUD LAYOUT EDITOR (ovl_hud_layout)
+// =========================================================================
+const HUD_LAYOUT_LS_KEY = 'ovl_hud_layout';
+const HUD_SCALE_MIN = 0.70, HUD_SCALE_MAX = 1.60;
+const HUD_OP_MIN = 0.35, HUD_OP_MAX = 1.00;
+const HUD_CUSTOM_ITEMS = [
+  { id: 'fire',     label: 'FIRE',         el: btn.f,            defW: 68,  defH: 68, reparent: false },
+  { id: 'rld',      label: 'RLD',          el: btn.r,            defW: 44,  defH: 44, reparent: false },
+  { id: 'crch',     label: 'CRCH',         el: btn.c,            defW: 42,  defH: 42, reparent: false },
+  { id: 'walk',     label: 'WALK',         el: btn.w,            defW: 42,  defH: 42, reparent: false },
+  { id: 'jmp',      label: 'JMP',          el: btn.j,            defW: 44,  defH: 44, reparent: false },
+  { id: 'ads',      label: 'ADS',          el: btn.s,            defW: 44,  defH: 44, reparent: false },
+  { id: 'weapHub',  label: 'WEAPON WHEEL', el: $('weapHub'),     defW: 56,  defH: 56, reparent: false },
+  { id: 'arm',      label: 'HOLD: ARM',    el: btn.a,            defW: 112, defH: 36, reparent: true  },
+  { id: 'dropCore', label: 'DROP CORE',    el: $('dropCoreBtn'), defW: 108, defH: 36, reparent: false },
+  { id: 'dropGun',  label: 'DROP GUN',     el: btn.d,            defW: 94,  defH: 38, reparent: false },
+  { id: 'abStrip',  label: 'ABILITIES',    el: $('abStrip'),     defW: 94,  defH: 44, reparent: true  },
+  { id: 'eqStrip',  label: 'EQUIPMENT',    el: $('eqStrip'),     defW: 88,  defH: 42, reparent: false }
+];
+const HUD_ITEM_MAP = {};
+HUD_CUSTOM_ITEMS.forEach(it => {
+  if (!it.el) return;
+  it._origParent = it.el.parentNode;
+  it._origNext = it.el.nextSibling;
+  it._baseW = it.defW;
+  it._baseH = it.defH;
+  it._savedDisp = '';
+  HUD_ITEM_MAP[it.id] = it;
+});
+
+function sanitizeHudEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const xPct = Number(raw.xPct), yPct = Number(raw.yPct);
+  if (!Number.isFinite(xPct) || !Number.isFinite(yPct)) return null;
+  return {
+    xPct: Math.max(0, Math.min(1, xPct)),
+    yPct: Math.max(0, Math.min(1, yPct)),
+    scale: Math.round(_clampNum(raw.scale, HUD_SCALE_MIN, HUD_SCALE_MAX, 1.0) * 100) / 100,
+    opacity: Math.round(_clampNum(raw.opacity, HUD_OP_MIN, HUD_OP_MAX, 1.0) * 100) / 100
+  };
+}
+function loadHudLayout() {
+  const out = {};
+  try {
+    const raw = JSON.parse(_readLs(HUD_LAYOUT_LS_KEY, '{}') || '{}');
+    if (raw && typeof raw === 'object') {
+      HUD_CUSTOM_ITEMS.forEach(it => {
+        const clean = sanitizeHudEntry(raw[it.id]);
+        if (clean) out[it.id] = clean;
+      });
+    }
+  } catch (_) {}
+  return out;
+}
+function saveHudLayoutStore(map) {
+  try {
+    const keys = Object.keys(map || {});
+    if (!keys.length) {
+      try { localStorage.removeItem(HUD_LAYOUT_LS_KEY); } catch (_) { _writeLs(HUD_LAYOUT_LS_KEY, '{}'); }
+    } else {
+      _writeLs(HUD_LAYOUT_LS_KEY, JSON.stringify(map));
+    }
+  } catch (_) {}
+}
+function cloneHudLayout(map) {
+  const out = {};
+  Object.keys(map || {}).forEach(k => {
+    const c = sanitizeHudEntry(map[k]);
+    if (c) out[k] = c;
+  });
+  return out;
+}
+
+let hudLayout = loadHudLayout();
+let hudDraft = null;
+let hudSelId = 'fire';
+let hudSnapGrid = false;
+let hudBarBottom = false;
+let hudReturnToSettings = false;
+let hudDragState = null;
+let hudEditNoteTimer = null;
+let hudEqPhInjected = false;
+let hudOrientTimer = null;
+
+function getHudOverrideCount() {
+  return Object.keys(hudLayout).length;
+}
+function getSafeInsets() {
+  const p = $('hudSafeProbe');
+  if (!p) return { top: 0, right: 0, bottom: 0, left: 0 };
+  const cs = getComputedStyle(p);
+  return {
+    top: parseFloat(cs.paddingTop) || 0,
+    right: parseFloat(cs.paddingRight) || 0,
+    bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0
+  };
+}
+function measureItemBaseSize(it) {
+  if (!it || !it.el) return { w: 44, h: 44 };
+  const ow = it.el.offsetWidth, oh = it.el.offsetHeight;
+  if (ow > 4 && oh > 4) {
+    it._baseW = ow;
+    it._baseH = oh;
+  }
+  return { w: it._baseW || it.defW, h: it._baseH || it.defH };
+}
+function clampHudCenter(it, cx, cy, scale) {
+  const safe = getSafeInsets();
+  const pad = 4;
+  const vw = Math.max(1, innerWidth), vh = Math.max(1, innerHeight);
+  const { w, h } = measureItemBaseSize(it);
+  const halfW = (w * scale) / 2;
+  const halfH = (h * scale) / 2;
+  const minX = safe.left + pad + halfW;
+  const maxX = vw - safe.right - pad - halfW;
+  const minY = safe.top + pad + halfH;
+  const maxY = vh - safe.bottom - pad - halfH;
+  return {
+    cx: minX <= maxX ? Math.max(minX, Math.min(maxX, cx)) : vw / 2,
+    cy: minY <= maxY ? Math.max(minY, Math.min(maxY, cy)) : vh / 2,
+    w, h, vw, vh
+  };
+}
+function _restoreItemParent(it) {
+  if (!it || !it.reparent || !it.el || !it._origParent) return;
+  if (it.el.parentNode !== it._origParent) {
+    if (it._origNext && it._origNext.parentNode === it._origParent) {
+      it._origParent.insertBefore(it.el, it._origNext);
+    } else {
+      it._origParent.appendChild(it.el);
+    }
+  }
+}
+function _liftItemToBody(it) {
+  if (!it || !it.reparent || !it.el) return;
+  if (it.el.parentNode !== document.body) {
+    document.body.appendChild(it.el);
+  }
+}
+function clearItemCustomStyle(it) {
+  if (!it || !it.el) return;
+  const s = it.el.style;
+  it.el.classList.remove('hud-custom-pos');
+  s.left = '';
+  s.top = '';
+  s.right = '';
+  s.bottom = '';
+  s.margin = '';
+  s.setProperty('--hud-scale', '1');
+  s.setProperty('--hud-op', '1');
+  if (!hudEditOpen) _restoreItemParent(it);
+}
+function applyItemCustomEntry(it, entry) {
+  if (!it || !it.el || !entry) return null;
+  if (it.reparent) _liftItemToBody(it);
+  it.el.classList.add('hud-custom-pos');
+  const clamped = clampHudCenter(it, entry.xPct * innerWidth, entry.yPct * innerHeight, entry.scale);
+  const s = it.el.style;
+  s.left = (clamped.cx - clamped.w / 2).toFixed(1) + 'px';
+  s.top = (clamped.cy - clamped.h / 2).toFixed(1) + 'px';
+  s.right = 'auto';
+  s.bottom = 'auto';
+  s.margin = '0';
+  s.setProperty('--hud-scale', String(entry.scale));
+  s.setProperty('--hud-op', String(entry.opacity));
+  return clamped;
+}
+function applyHudPresetClass() {
+  if (!document.body) return;
+  const p = ovlSettings.hudPreset || 'standard';
+  document.body.classList.remove('hud-preset-compact', 'hud-preset-standard', 'hud-preset-wide');
+  document.body.classList.add('hud-preset-' + p);
+}
+function applyHudLayout(sourceMap) {
+  applyHudPresetClass();
+  const active = sourceMap || (hudEditOpen && hudDraft ? hudDraft : hudLayout);
+  HUD_CUSTOM_ITEMS.forEach(it => {
+    if (!it.el) return;
+    const entry = active[it.id];
+    if (entry) applyItemCustomEntry(it, entry);
+    else clearItemCustomStyle(it);
+  });
+}
+function setHudPreset(preset) {
+  if (preset !== 'compact' && preset !== 'standard' && preset !== 'wide') return;
+  ovlSettings.hudPreset = preset;
+  _saveOvlSettings();
+  applyHudLayout();
+  syncSettingsUi();
+}
+function _flashEditorNote(msg) {
+  const n = $('hebNote');
+  if (!n) return;
+  n.textContent = msg;
+  if (hudEditNoteTimer) clearTimeout(hudEditNoteTimer);
+  hudEditNoteTimer = setTimeout(() => {
+    if (hudEditOpen && $('hebNote')) {
+      $('hebNote').textContent = 'Tap any control to select · drag smoothly inside safe area';
+    }
+  }, 1900);
+}
+function _ensureItemDraftEntry(it) {
+  if (!hudDraft) hudDraft = cloneHudLayout(hudLayout);
+  if (hudDraft[it.id]) return hudDraft[it.id];
+  const r = it.el.getBoundingClientRect();
+  const cx = r.width > 4 ? r.left + r.width / 2 : innerWidth / 2;
+  const cy = r.height > 4 ? r.top + r.height / 2 : innerHeight / 2;
+  const clamped = clampHudCenter(it, cx, cy, 1.0);
+  const entry = {
+    xPct: Math.round((clamped.cx / clamped.vw) * 10000) / 10000,
+    yPct: Math.round((clamped.cy / clamped.vh) * 10000) / 10000,
+    scale: 1.0,
+    opacity: 1.0
+  };
+  hudDraft[it.id] = entry;
+  return entry;
+}
+function _syncEditorToolbar() {
+  const it = HUD_ITEM_MAP[hudSelId] || HUD_CUSTOM_ITEMS[0];
+  if (!it) return;
+  HUD_CUSTOM_ITEMS.forEach(x => x.el && x.el.classList.toggle('hud-sel', x.id === it.id));
+  const entry = hudDraft && hudDraft[it.id];
+  const scale = entry ? entry.scale : 1.0;
+  const op = entry ? entry.opacity : 1.0;
+  let xPct = entry ? entry.xPct : 0.5;
+  let yPct = entry ? entry.yPct : 0.5;
+  if (!entry && it.el) {
+    const r = it.el.getBoundingClientRect();
+    if (r.width > 4 && innerWidth > 0 && innerHeight > 0) {
+      xPct = (r.left + r.width / 2) / innerWidth;
+      yPct = (r.top + r.height / 2) / innerHeight;
+    }
+  }
+  const nm = $('hebName'); if (nm) nm.textContent = it.label;
+  const cd = $('hebCoord'); if (cd) cd.textContent = `X ${Math.round(xPct * 100)}% · Y ${Math.round(yPct * 100)}%`;
+  const sz = $('hebSize'), szv = $('hebSizeVal');
+  const sp = Math.round(scale * 100);
+  if (sz) sz.value = String(sp);
+  if (szv) szv.textContent = sp + '%';
+  const opEl = $('hebOp'), opv = $('hebOpVal');
+  const opP = Math.round(op * 100);
+  if (opEl) opEl.value = String(opP);
+  if (opv) opv.textContent = opP + '%';
+  const sn = $('hebSnap');
+  if (sn) { sn.textContent = hudSnapGrid ? 'GRID: 2%' : 'GRID: OFF'; sn.classList.toggle('on', hudSnapGrid); }
+  const mb = $('hebMoveBar');
+  if (mb) mb.textContent = hudBarBottom ? 'MOVE BAR ↑' : 'MOVE BAR ↓';
+}
+function _injectEqPlaceholders() {
+  const eq = $('eqStrip');
+  if (!eq || eq.querySelector('.eq-btn')) return;
+  hudEqPhInjected = true;
+  eq.innerHTML = `<button class="eq-btn hud-eq-ph" type="button">${HUD_ICO.smoke || ''}<span class="eq-lbl">SMK</span></button><button class="eq-btn hud-eq-ph" type="button">${HUD_ICO.flash || ''}<span class="eq-lbl">FLS</span></button>`;
+}
+function _removeEqPlaceholders() {
+  if (!hudEqPhInjected) return;
+  hudEqPhInjected = false;
+  const eq = $('eqStrip');
+  if (eq && eq.querySelector('.hud-eq-ph')) eq.innerHTML = '';
+}
+function _placeReparentedAtPreset(it, snap) {
+  if (!it || !it.el || !it.reparent) return;
+  const cx = snap ? snap.cx : innerWidth * 0.5;
+  const cy = snap ? snap.cy : (it.id === 'abStrip' ? innerHeight - 30 : innerHeight - 92);
+  _liftItemToBody(it);
+  // Apply fixed positioning BEFORE measuring so flex containers shrink-to-fit instead of spanning 100vw
+  it.el.classList.add('hud-custom-pos');
+  const s = it.el.style;
+  s.left = '0px'; s.top = '0px'; s.right = 'auto'; s.bottom = 'auto'; s.margin = '0';
+  const cl = clampHudCenter(it, cx, cy, 1.0);
+  s.left = (cl.cx - cl.w / 2).toFixed(1) + 'px';
+  s.top = (cl.cy - cl.h / 2).toFixed(1) + 'px';
+  s.setProperty('--hud-scale', '1');
+  s.setProperty('--hud-op', '1');
+}
+function openHudEditor(fromSettings = false) {
+  if (hudEditOpen) return;
+  resetInputs();
+  try { document.exitPointerLock?.(); } catch (_) {}
+  hudReturnToSettings = !!fromSettings;
+  const sm = $('settingsModal');
+  if (sm && sm.style.display === 'flex') sm.style.display = 'none';
+  hudDraft = cloneHudLayout(hudLayout);
+  hudEditOpen = true;
+  hudSelId = HUD_ITEM_MAP[hudSelId] ? hudSelId : 'fire';
+  if (document.body) document.body.classList.add('hud-editing');
+  if ($('hudEditBg')) $('hudEditBg').style.display = 'block';
+  if ($('hudEditBar')) {
+    $('hudEditBar').style.display = 'flex';
+    $('hudEditBar').classList.toggle('bar-bottom', hudBarBottom);
+  }
+  _injectEqPlaceholders();
+  // Capture natural preset centers before lifting reparented items out of transformed flex stacks
+  const presetSnap = {};
+  HUD_CUSTOM_ITEMS.forEach(it => {
+    if (!it.el) return;
+    it._savedDisp = it.el.style.display;
+    it.el.classList.add('hud-edit-item');
+    if (it.reparent && !hudDraft[it.id]) {
+      const prevParent = it.el.parentNode;
+      const r = it.el.getBoundingClientRect();
+      if (r.width > 4 && r.height > 4) {
+        presetSnap[it.id] = { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+      } else if (prevParent && prevParent.id === 'botHud') {
+        presetSnap[it.id] = { cx: innerWidth * 0.5, cy: innerHeight - 30 };
+      } else {
+        presetSnap[it.id] = { cx: innerWidth * 0.5, cy: innerHeight - 92 };
+      }
+    }
+  });
+  HUD_CUSTOM_ITEMS.forEach(it => {
+    if (!it.el) return;
+    it.el.style.setProperty('--hud-drag-y', '0px');
+    measureItemBaseSize(it);
+    if (hudDraft[it.id]) {
+      applyItemCustomEntry(it, hudDraft[it.id]);
+    } else if (it.reparent && presetSnap[it.id]) {
+      _placeReparentedAtPreset(it, presetSnap[it.id]);
+    } else {
+      clearItemCustomStyle(it);
+    }
+  });
+  _syncEditorToolbar();
+}
+function closeHudEditor(commit = false) {
+  if (!hudEditOpen) return;
+  if (commit && hudDraft) {
+    hudLayout = cloneHudLayout(hudDraft);
+    saveHudLayoutStore(hudLayout);
+  }
+  hudEditOpen = false;
+  hudDragState = null;
+  hudDraft = null;
+  if (hudEditNoteTimer) { clearTimeout(hudEditNoteTimer); hudEditNoteTimer = null; }
+  if (document.body) document.body.classList.remove('hud-editing');
+  if ($('hudEditBg')) $('hudEditBg').style.display = 'none';
+  if ($('hudEditBar')) $('hudEditBar').style.display = 'none';
+  _removeEqPlaceholders();
+  HUD_CUSTOM_ITEMS.forEach(it => {
+    if (!it.el) return;
+    it.el.classList.remove('hud-edit-item', 'hud-sel', 'hud-dragging');
+    it.el.style.display = it._savedDisp || '';
+  });
+  applyHudLayout(hudLayout);
+  if (typeof renderEqStrip === 'function') renderEqStrip();
+  if (typeof setHudMode === 'function') setHudMode(hp > 0);
+  syncSettingsUi();
+  if (hudReturnToSettings) {
+    hudReturnToSettings = false;
+    const sm = $('settingsModal');
+    if (sm) sm.style.display = 'flex';
+  }
+}
+function _onHudItemPointerDown(it, e) {
+  if (!hudEditOpen || !it || !it.el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  hudSelId = it.id;
+  const entry = _ensureItemDraftEntry(it);
+  const clamped = applyItemCustomEntry(it, entry);
+  const startCx = clamped ? clamped.cx : (entry.xPct * innerWidth);
+  const startCy = clamped ? clamped.cy : (entry.yPct * innerHeight);
+  hudDragState = {
+    id: it.id,
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    startCx,
+    startCy
+  };
+  it.el.classList.add('hud-dragging');
+  try { it.el.setPointerCapture?.(e.pointerId); } catch (_) {}
+  _syncEditorToolbar();
+}
+function _onHudItemPointerMove(it, e) {
+  if (!hudEditOpen || !hudDragState || hudDragState.id !== it.id || hudDragState.pointerId !== e.pointerId) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const entry = _ensureItemDraftEntry(it);
+  let rawCx = hudDragState.startCx + (e.clientX - hudDragState.startX);
+  let rawCy = hudDragState.startCy + (e.clientY - hudDragState.startY);
+  if (hudSnapGrid) {
+    const stepX = Math.max(1, innerWidth * 0.02);
+    const stepY = Math.max(1, innerHeight * 0.02);
+    rawCx = Math.round(rawCx / stepX) * stepX;
+    rawCy = Math.round(rawCy / stepY) * stepY;
+  }
+  const cl = clampHudCenter(it, rawCx, rawCy, entry.scale);
+  entry.xPct = Math.round((cl.cx / cl.vw) * 10000) / 10000;
+  entry.yPct = Math.round((cl.cy / cl.vh) * 10000) / 10000;
+  applyItemCustomEntry(it, entry);
+  _syncEditorToolbar();
+}
+function _onHudItemPointerUp(it, e) {
+  if (!hudDragState || hudDragState.id !== it.id || hudDragState.pointerId !== e.pointerId) return;
+  if (hudEditOpen) { e.preventDefault(); e.stopPropagation(); }
+  it.el.classList.remove('hud-dragging');
+  hudDragState = null;
+}
+HUD_CUSTOM_ITEMS.forEach(it => {
+  if (!it.el) return;
+  it.el.addEventListener('pointerdown', e => _onHudItemPointerDown(it, e), true);
+  it.el.addEventListener('pointermove', e => _onHudItemPointerMove(it, e), true);
+  it.el.addEventListener('pointerup', e => _onHudItemPointerUp(it, e), true);
+  it.el.addEventListener('pointercancel', e => _onHudItemPointerUp(it, e), true);
+});
+
+if ($('hebSize')) $('hebSize').oninput = e => {
+  if (!hudEditOpen) return;
+  const it = HUD_ITEM_MAP[hudSelId]; if (!it) return;
+  const entry = _ensureItemDraftEntry(it);
+  entry.scale = Math.round(_clampNum(Number(e.target.value) / 100, HUD_SCALE_MIN, HUD_SCALE_MAX, 1.0) * 100) / 100;
+  const cl = applyItemCustomEntry(it, entry);
+  if (cl) {
+    entry.xPct = Math.round((cl.cx / cl.vw) * 10000) / 10000;
+    entry.yPct = Math.round((cl.cy / cl.vh) * 10000) / 10000;
+  }
+  _syncEditorToolbar();
+};
+if ($('hebOp')) $('hebOp').oninput = e => {
+  if (!hudEditOpen) return;
+  const it = HUD_ITEM_MAP[hudSelId]; if (!it) return;
+  const entry = _ensureItemDraftEntry(it);
+  entry.opacity = Math.round(_clampNum(Number(e.target.value) / 100, HUD_OP_MIN, HUD_OP_MAX, 1.0) * 100) / 100;
+  applyItemCustomEntry(it, entry);
+  _syncEditorToolbar();
+};
+if ($('hebSnap')) $('hebSnap').onclick = () => {
+  hudSnapGrid = !hudSnapGrid;
+  _syncEditorToolbar();
+  _flashEditorNote(hudSnapGrid ? 'Snap to 2% grid ON' : 'Free drag (grid snap OFF)');
+};
+if ($('hebMoveBar')) $('hebMoveBar').onclick = () => {
+  hudBarBottom = !hudBarBottom;
+  const bar = $('hudEditBar');
+  if (bar) bar.classList.toggle('bar-bottom', hudBarBottom);
+  _syncEditorToolbar();
+};
+if ($('hebResetItem')) $('hebResetItem').onclick = () => {
+  if (!hudEditOpen) return;
+  const it = HUD_ITEM_MAP[hudSelId]; if (!it) return;
+  if (hudDraft) delete hudDraft[it.id];
+  clearItemCustomStyle(it);
+  if (it.reparent) {
+    // Re-measure natural preset position in its flex stack while keeping it editable
+    _restoreItemParent(it);
+    const r = it.el.getBoundingClientRect();
+    const snap = (r.width > 4 && r.height > 4) ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2 } : null;
+    _placeReparentedAtPreset(it, snap);
+  }
+  _syncEditorToolbar();
+  _flashEditorNote(`Reset ${it.label} to ${ovlSettings.hudPreset.toUpperCase()} preset default`);
+};
+if ($('hebResetAll')) $('hebResetAll').onclick = () => {
+  hudDraft = {};
+  hudLayout = {};
+  saveHudLayoutStore(hudLayout);
+  HUD_CUSTOM_ITEMS.forEach(it => {
+    if (!it.el) return;
+    clearItemCustomStyle(it);
+    if (it.reparent && hudEditOpen) {
+      _restoreItemParent(it);
+      const r = it.el.getBoundingClientRect();
+      const snap = (r.width > 4 && r.height > 4) ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2 } : null;
+      _placeReparentedAtPreset(it, snap);
+    }
+  });
+  _syncEditorToolbar();
+  syncSettingsUi();
+  _flashEditorNote(`All controls reset to ${ovlSettings.hudPreset.toUpperCase()} preset · ovl_hud_layout cleared`);
+};
+if ($('hebCancel')) $('hebCancel').onclick = () => closeHudEditor(false);
+if ($('hebSave')) $('hebSave').onclick = () => closeHudEditor(true);
+
+function _scheduleHudReclamp() {
+  applyHudLayout();
+  if (hudEditOpen) _syncEditorToolbar();
+  if (hudOrientTimer) clearTimeout(hudOrientTimer);
+  hudOrientTimer = setTimeout(() => {
+    hudOrientTimer = null;
+    applyHudLayout();
+    if (hudEditOpen) _syncEditorToolbar();
+  }, 180);
+}
+window.addEventListener('orientationchange', _scheduleHudReclamp, { passive: true });
+document.addEventListener('fullscreenchange', _scheduleHudReclamp);
+document.addEventListener('webkitfullscreenchange', _scheduleHudReclamp);
+applyHudLayout();
 
 // =========================================================================
 // 5. PEERJS ONLINE MULTIPLAYER ROOMS (STATIC GITHUB PAGES P2P)
@@ -7717,7 +8333,7 @@ function clearFxPools() {
 
 function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
-  menu = 1; boardOpen = false; buyOpen = false; exitAds(); closeCrosshairEditor(); closeSettings(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
+  menu = 1; boardOpen = false; buyOpen = false; exitAds(); if (typeof closeHudEditor === 'function') closeHudEditor(false); closeCrosshairEditor(); closeSettings(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
   clearFxPools(); clearAllDeployables(); resetCoreState(); resetMapSystems();
   feed.length = 0; renderFeed();
   flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
@@ -7936,7 +8552,7 @@ function shoot() {
   if (getAdsMode(w.id) === 'sniper') exitAds();
 }
 
-function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); if (typeof syncFovReadout === 'function') syncFovReadout(); }
+function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); if (typeof syncFovReadout === 'function') syncFovReadout(); if (typeof applyHudLayout === 'function') { applyHudLayout(); if (typeof hudEditOpen !== 'undefined' && hudEditOpen && typeof _syncEditorToolbar === 'function') _syncEditorToolbar(); } }
 addEventListener('resize', size); size();
 
 function getSpec() {
@@ -7957,6 +8573,7 @@ $('board').onpointerdown = e => { if (e.target === $('board')) { e.preventDefaul
 const combatIds = ['f', 'r', 'c', 'w', 'j', 's'];
 function setHudMode(alive) {
   if (document.body) document.body.classList.toggle('in-lobby', !!menu);
+  if (typeof hudEditOpen !== 'undefined' && hudEditOpen) return;
   const inGame = !menu && !boardOpen && !buyOpen;
   const showC = alive && inGame;
   const showBuyBtn = alive && inGame && !isFFA() && wait > 0 && over <= 0;
@@ -8205,7 +8822,7 @@ function step(dt) {
   const nearRelay = isNearPowerRelay();
   const holdingUse = (useId !== null || keys.KeyE);
   const pp = $('plantPrompt'), ppText = $('ppText'), ppBarWrap = $('ppBarWrap'), ppBar = $('ppBar'), ppMark = $('ppMark'), sBtn = $('silentArmBtn');
-  btn.a.style.display = (inZone || nearDef || (overcharging && armed) || nearDoor || nearRelay) ? 'flex' : 'none';
+  if (!hudEditOpen) btn.a.style.display = (inZone || nearDef || (overcharging && armed) || nearDoor || nearRelay) ? 'flex' : 'none';
   isLocalDefusing = false;
 
   if (overcharging) {

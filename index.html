@@ -1697,6 +1697,8 @@ R.toneMapping = T.ACESFilmicToneMapping;
 R.toneMappingExposure = 1.08;
 R.shadowMap.enabled = true;
 R.shadowMap.type = T.PCFSoftShadowMap;
+R.autoClear = false;
+R.info.autoReset = false;
 document.body.prepend(R.domElement);
 
 const S = new T.Scene();
@@ -1727,6 +1729,25 @@ S.add(sun);
 const coolBounce = new T.DirectionalLight(0x8bb6e8, BASE_COOL);
 coolBounce.position.set(44, 26, -46);
 S.add(coolBounce);
+
+// Second-pass viewmodel scene (rendered after clearDepth() so guns/hands NEVER clip walls or cover)
+const vmScene = new T.Scene();
+const vmCam = new T.PerspectiveCamera(58, 1, 0.02, 8);
+vmCam.rotation.order = 'YXZ';
+vmScene.add(vmCam);
+const vmHemi = new T.HemisphereLight(0x9ec4eb, 0x6f6152, BASE_HEMI);
+vmScene.add(vmHemi);
+const vmSun = new T.DirectionalLight(0xfff0d6, BASE_SUN);
+vmSun.position.copy(sun.position);
+vmScene.add(vmSun);
+const vmCool = new T.DirectionalLight(0x8bb6e8, BASE_COOL);
+vmCool.position.copy(coolBounce.position);
+vmScene.add(vmCool);
+// Single pooled short-range muzzle flash PointLight (HIGH quality only; disabled on 60 FPS / LOW / Auto-Downgrade)
+const vmMuzzleLight = new T.PointLight(0xffb85a, 0, 2.4, 2.0);
+vmMuzzleLight._peak = 1.75;
+vmMuzzleLight.visible = (highGfx && !autoDowngraded);
+vmCam.add(vmMuzzleLight);
 
 const blindLight = new T.PointLight(0xffe033, 0, 5.5);
 S.add(blindLight);
@@ -1839,6 +1860,11 @@ function applyGfx() {
   sun.castShadow = useShadows;
   R.shadowMap.needsUpdate = true;
   if (_cachedEnvMap) S.environment = useEnv ? _cachedEnvMap : null;
+  if (typeof vmScene !== 'undefined') vmScene.environment = S.environment;
+  if (typeof vmMuzzleLight !== 'undefined') {
+    vmMuzzleLight.visible = useShadows;
+    if (!useShadows) { vmMuzzleLight.intensity = 0; if (typeof mLightT !== 'undefined') mLightT = 0; }
+  }
   if (typeof syncGrassQuality === 'function') syncGrassQuality();
   if (typeof MAT !== 'undefined') {
     const _gpuMaxAniso = (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1;
@@ -2172,6 +2198,7 @@ let skyUniforms = null;
       envRT = pmrem.fromScene(envScene, 0.035);
       _cachedEnvMap = envRT.texture;
       S.environment = (!autoDowngraded && gfxMode !== 'low') ? _cachedEnvMap : null;
+      if (typeof vmScene !== 'undefined') vmScene.environment = S.environment;
     } catch (e) {
       console.warn('PMREM skipped:', e);
     } finally {
@@ -4394,7 +4421,9 @@ function addCredits(amt) { credits = Math.max(0, Math.min(9000, credits + amt));
 let cur = 0, lastGun = 0, cd = 0, re = 0, shot = 0, idle = 9, fire = false, fresh = true;
 let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, isLocalSilent = false, stepTimer = 0, lastBobHalf = 0, scope = 0, adsBlend = 0, kills = 0, roundKills = 0;
 let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgArcT = 0, dmgArcAng = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
-let equipAnim = 0, knifeSlashT = 0, landDip = 0, camRoll = 0, swayX = 0, swayY = 0, recoilKickZ = 0, recoilKickRot = 0;
+let equipAnim = 0, knifeSlashT = 0, landDip = 0, camRoll = 0, swayX = 0, swayY = 0, recoilKickZ = 0, recoilKickRot = 0, recoilKickRoll = 0, reloadBlend = 0, mLightT = 0;
+let _activeOpticCenter = null;
+const _activeMuzzlePos = new T.Vector3(0.20, -0.15, -0.70);
 let smoothLookX = 0, smoothLookY = 0, myRespawnT = 0;
 const pos = new T.Vector3(0, 0, 35), vel = new T.Vector2(), keys = {}, joy = { x: 0, y: 0 };
 let vy = 0, onGround = true, jumpQ = false;
@@ -4445,28 +4474,165 @@ function getTouchAimAssistScale() {
   return AA_MIN_MULT + (1.0 - AA_MIN_MULT) * smooth;
 }
 
-const gun = new T.Group(); C.add(gun);
-const mFlashMat = new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.94, depthWrite: false });
-let mFlashMesh = null;
+// Viewmodel group attached to vmCam (second-pass depth-cleared render prevents ALL wall clipping)
+const gun = new T.Group();
+vmCam.add(gun);
 
-// Shared PBR materials for sleek Deadshot.io-style procedural viewmodels (catch PMREM sky reflections)
-const VM_MAT = {
-  white:    new T.MeshStandardMaterial({ color: 0xeef2f7, roughness: 0.34, metalness: 0.14, envMapIntensity: 1.05 }),
-  matteBlk: new T.MeshStandardMaterial({ color: 0x1c2128, roughness: 0.62, metalness: 0.28, envMapIntensity: 0.9 }),
-  gunmetal: new T.MeshStandardMaterial({ color: 0x3b4452, roughness: 0.28, metalness: 0.78, envMapIntensity: 1.35 }),
-  barrel:   new T.MeshStandardMaterial({ color: 0x20262f, roughness: 0.24, metalness: 0.85, envMapIntensity: 1.35 }),
-  rubber:   new T.MeshStandardMaterial({ color: 0x15191f, roughness: 0.86, metalness: 0.05 }),
-  wood:     new T.MeshStandardMaterial({ color: 0x8d5228, roughness: 0.68, metalness: 0.06 }),
-  sleeve:   new T.MeshStandardMaterial({ color: 0x222d3c, roughness: 0.84, metalness: 0.08, envMapIntensity: 0.65 }),
-  cuff:     new T.MeshStandardMaterial({ color: 0x22b8a8, roughness: 0.56, metalness: 0.22, emissive: 0x083430, emissiveIntensity: 0.45 }),
-  wrist:    new T.MeshStandardMaterial({ color: 0x1b212a, roughness: 0.78, metalness: 0.10 }),
-  glove:    new T.MeshStandardMaterial({ color: 0x151a22, roughness: 0.72, metalness: 0.14, envMapIntensity: 0.8 }),
-  knuckle:  new T.MeshStandardMaterial({ color: 0x3f4c5e, roughness: 0.40, metalness: 0.58, envMapIntensity: 1.15 }),
-  opticGlass: new T.MeshStandardMaterial({ color: 0x7fd8ff, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.28, envMapIntensity: 1.8, depthWrite: false }),
-  redDot:   new T.MeshBasicMaterial({ color: 0xff3b30 }),
-  cyanDot:  new T.MeshBasicMaterial({ color: 0x38f2e6 }),
-  steel:    new T.MeshStandardMaterial({ color: 0xc8d2de, roughness: 0.16, metalness: 0.92, envMapIntensity: 1.55 })
+// Compact per-weapon pooled muzzle flash sizes (never blinds center crosshair during full-auto)
+const MUZZLE_FLASH_SIZE = {
+  classic: 0.105,
+  sheriff: 0.135,
+  spectre: 0.115,
+  vandal: 0.140,
+  marshal: 0.165,
+  operator: 0.185
 };
+
+// Pre-allocated procedural cross-plane star muzzle flash (zero per-shot allocations, 1 draw call)
+function _createMuzzleFlashTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  const cx = 64, cy = 64;
+  // Soft warm amber-white outer glow
+  const rg = g.createRadialGradient(cx, cy, 2, cx, cy, 60);
+  rg.addColorStop(0.00, 'rgba(255,252,235,1.0)');
+  rg.addColorStop(0.18, 'rgba(255,218,132,0.92)');
+  rg.addColorStop(0.45, 'rgba(255,148,52,0.36)');
+  rg.addColorStop(1.00, 'rgba(255,100,20,0.0)');
+  g.fillStyle = rg;
+  g.beginPath(); g.arc(cx, cy, 60, 0, Math.PI * 2); g.fill();
+  // Crisp 4-point primary star + 4 shorter diagonal spikes
+  const drawSpike = (ang, len, wid, col) => {
+    g.save(); g.translate(cx, cy); g.rotate(ang);
+    const sg = g.createLinearGradient(0, 0, len, 0);
+    sg.addColorStop(0.0, col);
+    sg.addColorStop(0.55, 'rgba(255,180,72,0.55)');
+    sg.addColorStop(1.0, 'rgba(255,110,20,0.0)');
+    g.fillStyle = sg;
+    g.beginPath(); g.moveTo(0, -wid); g.lineTo(len, 0); g.lineTo(0, wid); g.closePath(); g.fill();
+    g.restore();
+  };
+  for (let i = 0; i < 4; i++) drawSpike(i * Math.PI * 0.5, 62, 10, 'rgba(255,250,224,0.95)');
+  for (let i = 0; i < 4; i++) drawSpike(Math.PI * 0.25 + i * Math.PI * 0.5, 42, 6, 'rgba(255,222,140,0.78)');
+  const tx = new T.CanvasTexture(c);
+  tx.encoding = T.sRGBEncoding;
+  return tx;
+}
+function _createCrossPlaneFlashGeo() {
+  // 3 intersecting planes: front XY star burst + 2 compact axial flare fins extending toward -Z
+  const posArr = [];
+  const uvArr = [];
+  const idxArr = [];
+  const pushQuad = (a, b, c, d) => {
+    const base = posArr.length / 3;
+    posArr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    uvArr.push(0, 0, 1, 0, 1, 1, 0, 1);
+    idxArr.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  // XY front star burst (centered at origin)
+  pushQuad([-0.55, -0.55, 0], [0.55, -0.55, 0], [0.55, 0.55, 0], [-0.55, 0.55, 0]);
+  // Diagonal axial flare plane 1 (+45°)
+  const k = 0.34;
+  pushQuad([-k, -k, 0.04], [k, k, 0.04], [k, k, -0.92], [-k, -k, -0.92]);
+  // Diagonal axial flare plane 2 (-45°)
+  pushQuad([-k, k, 0.04], [k, -k, 0.04], [k, -k, -0.92], [-k, k, -0.92]);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(posArr, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uvArr, 2));
+  geo.setIndex(idxArr);
+  geo.computeVertexNormals();
+  return geo;
+}
+const mFlashMat = new T.MeshBasicMaterial({
+  map: _createMuzzleFlashTex(),
+  color: 0xffdf9a,
+  transparent: true,
+  opacity: 0.94,
+  blending: T.AdditiveBlending,
+  depthWrite: false,
+  side: T.DoubleSide
+});
+const _mFlashGeo = _createCrossPlaneFlashGeo();
+const mFlashMesh = new T.Mesh(_mFlashGeo, mFlashMat);
+mFlashMesh.visible = false;
+mFlashMesh.frustumCulled = false;
+mFlashMesh.renderOrder = 10;
+
+function triggerMuzzleFlash(wid) {
+  mFlashT = 0.045;
+  const fBase = MUZZLE_FLASH_SIZE[wid] || 0.13;
+  mFlashMesh.rotation.z = Math.random() * Math.PI * 2;
+  mFlashMesh.scale.setScalar(fBase * (0.88 + Math.random() * 0.28));
+  mFlashMesh.visible = true;
+  if (highGfx && !autoDowngraded && vmMuzzleLight && vmMuzzleLight.visible) {
+    mLightT = 0.055;
+    vmMuzzleLight._peak = (wid === 'operator' || wid === 'marshal') ? 2.6 : 1.75;
+    vmMuzzleLight.intensity = vmMuzzleLight._peak;
+    vmMuzzleLight.position.copy(_activeMuzzlePos).multiplyScalar(gun.scale.x || 0.9).add(gun.position);
+  }
+}
+
+// Style 3 Clean Matte PBR Tactical weapon, optic & glove materials (catches Pass 1 PMREM alpine sky)
+const VM_MAT = {
+  // Matte polymer / ceramic / wood / rubber (roughness 0.56-0.72, metalness 0.08-0.18, envMapIntensity 0.65)
+  white:        new T.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.60, metalness: 0.10, envMapIntensity: 0.65 }),
+  matteBlk:     new T.MeshStandardMaterial({ color: 0x1e232a, roughness: 0.66, metalness: 0.12, envMapIntensity: 0.65 }),
+  rubber:       new T.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.65 }),
+  wood:         new T.MeshStandardMaterial({ color: 0x7d4e2d, roughness: 0.68, metalness: 0.08, envMapIntensity: 0.65 }),
+  // Machined gunmetal / barrel / steel / optic frame (roughness 0.28-0.38, metalness 0.78-0.88, envMapIntensity 1.25)
+  gunmetal:     new T.MeshStandardMaterial({ color: 0x434c59, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.25 }),
+  barrel:       new T.MeshStandardMaterial({ color: 0x282f38, roughness: 0.29, metalness: 0.86, envMapIntensity: 1.25 }),
+  steel:        new T.MeshStandardMaterial({ color: 0xc4cdd8, roughness: 0.28, metalness: 0.88, envMapIntensity: 1.25 }),
+  opticFrame:   new T.MeshStandardMaterial({ color: 0x2a313b, roughness: 0.36, metalness: 0.80, envMapIntensity: 1.25 }),
+  // Tactical gloved first-person hands & muted slate-teal/charcoal sleeves
+  sleeve:       new T.MeshStandardMaterial({ color: 0x2c3c42, roughness: 0.82, metalness: 0.04, envMapIntensity: 0.50 }),
+  cuff:         new T.MeshStandardMaterial({ color: 0x223036, roughness: 0.82, metalness: 0.06, envMapIntensity: 0.45 }),
+  wrist:        new T.MeshStandardMaterial({ color: 0x181c22, roughness: 0.84, metalness: 0.06, envMapIntensity: 0.45 }),
+  glove:        new T.MeshStandardMaterial({ color: 0x22262d, roughness: 0.86, metalness: 0.04, envMapIntensity: 0.45 }),
+  knuckle:      new T.MeshStandardMaterial({ color: 0x16191e, roughness: 0.62, metalness: 0.18, envMapIntensity: 0.65 }),
+  // Faint anti-reflective reflex glass & crisp emissive tritium/reticle dots (readable in Blackout)
+  opticGlass:   new T.MeshStandardMaterial({ color: 0x8fd6f2, roughness: 0.08, metalness: 0.22, transparent: true, opacity: 0.14, envMapIntensity: 1.45, depthWrite: false }),
+  redDot:       new T.MeshBasicMaterial({ color: 0xff2b2b }),
+  cyanDot:      new T.MeshBasicMaterial({ color: 0x38f2e6 }),
+  tritiumGreen: new T.MeshBasicMaterial({ color: 0x4dff9e }),
+  tritiumAmber: new T.MeshBasicMaterial({ color: 0xffb84d })
+};
+
+// Lightweight box-batching helper (keeps viewmodel draw calls ultra-low on iPhone 13 without external addons)
+const _vmTmpM = new T.Matrix4(), _vmTmpQ = new T.Quaternion(), _vmTmpE = new T.Euler(), _vmTmpP = new T.Vector3(), _vmTmpS = new T.Vector3(1, 1, 1);
+const _vmTmpNM = new T.Matrix3(), _vmTmpV = new T.Vector3(), _vmTmpN = new T.Vector3();
+function mergeVmBoxGeos(specs) {
+  const posArr = [], nrmArr = [], idxArr = [];
+  const baseGeo = new T.BoxGeometry(1, 1, 1);
+  const bPos = baseGeo.attributes.position.array;
+  const bNrm = baseGeo.attributes.normal.array;
+  const bIdx = baseGeo.index.array;
+  const vCount = baseGeo.attributes.position.count;
+  for (let i = 0; i < specs.length; i++) {
+    const sp = specs[i];
+    if (sp.q) _vmTmpQ.copy(sp.q);
+    else { _vmTmpE.set(sp.rx || 0, sp.ry || 0, sp.rz || 0); _vmTmpQ.setFromEuler(_vmTmpE); }
+    _vmTmpP.set(sp.x || 0, sp.y || 0, sp.z || 0);
+    _vmTmpS.set(sp.w, sp.h, sp.d);
+    _vmTmpM.compose(_vmTmpP, _vmTmpQ, _vmTmpS);
+    _vmTmpNM.getNormalMatrix(_vmTmpM);
+    const vOff = posArr.length / 3;
+    for (let v = 0; v < vCount; v++) {
+      _vmTmpV.set(bPos[v * 3], bPos[v * 3 + 1], bPos[v * 3 + 2]).applyMatrix4(_vmTmpM);
+      posArr.push(_vmTmpV.x, _vmTmpV.y, _vmTmpV.z);
+      _vmTmpN.set(bNrm[v * 3], bNrm[v * 3 + 1], bNrm[v * 3 + 2]).applyMatrix3(_vmTmpNM).normalize();
+      nrmArr.push(_vmTmpN.x, _vmTmpN.y, _vmTmpN.z);
+    }
+    for (let k = 0; k < bIdx.length; k++) idxArr.push(vOff + bIdx[k]);
+  }
+  baseGeo.dispose();
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.Float32BufferAttribute(posArr, 3));
+  out.setAttribute('normal', new T.Float32BufferAttribute(nrmArr, 3));
+  out.setIndex(idxArr);
+  return out;
+}
 
 function part(w, h, d, cOrMat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0, basic = false) {
   const isSharedMat = !!(cOrMat && cOrMat.isMaterial);
@@ -4476,100 +4642,230 @@ function part(w, h, d, cOrMat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0, basic = false
   if (!isSharedMat) m.userData.ownedMat = true;
   m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); m.frustumCulled = false; gun.add(m); return m;
 }
-function addReflexOptic(x, y, z, dotMat = VM_MAT.redDot) {
-  // Open rectangular tactical reflex optic frame + reflective glass + glowing reticle dot
-  part(0.050, 0.010, 0.068, VM_MAT.matteBlk, x, y, z);                    // base riser
-  part(0.008, 0.036, 0.042, VM_MAT.matteBlk, x - 0.021, y + 0.022, z);    // left hood
-  part(0.008, 0.036, 0.042, VM_MAT.matteBlk, x + 0.021, y + 0.022, z);    // right hood
-  part(0.050, 0.007, 0.042, VM_MAT.matteBlk, x, y + 0.040, z);            // top hood
-  part(0.034, 0.030, 0.004, VM_MAT.opticGlass, x, y + 0.022, z - 0.002);  // reflective glass
-  part(0.006, 0.006, 0.006, dotMat, x, y + 0.022, z - 0.005);             // glowing reticle dot
+
+// Batched tiny emissive tritium iron-sight & receiver indicator dots (crisp during Blackout)
+function addTritiumDots(parent, dots, owned = false) {
+  const buckets = new Map();
+  for (let i = 0; i < dots.length; i++) {
+    const dt = dots[i];
+    if (!buckets.has(dt.mat)) buckets.set(dt.mat, []);
+    const sz = dt.s || 0.0042;
+    buckets.get(dt.mat).push({ w: sz, h: sz, d: sz, x: dt.x, y: dt.y, z: dt.z });
+  }
+  buckets.forEach((list, mt) => {
+    const m = new T.Mesh(mergeVmBoxGeos(list), mt);
+    m.frustumCulled = false;
+    if (owned) m.userData.ownedGeo = true;
+    parent.add(m);
+  });
 }
 
-// Per-weapon first-person hand stance anchors (in `gun` viewmodel space)
-const GUN_HAND_ANCHORS = {
+// Crisp low-poly procedural open-frame red-dot reflex optic (3 draw calls total: frame, AR glass, red dot)
+function addReflexOptic(parent, x, y, z, dotMat = VM_MAT.redDot, owned = false) {
+  const frameGeo = mergeVmBoxGeos([
+    { w: 0.040, h: 0.006, d: 0.056, x, y: y + 0.003, z },                    // base riser
+    { w: 0.0038, h: 0.028, d: 0.030, x: x - 0.0181, y: y + 0.020, z },       // thin left hood
+    { w: 0.0038, h: 0.028, d: 0.030, x: x + 0.0181, y: y + 0.020, z },       // thin right hood
+    { w: 0.040, h: 0.0035, d: 0.030, x, y: y + 0.0345, z },                  // thin top bridge
+    { w: 0.038, h: 0.005, d: 0.008, x, y: y + 0.0085, z: z + 0.020 }         // rear emitter collar
+  ]);
+  const fMesh = new T.Mesh(frameGeo, VM_MAT.opticFrame);
+  fMesh.frustumCulled = false;
+  if (owned) fMesh.userData.ownedGeo = true;
+  parent.add(fMesh);
+
+  const gMesh = new T.Mesh(new T.BoxGeometry(0.0324, 0.025, 0.0014), VM_MAT.opticGlass);
+  gMesh.position.set(x, y + 0.020, z - 0.002);
+  gMesh.frustumCulled = false;
+  gMesh.renderOrder = 2;
+  if (owned) gMesh.userData.ownedGeo = true;
+  parent.add(gMesh);
+
+  const dMesh = new T.Mesh(new T.BoxGeometry(0.0024, 0.0024, 0.0024), dotMat);
+  dMesh.position.set(x, y + 0.020, z - 0.003);
+  dMesh.frustumCulled = false;
+  dMesh.renderOrder = 3;
+  if (owned) dMesh.userData.ownedGeo = true;
+  parent.add(dMesh);
+
+  return new T.Vector3(x, y + 0.020, z);
+}
+
+// Per-weapon GLB reflex optic rail mounts (verified against exact vertex profiles; skipped if GLB has tall optic)
+const GLB_REFLEX_MOUNTS = {
+  vandal:  { x: 0.200, y: -0.077, z: -0.455 },
+  spectre: { x: 0.200, y: -0.082, z: -0.445 }
+};
+const GLB_TRITIUM_DOTS = {
+  classic: [
+    { x: 0.190, y: -0.119, z: -0.556, s: 0.0044, mat: VM_MAT.tritiumGreen },
+    { x: 0.180, y: -0.121, z: -0.322, s: 0.0038, mat: VM_MAT.tritiumGreen },
+    { x: 0.200, y: -0.121, z: -0.322, s: 0.0038, mat: VM_MAT.tritiumGreen },
+    { x: 0.168, y: -0.155, z: -0.388, s: 0.0036, mat: VM_MAT.cyanDot }
+  ],
+  sheriff: [
+    { x: 0.190, y: -0.129, z: -0.610, s: 0.0046, mat: VM_MAT.tritiumAmber },
+    { x: 0.181, y: -0.136, z: -0.372, s: 0.0038, mat: VM_MAT.tritiumGreen },
+    { x: 0.199, y: -0.136, z: -0.372, s: 0.0038, mat: VM_MAT.tritiumGreen }
+  ],
+  spectre: [
+    { x: 0.200, y: -0.083, z: -0.658, s: 0.0042, mat: VM_MAT.cyanDot },
+    { x: 0.173, y: -0.145, z: -0.415, s: 0.0036, mat: VM_MAT.cyanDot }
+  ],
+  vandal: [
+    { x: 0.200, y: -0.066, z: -0.955, s: 0.0044, mat: VM_MAT.tritiumGreen },
+    { x: 0.182, y: -0.138, z: -0.405, s: 0.0036, mat: VM_MAT.tritiumAmber }
+  ],
+  marshal: [
+    { x: 0.190, y: -0.118, z: -1.135, s: 0.0046, mat: VM_MAT.tritiumAmber },
+    { x: 0.174, y: -0.116, z: -0.435, s: 0.0038, mat: VM_MAT.tritiumGreen }
+  ],
+  operator: [
+    { x: 0.176, y: -0.072, z: -0.390, s: 0.0040, mat: VM_MAT.cyanDot },
+    { x: 0.176, y: -0.135, z: -0.430, s: 0.0038, mat: VM_MAT.cyanDot }
+  ],
+  knife: [
+    { x: 0.214, y: -0.172, z: -0.360, s: 0.0038, mat: VM_MAT.cyanDot }
+  ]
+};
+
+// Detect if an already-loaded GLB has a tall optic/scope occupying the target rail slot
+function hasTallOpticAtRail(root, rx, ry, rz, halfW = 0.025, halfZ = 0.045) {
+  let hasGlass = false;
+  let maxLocalY = -Infinity;
+  const v = new T.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach(mt => { if (mt && mt.name && /glass|scope|optic|lens/i.test(mt.name)) hasGlass = true; });
+    const pa = obj.geometry.attributes && obj.geometry.attributes.position;
+    if (!pa) return;
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i).applyMatrix4(obj.matrixWorld);
+      if (Math.abs(v.x - rx) <= halfW && Math.abs(v.z - rz) <= halfZ && v.y > maxLocalY) maxLocalY = v.y;
+    }
+  });
+  return hasGlass || (maxLocalY > ry + 0.035);
+}
+
+// Compute accurate muzzle tip center from the frontmost (-Z) 6% vertex slice of the oriented GLB
+function computeGlbMuzzlePos(holder, fallbackBox) {
+  const minZ = fallbackBox.min.z;
+  const lenZ = Math.max(0.05, fallbackBox.max.z - minZ);
+  const sliceMaxZ = minZ + Math.min(0.045, lenZ * 0.06);
+  let sumX = 0, sumY = 0, cnt = 0;
+  const v = new T.Vector3();
+  holder.updateMatrixWorld(true);
+  holder.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes || !obj.geometry.attributes.position) return;
+    const pa = obj.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i).applyMatrix4(obj.matrixWorld);
+      if (v.z <= sliceMaxZ) { sumX += v.x; sumY += v.y; cnt++; }
+    }
+  });
+  if (cnt > 0) return new T.Vector3(sumX / cnt, sumY / cnt, minZ - 0.018);
+  const oc = new T.Vector3(); fallbackBox.getCenter(oc);
+  return new T.Vector3(oc.x, fallbackBox.max.y - (fallbackBox.max.y - fallbackBox.min.y) * 0.24, minZ - 0.018);
+}
+
+// Per-weapon first-person hand stance anchors (verified against GLB silhouettes & procedural fallbacks)
+const GUN_HAND_ANCHORS_GLB = {
+  classic:  { stance: 'pistol', gripPos: [0.190, -0.248, -0.360], forePos: [0.172, -0.258, -0.372], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
+  sheriff:  { stance: 'pistol', gripPos: [0.190, -0.242, -0.352], forePos: [0.172, -0.252, -0.366], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
+  spectre:  { stance: 'rifle',  gripPos: [0.200, -0.238, -0.378], forePos: [0.196, -0.215, -0.635], rSh: [0.37, -0.41, -0.02], lSh: [-0.15, -0.42, -0.14] },
+  vandal:   { stance: 'rifle',  gripPos: [0.200, -0.230, -0.368], forePos: [0.198, -0.156, -0.730], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.16] },
+  marshal:  { stance: 'rifle',  gripPos: [0.200, -0.232, -0.388], forePos: [0.192, -0.192, -0.680], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
+  operator: { stance: 'rifle',  gripPos: [0.200, -0.234, -0.365], forePos: [0.196, -0.168, -0.685], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
+  knife:    { stance: 'knife',  gripPos: [0.222, -0.204, -0.305], forePos: [-0.19, -0.320, -0.330], rSh: [0.37, -0.40, -0.01], lSh: [-0.36, -0.46, -0.04] }
+};
+const GUN_HAND_ANCHORS_PROC = {
   classic:  { stance: 'pistol', gripPos: [0.190, -0.258, -0.365], forePos: [0.168, -0.268, -0.372], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
-  sheriff:  { stance: 'pistol', gripPos: [0.190, -0.252, -0.355], forePos: [0.168, -0.262, -0.362], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
-  spectre:  { stance: 'rifle',  gripPos: [0.200, -0.252, -0.378], forePos: [0.196, -0.244, -0.630], rSh: [0.37, -0.41, -0.02], lSh: [-0.15, -0.42, -0.14] },
-  vandal:   { stance: 'rifle',  gripPos: [0.200, -0.252, -0.350], forePos: [0.190, -0.236, -0.645], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.16] },
-  marshal:  { stance: 'rifle',  gripPos: [0.200, -0.246, -0.360], forePos: [0.190, -0.232, -0.695], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
-  operator: { stance: 'rifle',  gripPos: [0.200, -0.250, -0.370], forePos: [0.190, -0.236, -0.715], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
-  knife:    { stance: 'knife',  gripPos: [0.185, -0.215, -0.360], forePos: [-0.19, -0.310, -0.340], rSh: [0.36, -0.40, -0.02], lSh: [-0.36, -0.46, -0.04] }
+  sheriff:  { stance: 'pistol', gripPos: [0.180, -0.246, -0.340], forePos: [0.162, -0.258, -0.352], rSh: [0.35, -0.40, -0.02], lSh: [-0.09, -0.41, -0.04] },
+  spectre:  { stance: 'rifle',  gripPos: [0.195, -0.242, -0.378], forePos: [0.195, -0.234, -0.625], rSh: [0.37, -0.41, -0.02], lSh: [-0.15, -0.42, -0.14] },
+  vandal:   { stance: 'rifle',  gripPos: [0.180, -0.242, -0.350], forePos: [0.180, -0.222, -0.650], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.16] },
+  marshal:  { stance: 'rifle',  gripPos: [0.180, -0.238, -0.360], forePos: [0.180, -0.205, -0.695], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
+  operator: { stance: 'rifle',  gripPos: [0.180, -0.240, -0.370], forePos: [0.180, -0.212, -0.715], rSh: [0.37, -0.41, -0.02], lSh: [-0.17, -0.42, -0.17] },
+  knife:    { stance: 'knife',  gripPos: [0.185, -0.208, -0.360], forePos: [-0.19, -0.320, -0.330], rSh: [0.36, -0.40, -0.02], lSh: [-0.36, -0.46, -0.04] }
 };
 const _fwdZ = new T.Vector3(0, 0, 1);
 
-function _addAlignedBox(parent, startArr, endArr, w, h, matUse, extraLen = 0) {
+function _alignedSegSpec(startArr, endArr, w, h, extraLen = 0) {
   const a = new T.Vector3(startArr[0], startArr[1], startArr[2]);
   const b = new T.Vector3(endArr[0], endArr[1], endArr[2]);
   const dir = b.clone().sub(a);
   const len = Math.max(0.02, dir.length() + extraLen);
-  const m = new T.Mesh(new T.BoxGeometry(w, h, len), matUse);
-  m.userData.ownedGeo = true;
-  m.position.copy(a).add(b).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(_fwdZ, dir.normalize());
-  m.frustumCulled = false;
-  parent.add(m);
-  return m;
+  const mid = a.add(b).multiplyScalar(0.5);
+  const q = new T.Quaternion().setFromUnitVectors(_fwdZ, dir.normalize());
+  return { w, h, d: len, x: mid.x, y: mid.y, z: mid.z, q };
 }
-function _addHandCluster(parent, pArr, side, mode) {
-  // side: +1 = right hand, -1 = left hand; mode: 'grip' | 'cup' | 'cradle' | 'counter'
-  const hGrp = new T.Group();
-  hGrp.position.set(pArr[0], pArr[1], pArr[2]);
-  const addB = (w, h, d, mt, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mt);
-    m.userData.ownedGeo = true;
-    m.position.set(x, y, z); m.rotation.set(rx0, ry0, rz0); m.frustumCulled = false; hGrp.add(m); return m;
-  };
+function _pushHandClusterSpecs(gloveSpecs, knuckleSpecs, wristSpecs, pArr, side, mode) {
+  const px = pArr[0], py = pArr[1], pz = pArr[2];
+  const gAdd = (w, h, d, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => gloveSpecs.push({ w, h, d, x: px + x, y: py + y, z: pz + z, rx: rx0, ry: ry0, rz: rz0 });
+  const kAdd = (w, h, d, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => knuckleSpecs.push({ w, h, d, x: px + x, y: py + y, z: pz + z, rx: rx0, ry: ry0, rz: rz0 });
+  const wAdd = (w, h, d, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => wristSpecs.push({ w, h, d, x: px + x, y: py + y, z: pz + z, rx: rx0, ry: ry0, rz: rz0 });
   if (mode === 'grip') {
-    // Gloved palm wrapped around rear grip, curled finger block, thumb along inner frame, knuckle bar
-    addB(0.056, 0.068, 0.072, VM_MAT.glove,   0.008 * side, -0.006, 0.010, 0.14, 0, 0);
-    addB(0.058, 0.016, 0.026, VM_MAT.knuckle, 0.008 * side,  0.028, -0.006, 0.18, 0, 0);
-    addB(0.044, 0.046, 0.024, VM_MAT.glove,  -0.014 * side, -0.004, -0.024, 0.16, 0.25 * side, 0); // wrapped fingers
-    addB(0.022, 0.020, 0.048, VM_MAT.glove,  -0.022 * side,  0.018,  0.004, 0.08, -0.22 * side, 0); // thumb
-    addB(0.040, 0.010, 0.014, VM_MAT.wrist,   0.006 * side, -0.020,  0.042, 0.12, 0, 0);
+    gAdd(0.056, 0.068, 0.072,  0.008 * side, -0.006,  0.010, 0.14, 0, 0);
+    kAdd(0.058, 0.016, 0.026,  0.008 * side,  0.028, -0.006, 0.18, 0, 0);
+    gAdd(0.044, 0.046, 0.024, -0.014 * side, -0.004, -0.024, 0.16, 0.25 * side, 0);
+    gAdd(0.022, 0.020, 0.048, -0.022 * side,  0.018,  0.004, 0.08, -0.22 * side, 0);
+    wAdd(0.056, 0.014, 0.018,  0.006 * side, -0.014,  0.044, 0.12, 0, 0);
   } else if (mode === 'cup') {
-    // Two-hand pistol stance: left support hand cupping firmly underneath & wrapping around right hand
-    addB(0.058, 0.042, 0.072, VM_MAT.glove,   0.006, -0.012,  0.006, 0.18, -0.28, 0.10);
-    addB(0.020, 0.052, 0.054, VM_MAT.glove,  -0.022,  0.008, -0.004, 0.12, -0.22, -0.15); // wrapping left fingers wall
-    addB(0.052, 0.014, 0.022, VM_MAT.knuckle,-0.022,  0.026, -0.014, 0.14, -0.28, -0.18);
-    addB(0.018, 0.018, 0.048, VM_MAT.glove,  -0.018,  0.026,  0.016, 0.05, -0.18, 0);    // forward support thumb
+    gAdd(0.058, 0.042, 0.072,  0.006, -0.012,  0.006, 0.18, -0.28,  0.10);
+    gAdd(0.020, 0.052, 0.054, -0.022,  0.008, -0.004, 0.12, -0.22, -0.15);
+    kAdd(0.052, 0.014, 0.022, -0.022,  0.026, -0.014, 0.14, -0.28, -0.18);
+    gAdd(0.018, 0.018, 0.048, -0.018,  0.026,  0.016, 0.05, -0.18,  0.00);
   } else if (mode === 'cradle') {
-    // Rifle / sniper support hand cradling under barrel handguard
-    addB(0.060, 0.032, 0.082, VM_MAT.glove,  -0.004, -0.008, 0.004, 0.08, -0.16, 0.12);
-    addB(0.018, 0.042, 0.056, VM_MAT.glove,  -0.028,  0.014, -0.004, 0.08, -0.10, -0.12); // curled side fingers
-    addB(0.018, 0.016, 0.044, VM_MAT.glove,   0.024,  0.018, -0.002, 0.08,  0.14, 0.14);  // opposing thumb
-    addB(0.056, 0.013, 0.022, VM_MAT.knuckle,-0.004, -0.002, -0.032, 0.08, -0.16, 0);
+    gAdd(0.060, 0.032, 0.082, -0.004, -0.008,  0.004, 0.08, -0.16,  0.12);
+    gAdd(0.018, 0.042, 0.056, -0.028,  0.014, -0.004, 0.08, -0.10, -0.12);
+    gAdd(0.018, 0.016, 0.044,  0.024,  0.018, -0.002, 0.08,  0.14,  0.14);
+    kAdd(0.056, 0.013, 0.022, -0.004, -0.002, -0.032, 0.08, -0.16,  0.00);
   } else {
-    // Counter-balance left hand (knife stance)
-    addB(0.056, 0.052, 0.068, VM_MAT.glove,   0.0, 0.0, 0.0, 0.22, -0.30, 0.25);
-    addB(0.052, 0.014, 0.022, VM_MAT.knuckle, 0.0, 0.026, -0.016, 0.22, -0.30, 0.25);
+    gAdd(0.056, 0.052, 0.068,  0.0, 0.0, 0.0, 0.22, -0.30, 0.25);
+    kAdd(0.052, 0.014, 0.022,  0.0, 0.026, -0.016, 0.22, -0.30, 0.25);
   }
-  parent.add(hGrp);
-  return hGrp;
 }
-function buildFpsHands(weaponId) {
-  const anc = GUN_HAND_ANCHORS[weaponId] || GUN_HAND_ANCHORS.classic;
+function buildFpsHands(weaponId, isGlb = false) {
+  const table = isGlb ? GUN_HAND_ANCHORS_GLB : GUN_HAND_ANCHORS_PROC;
+  const anc = table[weaponId] || table.classic;
   const grp = new T.Group();
   grp.name = 'fpsHands';
   const lerpPt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-  // Right arm (primary weapon grip on every stance)
+  const sleeveSpecs = [], cuffSpecs = [], wristSpecs = [], gloveSpecs = [], knuckleSpecs = [];
+
+  // Right arm (primary grip on every weapon)
   const rWrist = lerpPt(anc.rSh, anc.gripPos, 0.84);
   const rCuffStart = lerpPt(anc.rSh, anc.gripPos, 0.72);
-  _addAlignedBox(grp, anc.rSh, rCuffStart, 0.088, 0.084, VM_MAT.sleeve, 0.04);
-  _addAlignedBox(grp, rCuffStart, rWrist,  0.078, 0.074, VM_MAT.cuff,   0.012);
-  _addAlignedBox(grp, rWrist, anc.gripPos, 0.062, 0.060, VM_MAT.wrist,  0.02);
-  _addHandCluster(grp, anc.gripPos, 1, 'grip');
+  sleeveSpecs.push(_alignedSegSpec(anc.rSh, rCuffStart, 0.088, 0.084, 0.04));
+  cuffSpecs.push(_alignedSegSpec(rCuffStart, rWrist, 0.078, 0.074, 0.012));
+  wristSpecs.push(_alignedSegSpec(rWrist, anc.gripPos, 0.062, 0.060, 0.02));
+  _pushHandClusterSpecs(gloveSpecs, knuckleSpecs, wristSpecs, anc.gripPos, 1, 'grip');
 
-  // Left arm (cup for pistol, cradle under handguard for rifle/SMG/sniper, lowered counter-balance for knife)
+  // Left arm (cup for pistol, cradle under handguard/foregrip for rifle/SMG/sniper, lowered for knife)
   const lMode = anc.stance === 'pistol' ? 'cup' : anc.stance === 'rifle' ? 'cradle' : 'counter';
   const lWrist = lerpPt(anc.lSh, anc.forePos, 0.84);
   const lCuffStart = lerpPt(anc.lSh, anc.forePos, 0.72);
   const lSleeveW = anc.stance === 'pistol' ? 0.078 : 0.084;
-  _addAlignedBox(grp, anc.lSh, lCuffStart, lSleeveW, lSleeveW - 0.004, VM_MAT.sleeve, 0.04);
-  _addAlignedBox(grp, lCuffStart, lWrist,  lSleeveW - 0.010, lSleeveW - 0.014, VM_MAT.cuff, 0.012);
-  _addAlignedBox(grp, lWrist, anc.forePos, 0.056, 0.054, VM_MAT.wrist, 0.02);
-  _addHandCluster(grp, anc.forePos, -1, lMode);
+  sleeveSpecs.push(_alignedSegSpec(anc.lSh, lCuffStart, lSleeveW, lSleeveW - 0.004, 0.04));
+  cuffSpecs.push(_alignedSegSpec(lCuffStart, lWrist, lSleeveW - 0.010, lSleeveW - 0.014, 0.012));
+  wristSpecs.push(_alignedSegSpec(lWrist, anc.forePos, 0.056, 0.054, 0.02));
+  _pushHandClusterSpecs(gloveSpecs, knuckleSpecs, wristSpecs, anc.forePos, -1, lMode);
+
+  // Merge each material into 1 draw call (5 draw calls total for both arms + hands!)
+  const emit = (specs, mt) => {
+    if (!specs.length) return;
+    const m = new T.Mesh(mergeVmBoxGeos(specs), mt);
+    m.userData.ownedGeo = true;
+    m.frustumCulled = false;
+    grp.add(m);
+  };
+  emit(sleeveSpecs, VM_MAT.sleeve);
+  emit(cuffSpecs, VM_MAT.cuff);
+  emit(wristSpecs, VM_MAT.wrist);
+  emit(gloveSpecs, VM_MAT.glove);
+  emit(knuckleSpecs, VM_MAT.knuckle);
 
   gun.add(grp);
   return grp;
@@ -4579,11 +4875,6 @@ function buildFpsHands(weaponId) {
 const GLB_GUNS = Object.create(null);
 const GLB_AGENTS = { ally: null, enemy: null, shared: null };
 
-function makeMuzzleFlash(x, y, z, size = 0.15) {
-  const m = part(size, size, 0.024, mFlashMat, x, y, z, 0, 0, 0.78);
-  m.visible = false;
-  return m;
-}
 function getVisibleMeshBox(root) {
   root.updateMatrixWorld(true);
   const box = new T.Box3();
@@ -4602,6 +4893,34 @@ function getVisibleMeshBox(root) {
   });
   return box;
 }
+function _calibrateGlbWeaponMaterial(mt) {
+  if (!mt) return;
+  const n = (mt.name || '').toLowerCase();
+  // Verify r128 texture encodings: albedo/emissive = sRGB, normal/roughness/metalness/ao/bump = Linear
+  if (mt.map && mt.map.encoding !== T.sRGBEncoding) { mt.map.encoding = T.sRGBEncoding; mt.map.needsUpdate = true; }
+  if (mt.emissiveMap && mt.emissiveMap.encoding !== T.sRGBEncoding) { mt.emissiveMap.encoding = T.sRGBEncoding; mt.emissiveMap.needsUpdate = true; }
+  for (const key of ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap']) {
+    if (mt[key] && mt[key].encoding !== T.LinearEncoding) { mt[key].encoding = T.LinearEncoding; mt[key].needsUpdate = true; }
+  }
+  if (/glass|scope|optic|lens/.test(n)) {
+    mt.transparent = true; mt.opacity = 0.42; mt.roughness = 0.08; mt.metalness = 0.35; mt.envMapIntensity = 1.75; mt.depthWrite = false;
+  } else if (/wood|polymer|rubber|grip|stock|matte|ceramic|plastic|handguard/.test(n) || (/(black|grey|gray|green|tan|olive)/.test(n) && !/metal|steel|chrome|iron|blade/.test(n))) {
+    // Matte polymer / ceramic / wood bodies, stocks & handguards
+    if ('roughness' in mt) mt.roughness = /wood/.test(n) ? 0.68 : (/black/.test(n) ? 0.64 : (/green/.test(n) ? 0.66 : 0.60));
+    if ('metalness' in mt) mt.metalness = /wood/.test(n) ? 0.08 : (/black/.test(n) ? 0.12 : 0.14);
+    if ('envMapIntensity' in mt) mt.envMapIntensity = 0.65;
+  } else if (/metal|steel|chrome|iron|barrel|bolt|rail|blade/.test(n)) {
+    // Machined gunmetal barrels, receivers, bolts & rails (catch crisp alpine sky highlights)
+    if ('roughness' in mt) mt.roughness = /lightmetal2|blade/.test(n) ? 0.28 : (/lightmetal/.test(n) ? 0.30 : (/darkmetal/.test(n) ? 0.37 : 0.33));
+    if ('metalness' in mt) mt.metalness = /lightmetal2|blade/.test(n) ? 0.88 : (/lightmetal/.test(n) ? 0.84 : (/darkmetal/.test(n) ? 0.78 : 0.82));
+    if ('envMapIntensity' in mt) mt.envMapIntensity = 1.25;
+  } else {
+    if ('roughness' in mt) mt.roughness = 0.62;
+    if ('metalness' in mt) mt.metalness = 0.14;
+    if ('envMapIntensity' in mt) mt.envMapIntensity = 0.65;
+  }
+  mt.needsUpdate = true;
+}
 function normalizeWeaponGlb(id, rawScene) {
   const tune = GUN_GLB_TUNING[id] || { len: 0.86, scale: 1.0, pos: [0.20, -0.195, -0.56], rot: [0, Math.PI / 2, 0] };
   rawScene.traverse(obj => {
@@ -4610,14 +4929,7 @@ function normalizeWeaponGlb(id, rawScene) {
       obj.castShadow = false;
       obj.receiveShadow = false;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach(mt => {
-        if (!mt) return;
-        if ('envMapIntensity' in mt) mt.envMapIntensity = 1.25;
-        if ('roughness' in mt && mt.roughness > 0.85) mt.roughness = 0.58;
-        if (mt.name && /glass|scope|optic|lens/i.test(mt.name)) {
-          mt.transparent = true; mt.opacity = 0.55; mt.roughness = 0.08; mt.metalness = 0.4; mt.envMapIntensity = 1.9;
-        }
-      });
+      mats.forEach(_calibrateGlbWeaponMaterial);
     }
   });
   // Compute Box3 strictly from visible Mesh nodes (ignoring cameras/lights/helpers)
@@ -4627,6 +4939,7 @@ function normalizeWeaponGlb(id, rawScene) {
   const maxDim = Math.max(size.x, size.y, size.z);
   const holder = new T.Group();
   let muzzlePos = new T.Vector3(tune.pos[0], tune.pos[1] + 0.02, tune.pos[2] - (tune.len || 0.8) * 0.52);
+  let opticCenter = null;
 
   if (!box.isEmpty() && maxDim > 0.0001) {
     const s = ((tune.len || 0.86) / maxDim) * (tune.scale || 1.0);
@@ -4643,12 +4956,34 @@ function normalizeWeaponGlb(id, rawScene) {
     holder.add(pivot);
     holder.position.set(tune.pos[0], tune.pos[1], tune.pos[2]);
 
-    // Compute muzzle tip anchor at the front (-Z) of the oriented weapon from visible meshes only
+    // Compute exact muzzle tip anchor from the frontmost (-Z) vertex slice of the oriented weapon
     const ob = getVisibleMeshBox(holder);
-    const oc = new T.Vector3(); ob.getCenter(oc);
-    muzzlePos.set(oc.x, ob.max.y - (ob.max.y - ob.min.y) * 0.24, ob.min.z - 0.02);
+    muzzlePos = computeGlbMuzzlePos(holder, ob);
+
+    // Mount procedural red-dot reflex optic on vandal & spectre unless GLB already has a tall optic there
+    const rMount = GLB_REFLEX_MOUNTS[id];
+    if (rMount && !hasTallOpticAtRail(holder, rMount.x, rMount.y, rMount.z)) {
+      const lx = rMount.x - holder.position.x;
+      const ly = rMount.y - holder.position.y;
+      const lz = rMount.z - holder.position.z;
+      const localCenter = addReflexOptic(holder, lx, ly, lz, VM_MAT.redDot, false);
+      opticCenter = localCenter.add(holder.position);
+    }
+
+    // Add tiny emissive tritium iron-sight / receiver indicator dots for dark corridors & Blackout
+    const tDots = GLB_TRITIUM_DOTS[id];
+    if (tDots && tDots.length) {
+      const localDots = tDots.map(d => ({
+        x: d.x - holder.position.x,
+        y: d.y - holder.position.y,
+        z: d.z - holder.position.z,
+        s: d.s,
+        mat: d.mat
+      }));
+      addTritiumDots(holder, localDots, false);
+    }
   }
-  return { holder, muzzlePos };
+  return { holder, muzzlePos, opticCenter };
 }
 
 // Self-contained skinned-mesh-safe GLTF clone (prefers THREE.SkeletonUtils if available)
@@ -4937,97 +5272,138 @@ function updateActorAnim(a, dt) {
 
 function model() {
   disposeOwned(gun);
-  gun.clear(); mFlashMesh = null;
+  gun.clear();
+  mFlashT = 0; mLightT = 0;
+  mFlashMesh.visible = false;
+  if (typeof vmMuzzleLight !== 'undefined') vmMuzzleLight.intensity = 0;
   const wid = (typeof specGun !== 'undefined' && specGun) ? 'vandal' : (W[cur] ? W[cur].id : 'classic');
   const wDef = GUNS[wid] || W[cur] || GUNS.classic;
   const accCol = wDef.col || 0x3dffb8;
+  const useGlb = !!GLB_GUNS[wid];
+  _activeOpticCenter = null;
 
-  // Stylized first-person hands, wrists, teal cuffs & dark slate sleeves anchored per weapon stance
-  buildFpsHands(wid);
+  // Matte charcoal tactical gloved hands & slate-teal sleeves anchored per weapon stance (GLB vs procedural)
+  buildFpsHands(wid, useGlb);
 
-  // Use normalized .glb weapon if loaded; otherwise render upgraded procedural viewmodel
-  if (GLB_GUNS[wid]) {
+  // Use normalized .glb weapon if loaded; otherwise render Style 3 procedural fallback viewmodel
+  if (useGlb) {
     const entry = GLB_GUNS[wid];
     gun.add(entry.holder);
+    _activeMuzzlePos.copy(entry.muzzlePos);
+    if (entry.opticCenter) _activeOpticCenter = entry.opticCenter;
     if (wid !== 'knife') {
-      const fSize = (wid === 'operator' || wid === 'marshal') ? 0.19 : (wid === 'vandal' || wid === 'spectre') ? 0.15 : 0.12;
-      mFlashMesh = makeMuzzleFlash(entry.muzzlePos.x, entry.muzzlePos.y, entry.muzzlePos.z, fSize, wid === 'operator' ? 0xffe066 : 0xffd24c);
+      mFlashMesh.position.copy(entry.muzzlePos);
+      mFlashMesh.scale.setScalar(MUZZLE_FLASH_SIZE[wid] || 0.13);
+      mFlashMesh.visible = false;
+      gun.add(mFlashMesh);
     }
     return;
   }
 
-  // Upgraded Deadshot.io-style procedural viewmodels (white/matte-black receiver, foregrip, reflex optic)
+  // Style 3 Clean Matte PBR Tactical procedural fallback viewmodels
   if (wid === 'classic') {
-    // Compact 0.27m proportions matching GUN_GLB_TUNING.classic ([0.19, -0.21, -0.44])
-    part(0.036, 0.034, 0.22, VM_MAT.white, 0.19, -0.184, -0.44);          // compact white slide
-    part(0.034, 0.010, 0.18, VM_MAT.gunmetal, 0.19, -0.165, -0.445);      // top sight rail
-    part(0.039, 0.006, 0.14, accCol, 0.19, -0.183, -0.44, 0, 0, 0, true); // accent stripe
+    part(0.036, 0.034, 0.22, VM_MAT.white, 0.19, -0.184, -0.44);          // matte ceramic slide
+    part(0.034, 0.010, 0.18, VM_MAT.gunmetal, 0.19, -0.165, -0.445);      // machined top rail
+    part(0.039, 0.005, 0.14, accCol, 0.19, -0.183, -0.44, 0, 0, 0, true); // accent stripe
     part(0.032, 0.026, 0.185, VM_MAT.matteBlk, 0.19, -0.212, -0.425);     // lower polymer frame
-    part(0.030, 0.092, 0.048, VM_MAT.rubber, 0.19, -0.258, -0.365, 0.22, 0, 0); // compact grip
+    part(0.030, 0.092, 0.048, VM_MAT.rubber, 0.19, -0.258, -0.365, 0.22, 0, 0);
     part(0.018, 0.018, 0.045, VM_MAT.barrel, 0.19, -0.188, -0.562);       // barrel tip
-    part(0.007, 0.010, 0.008, VM_MAT.cyanDot, 0.19, -0.158, -0.535);      // front iron dot
-    mFlashMesh = makeMuzzleFlash(0.19, -0.188, -0.605, 0.10);
+    addTritiumDots(gun, [
+      { x: 0.190, y: -0.157, z: -0.535, s: 0.0046, mat: VM_MAT.tritiumGreen },
+      { x: 0.180, y: -0.157, z: -0.358, s: 0.0040, mat: VM_MAT.tritiumGreen },
+      { x: 0.200, y: -0.157, z: -0.358, s: 0.0040, mat: VM_MAT.tritiumGreen },
+      { x: 0.172, y: -0.192, z: -0.390, s: 0.0038, mat: VM_MAT.cyanDot }
+    ], true);
+    _activeMuzzlePos.set(0.19, -0.188, -0.598);
   } else if (wid === 'sheriff') {
     part(0.050, 0.044, 0.34, VM_MAT.gunmetal, 0.18, -0.144, -0.48);       // heavy top strap & barrel
-    part(0.054, 0.014, 0.20, VM_MAT.white, 0.18, -0.122, -0.51);          // white rib
+    part(0.054, 0.014, 0.20, VM_MAT.white, 0.18, -0.122, -0.51);          // matte ceramic rib
     part(0.068, 0.068, 0.088, VM_MAT.barrel, 0.18, -0.164, -0.415);       // revolver cylinder
-    part(0.070, 0.010, 0.070, accCol, 0.18, -0.164, -0.415, 0, 0, 0, true);
+    part(0.070, 0.008, 0.070, accCol, 0.18, -0.164, -0.415, 0, 0, 0, true);
     part(0.040, 0.034, 0.22, VM_MAT.matteBlk, 0.18, -0.178, -0.52);       // underlug
-    part(0.036, 0.115, 0.062, VM_MAT.wood, 0.18, -0.238, -0.335, 0.30, 0, 0); // curved wood grip
-    mFlashMesh = makeMuzzleFlash(0.18, -0.148, -0.68, 0.14);
+    part(0.036, 0.115, 0.062, VM_MAT.wood, 0.18, -0.238, -0.335, 0.30, 0, 0);
+    addTritiumDots(gun, [
+      { x: 0.180, y: -0.113, z: -0.605, s: 0.0048, mat: VM_MAT.tritiumAmber },
+      { x: 0.168, y: -0.120, z: -0.320, s: 0.0040, mat: VM_MAT.tritiumGreen },
+      { x: 0.192, y: -0.120, z: -0.320, s: 0.0040, mat: VM_MAT.tritiumGreen }
+    ], true);
+    _activeMuzzlePos.set(0.18, -0.148, -0.665);
   } else if (wid === 'spectre') {
-    part(0.058, 0.076, 0.32, VM_MAT.white, 0.195, -0.162, -0.45);          // compact white receiver
-    part(0.062, 0.016, 0.28, VM_MAT.matteBlk, 0.195, -0.120, -0.45);       // top rail
-    part(0.062, 0.010, 0.26, accCol, 0.195, -0.148, -0.46, 0, 0, 0, true);
+    part(0.058, 0.076, 0.32, VM_MAT.white, 0.195, -0.162, -0.45);          // matte receiver
+    part(0.062, 0.016, 0.28, VM_MAT.gunmetal, 0.195, -0.120, -0.45);       // machined top rail
+    part(0.062, 0.008, 0.26, accCol, 0.195, -0.148, -0.46, 0, 0, 0, true);
     part(0.040, 0.040, 0.24, VM_MAT.barrel, 0.195, -0.160, -0.73);         // integrated suppressor (-Z)
-    part(0.036, 0.095, 0.048, VM_MAT.rubber, 0.195, -0.238, -0.378, 0.22, 0, 0); // pistol grip aligned to right hand
-    part(0.036, 0.115, 0.048, VM_MAT.matteBlk, 0.195, -0.248, -0.51, -0.10, 0, 0); // straight SMG mag
-    part(0.036, 0.068, 0.042, VM_MAT.rubber, 0.195, -0.226, -0.625, 0.35, 0, 0);   // foregrip aligned to left hand
-    addReflexOptic(0.195, -0.108, -0.44, VM_MAT.cyanDot);
-    mFlashMesh = makeMuzzleFlash(0.195, -0.160, -0.87, 0.12);
+    part(0.036, 0.095, 0.048, VM_MAT.rubber, 0.195, -0.238, -0.378, 0.22, 0, 0);
+    part(0.036, 0.115, 0.048, VM_MAT.matteBlk, 0.195, -0.248, -0.51, -0.10, 0, 0);
+    part(0.036, 0.068, 0.042, VM_MAT.rubber, 0.195, -0.226, -0.625, 0.35, 0, 0);
+    _activeOpticCenter = addReflexOptic(gun, 0.195, -0.113, -0.44, VM_MAT.redDot, true);
+    addTritiumDots(gun, [
+      { x: 0.195, y: -0.138, z: -0.835, s: 0.0044, mat: VM_MAT.cyanDot },
+      { x: 0.165, y: -0.145, z: -0.405, s: 0.0038, mat: VM_MAT.cyanDot }
+    ], true);
+    _activeMuzzlePos.set(0.195, -0.160, -0.86);
   } else if (wid === 'vandal') {
-    part(0.060, 0.078, 0.36, VM_MAT.white, 0.18, -0.162, -0.43);          // sleek white upper receiver
-    part(0.062, 0.036, 0.34, VM_MAT.matteBlk, 0.18, -0.190, -0.42);       // matte-black lower receiver
+    part(0.060, 0.078, 0.36, VM_MAT.white, 0.18, -0.162, -0.43);          // matte ceramic upper receiver
+    part(0.062, 0.036, 0.34, VM_MAT.matteBlk, 0.18, -0.190, -0.42);       // polymer lower receiver
     part(0.052, 0.060, 0.30, VM_MAT.matteBlk, 0.18, -0.160, -0.72);       // vented handguard
-    part(0.056, 0.012, 0.24, VM_MAT.white, 0.18, -0.126, -0.68);          // white barrel shroud top
-    part(0.064, 0.012, 0.46, accCol, 0.18, -0.140, -0.54, 0, 0, 0, true); // tactical accent stripe
+    part(0.056, 0.012, 0.24, VM_MAT.gunmetal, 0.18, -0.126, -0.68);       // machined shroud rail
+    part(0.064, 0.008, 0.46, accCol, 0.18, -0.140, -0.54, 0, 0, 0, true);
     part(0.024, 0.024, 0.20, VM_MAT.barrel, 0.18, -0.158, -0.96);         // barrel
     part(0.038, 0.034, 0.06, VM_MAT.gunmetal, 0.18, -0.158, -1.04);       // muzzle brake
-    part(0.042, 0.15, 0.070, VM_MAT.matteBlk, 0.18, -0.268, -0.51, -0.24, 0, 0); // curved mag
-    part(0.036, 0.072, 0.046, VM_MAT.rubber, 0.18, -0.214, -0.65, 0.48, 0, 0);   // angled foregrip
+    part(0.042, 0.15, 0.070, VM_MAT.matteBlk, 0.18, -0.268, -0.51, -0.24, 0, 0);
+    part(0.036, 0.072, 0.046, VM_MAT.rubber, 0.18, -0.214, -0.65, 0.48, 0, 0);
     part(0.054, 0.074, 0.22, VM_MAT.matteBlk, 0.18, -0.190, -0.17);       // stock
-    addReflexOptic(0.18, -0.114, -0.41, VM_MAT.redDot);
-    mFlashMesh = makeMuzzleFlash(0.18, -0.158, -1.09, 0.15);
+    _activeOpticCenter = addReflexOptic(gun, 0.18, -0.124, -0.41, VM_MAT.redDot, true);
+    addTritiumDots(gun, [
+      { x: 0.180, y: -0.118, z: -0.820, s: 0.0046, mat: VM_MAT.tritiumGreen },
+      { x: 0.149, y: -0.145, z: -0.390, s: 0.0038, mat: VM_MAT.tritiumAmber }
+    ], true);
+    _activeMuzzlePos.set(0.18, -0.158, -1.08);
   } else if (wid === 'marshal') {
-    part(0.054, 0.062, 0.44, VM_MAT.white, 0.18, -0.162, -0.46);          // light chassis
-    part(0.056, 0.026, 0.40, VM_MAT.wood, 0.18, -0.188, -0.46);           // warm wood stock inlay
-    part(0.058, 0.010, 0.34, accCol, 0.18, -0.136, -0.50, 0, 0, 0, true);
+    part(0.054, 0.062, 0.44, VM_MAT.white, 0.18, -0.162, -0.46);          // matte chassis
+    part(0.056, 0.026, 0.40, VM_MAT.wood, 0.18, -0.188, -0.46);           // wood stock inlay
+    part(0.058, 0.008, 0.34, accCol, 0.18, -0.136, -0.50, 0, 0, 0, true);
     part(0.022, 0.022, 0.52, VM_MAT.gunmetal, 0.18, -0.154, -0.92);       // slim long barrel
     part(0.036, 0.036, 0.06, VM_MAT.barrel, 0.18, -0.154, -1.18);
     part(0.050, 0.066, 0.24, VM_MAT.wood, 0.18, -0.195, -0.16);
-    addReflexOptic(0.18, -0.120, -0.44, VM_MAT.redDot);
-    mFlashMesh = makeMuzzleFlash(0.18, -0.154, -1.24, 0.16);
+    addReflexOptic(gun, 0.18, -0.132, -0.44, VM_MAT.redDot, true);
+    addTritiumDots(gun, [
+      { x: 0.180, y: -0.134, z: -1.150, s: 0.0046, mat: VM_MAT.tritiumAmber },
+      { x: 0.152, y: -0.148, z: -0.420, s: 0.0038, mat: VM_MAT.tritiumGreen }
+    ], true);
+    _activeMuzzlePos.set(0.18, -0.154, -1.22);
   } else if (wid === 'operator') {
-    part(0.068, 0.082, 0.46, VM_MAT.white, 0.18, -0.164, -0.46);          // heavy white chassis
-    part(0.070, 0.032, 0.42, VM_MAT.matteBlk, 0.18, -0.196, -0.46);       // dark underframe
-    part(0.072, 0.012, 0.42, accCol, 0.18, -0.136, -0.52, 0, 0, 0, true);
+    part(0.068, 0.082, 0.46, VM_MAT.white, 0.18, -0.164, -0.46);          // heavy matte chassis
+    part(0.070, 0.032, 0.42, VM_MAT.matteBlk, 0.18, -0.196, -0.46);       // polymer underframe
+    part(0.072, 0.008, 0.42, accCol, 0.18, -0.136, -0.52, 0, 0, 0, true);
     part(0.028, 0.028, 0.58, VM_MAT.barrel, 0.18, -0.155, -0.94);         // fluted heavy barrel
     part(0.048, 0.044, 0.10, VM_MAT.gunmetal, 0.18, -0.155, -1.24);       // muzzle brake
-    part(0.054, 0.078, 0.26, VM_MAT.matteBlk, 0.18, -0.195, -0.15);       // buttstock
-    part(0.042, 0.095, 0.075, VM_MAT.matteBlk, 0.18, -0.245, -0.54);      // box mag
-    // Tactical high-power scope with glowing cyan lens
-    part(0.058, 0.058, 0.36, VM_MAT.matteBlk, 0.18, -0.092, -0.54);
+    part(0.054, 0.078, 0.26, VM_MAT.matteBlk, 0.18, -0.195, -0.15);
+    part(0.042, 0.095, 0.075, VM_MAT.matteBlk, 0.18, -0.245, -0.54);
+    part(0.058, 0.058, 0.36, VM_MAT.gunmetal, 0.18, -0.092, -0.54);
     part(0.076, 0.076, 0.07, VM_MAT.gunmetal, 0.18, -0.092, -0.73);
-    part(0.064, 0.064, 0.012, VM_MAT.opticGlass, 0.18, -0.092, -0.36);
-    part(0.054, 0.054, 0.010, accCol, 0.18, -0.092, -0.365, 0, 0, 0, true);
-    mFlashMesh = makeMuzzleFlash(0.18, -0.155, -1.32, 0.19, 0xffe066);
+    part(0.064, 0.064, 0.008, VM_MAT.opticGlass, 0.18, -0.092, -0.36);
+    part(0.054, 0.054, 0.006, accCol, 0.18, -0.092, -0.365, 0, 0, 0, true);
+    addTritiumDots(gun, [
+      { x: 0.144, y: -0.148, z: -0.430, s: 0.0040, mat: VM_MAT.cyanDot },
+      { x: 0.148, y: -0.088, z: -0.375, s: 0.0040, mat: VM_MAT.cyanDot }
+    ], true);
+    _activeMuzzlePos.set(0.18, -0.155, -1.30);
   } else {
-    // Sleek tactical combat knife
     part(0.032, 0.042, 0.14, VM_MAT.rubber, 0.18, -0.192, -0.38, 0.35, 0.15, 0);
     part(0.018, 0.072, 0.026, VM_MAT.gunmetal, 0.18, -0.160, -0.44, 0.35, 0.15, 0);
     part(0.010, 0.046, 0.27, VM_MAT.steel, 0.18, -0.120, -0.565, 0.35, 0.15, 0);
-    part(0.012, 0.010, 0.25, accCol, 0.18, -0.096, -0.565, 0.35, 0.15, 0, true);
+    part(0.012, 0.008, 0.25, accCol, 0.18, -0.096, -0.565, 0.35, 0.15, 0, true);
+    addTritiumDots(gun, [
+      { x: 0.175, y: -0.156, z: -0.440, s: 0.0042, mat: VM_MAT.cyanDot }
+    ], true);
+    return;
   }
+
+  mFlashMesh.position.copy(_activeMuzzlePos);
+  mFlashMesh.scale.setScalar(MUZZLE_FLASH_SIZE[wid] || 0.13);
+  mFlashMesh.visible = false;
+  gun.add(mFlashMesh);
 }
 
 function equip(i) {
@@ -7366,6 +7742,8 @@ function resetMapSystems() {
   MAP_SYS.gDoorL.position.set(MAP_GD.openLX, 1.66, MAP_GD.openZ);
   MAP_SYS.gDoorR.position.set(MAP_GD.openRX, 1.66, MAP_GD.openZ);
   sun.intensity = BASE_SUN; hemiLight.intensity = BASE_HEMI; coolBounce.intensity = BASE_COOL;
+  if (typeof vmSun !== 'undefined') { vmSun.intensity = BASE_SUN; vmHemi.intensity = BASE_HEMI; vmCool.intensity = BASE_COOL; }
+  if (typeof vmMuzzleLight !== 'undefined') { vmMuzzleLight.intensity = 0; mLightT = 0; }
   if (S.fog) { S.fog.color.copy(DAY_FOG_COLOR); S.fog.near = DAY_FOG_NEAR; S.fog.far = DAY_FOG_FAR; }
   if (skyUniforms) skyUniforms.uBlackout.value = 0;
   portalCyanMat.color.copy(PORTAL_CYAN_DAY);
@@ -9037,9 +9415,11 @@ function shoot() {
   const w = W[cur], speed = vel.length(), sniperW = getAdsMode(w.id) === 'sniper', rifleAds = isRifleAdsActive();
   if (cur < 3) {
     if (!w.a) { reload(); return; }
-    w.a--; mFlashT = 0.045;
-    recoilKickZ = sniperW ? 0.14 : (rifleAds ? 0.054 : 0.068);
-    recoilKickRot = sniperW ? 0.16 : (rifleAds ? 0.052 : 0.065);
+    w.a--;
+    triggerMuzzleFlash(w.id);
+    recoilKickZ = sniperW ? 0.125 : (rifleAds ? 0.044 : 0.062);
+    recoilKickRot = sniperW ? 0.145 : (rifleAds ? 0.046 : 0.060);
+    recoilKickRoll = (Math.random() - 0.5) * (sniperW ? 0.055 : (rifleAds ? 0.020 : 0.036));
   }
   else { knifeSlashT = 1.0; }
   playGunshot3D(w.id, pos.x, pos.y + 1.4, pos.z, true, shot + 1);
@@ -9135,7 +9515,7 @@ function shoot() {
   if (getAdsMode(w.id) === 'sniper') exitAds();
 }
 
-function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); if (typeof syncFovReadout === 'function') syncFovReadout(); if (typeof applyHudLayout === 'function') { applyHudLayout(); if (typeof hudEditOpen !== 'undefined' && hudEditOpen && typeof _syncEditorToolbar === 'function') _syncEditorToolbar(); } }
+function size() { R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap())); R.setSize(innerWidth, innerHeight); const asp = innerWidth / Math.max(1, innerHeight); C.aspect = asp; C.updateProjectionMatrix(); if (typeof vmCam !== 'undefined') { vmCam.aspect = asp; vmCam.updateProjectionMatrix(); } if (typeof syncFovReadout === 'function') syncFovReadout(); if (typeof applyHudLayout === 'function') { applyHudLayout(); if (typeof hudEditOpen !== 'undefined' && hudEditOpen && typeof _syncEditorToolbar === 'function') _syncEditorToolbar(); } }
 addEventListener('resize', size); size();
 
 function getSpec() {
@@ -9205,6 +9585,9 @@ function step(dt) {
   sun.intensity += ((boActive ? BASE_SUN * 0.52 : BASE_SUN) - sun.intensity) * lk;
   hemiLight.intensity += ((boActive ? BASE_HEMI * 0.62 : BASE_HEMI) - hemiLight.intensity) * lk;
   coolBounce.intensity += ((boActive ? BASE_COOL * 0.60 : BASE_COOL) - coolBounce.intensity) * lk;
+  vmSun.intensity = sun.intensity;
+  vmHemi.intensity = hemiLight.intensity;
+  vmCool.intensity = coolBounce.intensity;
   if (S.fog) {
     S.fog.color.lerp(boActive ? BO_FOG_COLOR : DAY_FOG_COLOR, lk);
     S.fog.near += ((boActive ? BO_FOG_NEAR : DAY_FOG_NEAR) - S.fog.near) * lk;
@@ -9684,7 +10067,7 @@ function step(dt) {
             b._burstN = (nowS - (b._lastShotT || 0) < 0.25) ? ((b._burstN || 0) + 1) : 1;
             b._lastShotT = nowS;
             playGunshot3D(bGunId, g.x, g.y + CHAR_AIM_CHEST, g.z, false, b._burstN);
-            if (b === specBot && hp <= 0) { recoilKickZ = 0.06; mFlashT = 0.045; }
+            if (b === specBot && hp <= 0) { recoilKickZ = 0.055; recoilKickRot = 0.045; triggerMuzzleFlash('vandal'); }
             V1.set(g.x, g.y + CHAR_AIM_CHEST, g.z);
             const spr = bConc ? 2.3 : 1.0;
             V2.set(tx + (Math.random() - 0.5) * 0.45 * spr, ty + (Math.random() - 0.5) * 0.3 * spr, tz + (Math.random() - 0.5) * 0.45 * spr);
@@ -10003,10 +10386,8 @@ function simulateFixed(dt) {
     }
   } else lastBobHalf = Math.floor(bob / Math.PI);
   swayX *= Math.exp(-12 * dt); swayY *= Math.exp(-12 * dt);
-  recoilKickZ *= Math.exp(-16 * dt); recoilKickRot *= Math.exp(-14 * dt);
-  if (equipAnim > 0) equipAnim = Math.max(0, equipAnim - dt * 4.5);
+  if (equipAnim > 0) equipAnim = Math.max(0, equipAnim - dt * 4.2);
   if (knifeSlashT > 0) knifeSlashT = Math.max(0, knifeSlashT - dt * 4.2);
-  if (mFlashMesh) { mFlashT -= dt; mFlashMesh.visible = mFlashT > 0; if (mFlashT > 0) mFlashMesh.rotation.z += dt * 38; }
 
   step(dt);
 
@@ -10039,7 +10420,12 @@ function loop(now) {
       C.position.set(wx(16) + Math.cos(ang) * 14, 10.5, wz(21) + Math.sin(ang) * 14);
       C.lookAt(wx(14), 2.8, wz(19));
       gun.visible = false;
+      mFlashT = 0; mLightT = 0;
+      if (mFlashMesh) mFlashMesh.visible = false;
+      if (vmMuzzleLight) vmMuzzleLight.intensity = 0;
       setHudMode(false);
+      R.info.reset();
+      R.clear(true, true, true);
       R.render(S, C);
       updatePerfAndAutoDg(rawDt, performance.now() - tStart);
       requestAnimationFrame(loop);
@@ -10058,8 +10444,8 @@ function loop(now) {
         const gY = gyroPendingYaw, gP = gyroPendingPitch;
         yaw += gY;
         pitch = Math.max(-1.4, Math.min(1.4, pitch + gP));
-        swayX = Math.max(-0.045, Math.min(0.045, swayX - gY * 0.14));
-        swayY = Math.max(-0.035, Math.min(0.035, swayY - gP * 0.12));
+        swayX = Math.max(-0.042, Math.min(0.042, swayX - gY * 0.16));
+        swayY = Math.max(-0.032, Math.min(0.032, swayY - gP * 0.14));
       }
       gyroPendingYaw = 0; gyroPendingPitch = 0;
     }
@@ -10102,22 +10488,93 @@ function loop(now) {
       : rifleZoom
         ? Math.max(38, baseFov * 0.74)
         : (dashT > 0 ? Math.min(82, baseFov + 8) : baseFov);
-    if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * Math.min(1, rawDt * 16); C.updateProjectionMatrix(); }
-    adsBlend += ((rifleZoom ? 1 : 0) - adsBlend) * Math.min(1, rawDt * 14);
+    if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * (1 - Math.exp(-16 * rawDt)); C.updateProjectionMatrix(); }
+    adsBlend += ((rifleZoom ? 1 : 0) - adsBlend) * (1 - Math.exp(-15 * rawDt));
     if (Math.abs(adsBlend) < 0.002) adsBlend = 0;
 
+    // Framerate-independent viewmodel recoil, reload tilt, walk bob & sway damping
+    const dampRecZ = Math.exp(-(rifleZoom ? 20 : 17) * rawDt);
+    const dampRecR = Math.exp(-(rifleZoom ? 18 : 15) * rawDt);
+    recoilKickZ *= dampRecZ;
+    recoilKickRot *= dampRecR;
+    recoilKickRoll *= Math.exp(-16 * rawDt);
+    if (recoilKickZ < 0.0002) recoilKickZ = 0;
+    if (recoilKickRot < 0.0002) recoilKickRot = 0;
+    if (Math.abs(recoilKickRoll) < 0.0002) recoilKickRoll = 0;
+    const rldTarget = re ? 1 : 0;
+    reloadBlend += (rldTarget - reloadBlend) * (1 - Math.exp(-(rldTarget ? 11 : 13) * rawDt));
+    if (Math.abs(reloadBlend) < 0.002) reloadBlend = 0;
+    const rldEase = reloadBlend * reloadBlend * (3 - 2 * reloadBlend);
+    const eqEase = equipAnim * equipAnim;
+    const rldPulse = re ? Math.sin(Math.min(1, re / Math.max(0.2, W[cur].rl || 1)) * Math.PI) * 0.018 : 0;
+
+    // Fixed comfortable viewmodel FOV (independent of 50-70° slider so hands/optics always frame cleanly)
+    const targetVmFov = 58 - adsBlend * 6;
+    if (Math.abs(vmCam.fov - targetVmFov) > 0.05) {
+      vmCam.fov = targetVmFov;
+      vmCam.updateProjectionMatrix();
+    }
+    vmCam.position.set(0, 0, 0);
+    vmCam.quaternion.copy(C.quaternion);
+
     const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
-    const bobAmp = ((spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0) * (1 - adsBlend * 0.55);
-    const swayMult = 1 - adsBlend * 0.45;
+    const crouchBobMult = (hp > 0 && low) ? 0.42 : 1.0;
+    const bobAmp = ((spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0) * crouchBobMult * (1 - adsBlend * 0.78);
+    const swayMult = 1 - adsBlend * 0.70;
     gun.visible = hp > 0 ? !sniperZoom : !!sb;
     const slashArc = Math.sin(knifeSlashT * Math.PI);
-    gun.scale.setScalar(0.90);
-    gun.position.set(
-      0.015 + Math.sin(bob) * 0.011 * bobAmp - swayX * swayMult - slashArc * 0.18 - adsBlend * 0.115,
-      0.024 + Math.abs(Math.cos(bob)) * 0.009 * bobAmp - swayY * swayMult - equipAnim * 0.16 - (re ? 0.09 : 0) + landDip * 0.25 + adsBlend * 0.048,
-      -0.075 + recoilKickZ * (1 - adsBlend * 0.22) - slashArc * 0.12 + adsBlend * 0.065
+    const gScale = 0.90;
+    gun.scale.setScalar(gScale);
+
+    // Base hipfire pose (bounded so weapon never clips near plane or center sightline)
+    const hipX = 0.015;
+    const hipY = 0.024;
+    const hipZ = -0.075;
+    // Exact reflex optic ADS centering around the active crosshair when optic exists on vandal/spectre
+    let adsX = hipX - 0.115, adsY = hipY + 0.048, adsZ = hipZ + 0.065;
+    if (_activeOpticCenter && (rifleZoom || adsBlend > 0.002)) {
+      adsX = -_activeOpticCenter.x * gScale;
+      adsY = -_activeOpticCenter.y * gScale;
+      adsZ = -0.22 - _activeOpticCenter.z * gScale;
+    }
+    const baseGX = hipX + (adsX - hipX) * adsBlend;
+    const baseGY = hipY + (adsY - hipY) * adsBlend;
+    const baseGZ = hipZ + (adsZ - hipZ) * adsBlend;
+    const bobX = Math.sin(bob) * 0.0095 * bobAmp;
+    const bobY = Math.abs(Math.cos(bob)) * 0.0078 * bobAmp;
+    const effSwayX = Math.max(-0.042, Math.min(0.042, swayX)) * swayMult;
+    const effSwayY = Math.max(-0.032, Math.min(0.032, swayY)) * swayMult;
+    const kickScale = 1 - adsBlend * 0.30;
+    const finalGX = Math.max(-0.30, Math.min(0.18, baseGX + bobX - effSwayX - slashArc * 0.18));
+    const finalGY = Math.max(-0.32, Math.min(0.18, baseGY + bobY - effSwayY - eqEase * 0.16 - rldEase * 0.095 - rldPulse + landDip * 0.22));
+    const finalGZ = Math.max(-0.18, Math.min(0.26, baseGZ + recoilKickZ * kickScale - slashArc * 0.12 - eqEase * 0.03));
+    gun.position.set(finalGX, finalGY, finalGZ);
+    gun.rotation.set(
+      recoilKickRot * kickScale - eqEase * 0.42 - rldEase * 0.34 - slashArc * 0.45 + Math.max(-0.06, Math.min(0.06, effSwayY * 1.15)),
+      Math.max(-0.10, Math.min(0.10, effSwayX * 1.55)) + slashArc * 0.7 + eqEase * 0.14,
+      -_mxSim * 0.042 * swayMult + rldEase * 0.36 + recoilKickRoll * kickScale - eqEase * 0.18
     );
-    gun.rotation.set(recoilKickRot * (1 - adsBlend * 0.22) - equipAnim * 0.45 - (re ? 0.35 : 0) - slashArc * 0.45, swayX * 1.6 * swayMult + slashArc * 0.7, -_mxSim * 0.055 * swayMult + (re ? 0.38 : 0));
+
+    // Pooled cross-plane star muzzle flash & HIGH-only pooled short-range muzzle PointLight (zero allocations)
+    if (mFlashT > 0) {
+      mFlashT = Math.max(0, mFlashT - rawDt);
+      if (mFlashMesh) mFlashMesh.visible = mFlashT > 0;
+    } else if (mFlashMesh && mFlashMesh.visible) {
+      mFlashMesh.visible = false;
+    }
+    if (mLightT > 0) {
+      mLightT = Math.max(0, mLightT - rawDt);
+      if (highGfx && !autoDowngraded && vmMuzzleLight.visible) {
+        const lt = Math.max(0, mLightT / 0.055);
+        vmMuzzleLight.intensity = vmMuzzleLight._peak * lt * lt;
+        vmMuzzleLight.position.copy(_activeMuzzlePos).multiplyScalar(gScale).add(gun.position);
+      } else {
+        vmMuzzleLight.intensity = 0;
+        mLightT = 0;
+      }
+    } else if (vmMuzzleLight.intensity !== 0) {
+      vmMuzzleLight.intensity = 0;
+    }
 
     setHudMode(hp > 0);
     if (CROSSHAIR.dynamic) {
@@ -10148,7 +10605,14 @@ function loop(now) {
     $('amCur').textContent = cur === 3 ? '—' : re ? 'RLD' : W[cur].a;
     $('amMax').textContent = cur === 3 ? 'KNIFE' : `/ ${W[cur].m}`;
 
+    // Zero wall-clipping dual-pass render (accurate R.info totals via autoReset = false)
+    R.info.reset();
+    R.clear(true, true, true);
     R.render(S, C);
+    if (gun.visible) {
+      R.clearDepth();
+      R.render(vmScene, vmCam);
+    }
     updatePerfAndAutoDg(rawDt, performance.now() - tStart);
   } catch (err) { console.warn('Frame guard:', err); }
   requestAnimationFrame(loop);
@@ -10160,7 +10624,7 @@ LOADER.update('Building collision & navmesh…');
 updateFields();
 LOADER.navDone = true;
 equip(0); syncAbilityIcons(); btn.a.style.display = 'none';
-try { if (R.compile) R.compile(S, C); } catch (_) {}
+try { if (R.compile) { R.compile(S, C); R.compile(vmScene, vmCam); } } catch (_) {}
 LOADER.shadersDone = true;
 LOADER.update('Loading textures & 3D assets…');
 if (urlRoomCode) { netTab = 'online'; joinCodeInput = urlRoomCode; NET.status = 'Invite detected (' + urlRoomCode + ') — pick your name, team & tap JOIN ROOM'; }

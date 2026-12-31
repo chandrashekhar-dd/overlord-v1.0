@@ -723,6 +723,13 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
       </div>
     </div>
     <div class="st-row">
+      <div class="st-lbl"><span>Surface Style</span><small id="stSurfHint">STYLIZED matte (instant load) · PHOTO lazy-loads PBR JPGs</small></div>
+      <div class="st-seg">
+        <button class="st-opt" data-surf="stylized">STYLIZED</button>
+        <button class="st-opt" data-surf="photo">PHOTO</button>
+      </div>
+    </div>
+    <div class="st-row">
       <div class="st-lbl"><span>Field of View</span><small>Vertical FOV (50°–70°) · live horizontal readout</small></div>
       <div class="st-fov">
         <input type="range" id="stFov" min="50" max="70" step="1" value="60" aria-label="Vertical FOV">
@@ -1035,7 +1042,11 @@ const LOADER = {
     if (bar) bar.style.width = pct + '%';
     if (pEl) pEl.textContent = pct + '%';
     if (sEl) sEl.textContent = this._step;
-    this.setItem('lsTex',   this.texDone >= this.texTotal ? (this.texOk === this.texTotal ? 'ok' : 'warn') : 'act', `Textures (${this.texOk}/${this.texTotal})`);
+    if (this.texTotal === 0) {
+      this.setItem('lsTex', 'ok', 'Textures (Stylized)');
+    } else {
+      this.setItem('lsTex', this.texDone >= this.texTotal ? (this.texOk === this.texTotal ? 'ok' : 'warn') : 'act', `Textures (${this.texOk}/${this.texTotal})`);
+    }
     this.setItem('lsGuns',  this.gunDone >= this.gunTotal ? (this.gunOk === this.gunTotal ? 'ok' : 'warn') : 'act', `Weapons (${this.gunOk}/${this.gunTotal})`);
     this.setItem('lsChars', this.charDone >= this.charTotal ? (this.charOk > 0 ? 'ok' : 'warn') : 'act', `Agents (${this.charOk}/${this.charTotal})`);
     if (this.engineDone)  this.setItem('lsEngine', 'ok');
@@ -1197,7 +1208,8 @@ const ovlSettings = (() => {
     gyroMode: 'off',
     gyroSens: 1.0,
     gyroInvert: false,
-    hudPreset: 'standard'
+    hudPreset: 'standard',
+    surfaceStyle: 'stylized'
   };
   try {
     const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
@@ -1213,6 +1225,7 @@ const ovlSettings = (() => {
       if (raw.gyroSens !== undefined) def.gyroSens = Math.round(_clampNum(raw.gyroSens, 0.2, 2.5, 1.0) * 100) / 100;
       if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
       if (raw.hudPreset === 'compact' || raw.hudPreset === 'standard' || raw.hudPreset === 'wide') def.hudPreset = raw.hudPreset;
+      if (raw.surfaceStyle === 'stylized' || raw.surfaceStyle === 'photo') def.surfaceStyle = raw.surfaceStyle;
     }
   } catch (_) {}
   return def;
@@ -1797,8 +1810,23 @@ function syncSettingsUi() {
   if (sm) {
     sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
     sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
+    sm.querySelectorAll('[data-surf]').forEach(b => b.classList.toggle('act', b.dataset.surf === ovlSettings.surfaceStyle));
     sm.querySelectorAll('[data-gyro]').forEach(b => b.classList.toggle('act', b.dataset.gyro === ovlSettings.gyroMode));
     sm.querySelectorAll('[data-hudpreset]').forEach(b => b.classList.toggle('act', b.dataset.hudpreset === ovlSettings.hudPreset));
+  }
+  const sfh = $('stSurfHint');
+  if (sfh) {
+    if (ovlSettings.surfaceStyle === 'photo') {
+      if (typeof _photoTexState !== 'undefined' && _photoTexState === 'loading') {
+        sfh.textContent = `Loading photo PBR JPGs (${_photoTexDone}/${_photoTexTotal})…`;
+      } else if (typeof _photoTexOk !== 'undefined' && _photoTexOk < _photoTexTotal) {
+        sfh.textContent = `PHOTO PBR (${_photoTexOk}/${_photoTexTotal} loaded · matte fallback)`;
+      } else {
+        sfh.textContent = 'PHOTO PBR JPGs active (softened 0.35 normal scale)';
+      }
+    } else {
+      sfh.textContent = 'STYLIZED matte active (instant load, zero shimmer)';
+    }
   }
   const hph = $('stHudPresetHint');
   if (hph) {
@@ -1868,14 +1896,17 @@ function applyGfx() {
   if (typeof syncGrassQuality === 'function') syncGrassQuality();
   if (typeof MAT !== 'undefined') {
     const _gpuMaxAniso = (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1;
-    const targetColorAniso = useShadows ? Math.min(4, _gpuMaxAniso) : (gfxMode === 'balanced' && !autoDowngraded ? Math.min(2, _gpuMaxAniso) : 1);
+    const isStylizedMode = ovlSettings.surfaceStyle !== 'photo';
+    const targetColorAniso = (gfxMode === 'low' || autoDowngraded) ? Math.min(2, _gpuMaxAniso) : Math.min(4, _gpuMaxAniso);
     const targetNormAniso = useShadows ? Math.min(2, _gpuMaxAniso) : 1;
     const _seenTex = new Set();
     const _syncMat = m => {
       if (!m) return;
+      const managed = !!(m.userData && m.userData.surfaceManaged);
       if (m.normalMap && m.normalScale) {
-        const baseNs = (m.userData && typeof m.userData.baseNormalScale === 'number') ? m.userData.baseNormalScale : 0.65;
-        const ns = useBumps ? baseNs : 0.0;
+        const baseNs = managed ? (typeof m.userData.photoNormalScale === 'number' ? m.userData.photoNormalScale : 0.35)
+          : ((m.userData && typeof m.userData.baseNormalScale === 'number') ? m.userData.baseNormalScale : 0.35);
+        const ns = (!isStylizedMode && useBumps) ? baseNs : 0.0;
         m.normalScale.set(ns, ns);
         if (!_seenTex.has(m.normalMap)) {
           _seenTex.add(m.normalMap);
@@ -1886,7 +1917,9 @@ function applyGfx() {
         _seenTex.add(m.map);
         if (m.map.anisotropy !== targetColorAniso) { m.map.anisotropy = targetColorAniso; m.map.needsUpdate = true; }
       }
-      if (m.userData && typeof m.userData.baseBumpScale === 'number') {
+      if (managed) {
+        m.bumpScale = 0;
+      } else if (m.userData && typeof m.userData.baseBumpScale === 'number') {
         m.bumpScale = (useBumps && !m.normalMap) ? m.userData.baseBumpScale : 0;
       }
       m.needsUpdate = true;
@@ -1913,6 +1946,9 @@ if ($('settingsModal')) {
   });
   $('settingsModal').querySelectorAll('[data-fps]').forEach(b => {
     b.onclick = () => { fpsCap = parseInt(b.dataset.fps, 10) === 30 ? 30 : 60; _writeLs('ovl_fps_cap', fpsCap); syncSettingsUi(); };
+  });
+  $('settingsModal').querySelectorAll('[data-surf]').forEach(b => {
+    b.onclick = () => { if (typeof setSurfaceStyle === 'function') setSurfaceStyle(b.dataset.surf); };
   });
   $('settingsModal').querySelectorAll('[data-gyro]').forEach(b => {
     b.onclick = () => setGyroMode(b.dataset.gyro);
@@ -2209,151 +2245,275 @@ let skyUniforms = null;
   }
 })();
 
-// Procedural Textures
-function makeTex(w, h, fn, aniso = 4) {
+// Procedural Textures & Safe Map Texture Configuration (Three.js r128)
+const _safeMapAniso = () => Math.min(4, (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1);
+function _configureMapTex(tx, isColor = true) {
+  if (!tx) return tx;
+  tx.wrapS = T.RepeatWrapping;
+  tx.wrapT = T.RepeatWrapping;
+  tx.generateMipmaps = true;
+  tx.minFilter = T.LinearMipmapLinearFilter;
+  tx.magFilter = T.LinearFilter;
+  tx.encoding = isColor ? T.sRGBEncoding : T.LinearEncoding;
+  tx.anisotropy = _safeMapAniso();
+  tx.needsUpdate = true;
+  return tx;
+}
+function makeTex(w, h, fn) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   fn(c.getContext('2d'), w, h);
-  const tx = new T.CanvasTexture(c);
-  tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = aniso; return tx;
+  return _configureMapTex(new T.CanvasTexture(c), true);
 }
 let seed = 1337;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-const TEX = {
-  plaster: makeTex(512, 512, (g, w, h) => {
-    // Clean Deadshot.io cool-pale concrete/plaster base so warm timber & agents pop sharply
-    g.fillStyle = '#d9dfe6'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 36; i++) {
-      g.fillStyle = rnd() > 0.5 ? 'rgba(248,251,255,0.22)' : 'rgba(154,168,184,0.14)';
-      g.beginPath(); g.arc(rnd() * w, rnd() * h, 22 + rnd() * 52, 0, Math.PI * 2); g.fill();
+let _stylizedTexCache = null;
+function buildStylizedTextures() {
+  if (_stylizedTexCache) return _stylizedTexCache;
+  let sSeed = 42071;
+  const srnd = () => { sSeed = (sSeed * 16807) % 2147483647; return (sSeed - 1) / 2147483646; };
+  const hexRgb = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const rgbStr = (r, g, b, a = 1) => `rgba(${Math.max(0, Math.min(255, Math.round(r)))},${Math.max(0, Math.min(255, Math.round(g)))},${Math.max(0, Math.min(255, Math.round(b)))},${a})`;
+  // Seamless soft radial tonal cloud wrapped across all 9 tile neighbors
+  const drawSoftCloud = (g, w, h, cx, cy, r, rgb, alpha) => {
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      const px = cx + ox * w, py = cy + oy * h;
+      if (px + r < 0 || px - r > w || py + r < 0 || py - r > h) continue;
+      const grd = g.createRadialGradient(px, py, r * 0.08, px, py, r);
+      grd.addColorStop(0, rgbStr(rgb[0], rgb[1], rgb[2], alpha));
+      grd.addColorStop(1, rgbStr(rgb[0], rgb[1], rgb[2], 0));
+      g.fillStyle = grd;
+      g.fillRect(px - r, py - r, r * 2, r * 2);
     }
-    // Crisp subtle plaster panel courses & selective dressed stone patches
-    for (let r = 0; r < 16; r++) {
-      const y = r * (h / 16), off = (r % 2) * 32;
-      g.fillStyle = 'rgba(130,144,160,0.10)'; g.fillRect(0, y, w, 1.5);
-      for (let c = -1; c < 9; c++) {
-        const x = c * 64 + off;
-        if ((Math.sin(x * 0.02 + y * 0.015) + Math.cos(y * 0.028 - x * 0.012)) > 0.42 || rnd() < 0.22) {
-          g.fillStyle = rnd() > 0.4 ? 'rgba(196,204,212,0.44)' : 'rgba(176,184,192,0.34)';
-          g.fillRect(x + 2, y + 2, 60, h / 16 - 4);
-          g.strokeStyle = 'rgba(116,128,142,0.24)'; g.lineWidth = 1.5;
-          g.strokeRect(x + 2, y + 2, 60, h / 16 - 4);
-          g.fillStyle = 'rgba(255,255,255,0.22)';
-          g.fillRect(x + 3, y + 3, 58, 2);
+  };
+  const makeStucco = (size, baseHex, count, alphaScale = 1, horizWarmth = false) => makeTex(size, size, (g, w, h) => {
+    const [br, bg, bb] = hexRgb(baseHex);
+    g.fillStyle = baseHex; g.fillRect(0, 0, w, h);
+    if (horizWarmth) {
+      // Faint periodic horizontal plaster warmth (seamless top-to-bottom)
+      const band = g.createLinearGradient(0, 0, 0, h);
+      band.addColorStop(0.0, 'rgba(255,248,236,0.03)');
+      band.addColorStop(0.28, 'rgba(182,164,138,0.055)');
+      band.addColorStop(0.55, 'rgba(255,250,242,0.04)');
+      band.addColorStop(0.82, 'rgba(176,158,134,0.05)');
+      band.addColorStop(1.0, 'rgba(255,248,236,0.03)');
+      g.fillStyle = band; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) {
+        const y = ((i + 0.5) / 6) * h;
+        const grd = g.createLinearGradient(0, y - 16, 0, y + 16);
+        grd.addColorStop(0, 'rgba(168,148,122,0)');
+        grd.addColorStop(0.5, `rgba(168,148,122,${(0.032 + srnd() * 0.022).toFixed(3)})`);
+        grd.addColorStop(1, 'rgba(168,148,122,0)');
+        g.fillStyle = grd; g.fillRect(0, y - 16, w, 32);
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      const lighter = srnd() > 0.48;
+      const shift = lighter ? 18 : -16;
+      const r = (size * 0.16) + srnd() * (size * 0.24);
+      drawSoftCloud(g, w, h, srnd() * w, srnd() * h, r, [br + shift, bg + shift, bb + shift], (0.09 + srnd() * 0.08) * alphaScale);
+    }
+  });
+  const makeWoodPlanks = (size, baseHex, rows, grainAlpha, seamAlpha, stagger = true) => makeTex(size, size, (g, w, h) => {
+    const [br, bg, bb] = hexRgb(baseHex);
+    const rh = h / rows;
+    g.fillStyle = baseHex; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh;
+      const dv = (srnd() - 0.5) * 14;
+      g.fillStyle = rgbStr(br + dv, bg + dv * 0.9, bb + dv * 0.8);
+      g.fillRect(0, y, w, rh);
+      // Soft top highlight & bottom bevel inside each plank
+      g.fillStyle = 'rgba(255,244,228,0.055)'; g.fillRect(0, y + 1, w, 2);
+      g.fillStyle = 'rgba(26,16,10,0.075)'; g.fillRect(0, y + rh - 2.5, w, 2.5);
+      // Subtle continuous horizontal grain waves (periodic across X so seamless)
+      for (let gi = 0; gi < 4; gi++) {
+        const gy = y + ((gi + 0.5) / 4) * rh + (srnd() - 0.5) * 3;
+        const amp = 0.8 + srnd() * 1.4;
+        const freq = 1 + Math.floor(srnd() * 2);
+        const phase = srnd() * Math.PI * 2;
+        const darker = srnd() > 0.35;
+        g.strokeStyle = darker ? `rgba(38,22,12,${grainAlpha})` : `rgba(255,232,200,${grainAlpha * 0.7})`;
+        g.lineWidth = 1.2 + srnd() * 1.0;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 8) {
+          const yy = gy + Math.sin((x / w) * Math.PI * 2 * freq + phase) * amp;
+          if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+        }
+        g.stroke();
+      }
+      // Soft horizontal plank seam
+      g.fillStyle = `rgba(34,20,12,${seamAlpha})`;
+      g.fillRect(0, y, w, 1.5);
+      // Optional soft butt joint seam
+      if (stagger) {
+        const jx = Math.floor(((r % 2) * 0.5 + 0.15 + srnd() * 0.25) * w);
+        g.fillStyle = `rgba(34,20,12,${seamAlpha * 0.8})`;
+        g.fillRect(jx, y, 1.5, rh);
+      }
+    }
+  });
+  const makeSlateRoof = (size, baseHex, rows, cols) => makeTex(size, size, (g, w, h) => {
+    const [br, bg, bb] = hexRgb(baseHex);
+    const rh = h / rows, cw = w / cols;
+    g.fillStyle = baseHex; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh;
+      const off = (r % 2) * (cw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const x = c * cw + off;
+        const dv = (srnd() - 0.5) * 11;
+        g.fillStyle = rgbStr(br + dv, bg + dv, bb + dv);
+        g.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+        // Gentle stepped shingle gradient (brighter top edge, darker overlap shadow)
+        const grd = g.createLinearGradient(0, y, 0, y + rh);
+        grd.addColorStop(0.0, 'rgba(255,255,255,0.08)');
+        grd.addColorStop(0.68, 'rgba(0,0,0,0.0)');
+        grd.addColorStop(1.0, 'rgba(18,22,28,0.22)');
+        g.fillStyle = grd; g.fillRect(x, y, cw, rh);
+        g.fillStyle = 'rgba(24,28,34,0.22)'; g.fillRect(x, y, 1.5, rh);
+      }
+      g.fillStyle = 'rgba(18,22,28,0.28)'; g.fillRect(0, y + rh - 2, w, 2);
+    }
+  });
+
+  _stylizedTexCache = {
+    plaster: makeStucco(512, '#dfd5c4', 28, 1.0, true),
+    redWall: makeStucco(256, '#9c443b', 18, 0.9, false),
+    blueWall: makeStucco(256, '#4c6880', 18, 0.9, false),
+    stoneFloor: makeTex(512, 512, (g, w, h) => {
+      // Soft low-contrast mortar base
+      g.fillStyle = '#82817b'; g.fillRect(0, 0, w, h);
+      const n = 4, s = w / n;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        // Subtle ±5% value variation around #96958e (150, 149, 142)
+        const mult = 0.95 + srnd() * 0.10;
+        const x = c * s, y = r * s;
+        g.fillStyle = rgbStr(150 * mult, 149 * mult, 142 * mult);
+        g.fillRect(x + 2, y + 2, s - 4, s - 4);
+        // Very gentle matte tonal drift across each flagstone
+        const grd = g.createLinearGradient(x, y, x + s, y + s);
+        grd.addColorStop(0, 'rgba(255,252,244,0.045)');
+        grd.addColorStop(1, 'rgba(62,60,56,0.055)');
+        g.fillStyle = grd; g.fillRect(x + 2, y + 2, s - 4, s - 4);
+        // Soft inner edge highlight (top/left) & subtle drop edge (bottom/right)
+        g.fillStyle = 'rgba(255,252,245,0.08)';
+        g.fillRect(x + 2, y + 2, s - 4, 2);
+        g.fillRect(x + 2, y + 2, 2, s - 4);
+        g.fillStyle = 'rgba(72,70,66,0.08)';
+        g.fillRect(x + 2, y + s - 4, s - 4, 2);
+      }
+      // Subtle broad cloud wash to unify the courtyard surface
+      for (let i = 0; i < 10; i++) {
+        const l = srnd() > 0.5;
+        drawSoftCloud(g, w, h, srnd() * w, srnd() * h, 70 + srnd() * 90, l ? [168, 166, 158] : [126, 125, 120], 0.06);
+      }
+    }),
+    stoneBase: makeTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#6c6a66'; g.fillRect(0, 0, w, h);
+      const rows = 4, cols = 2, rh = h / rows, cw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, off = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * cw + off;
+          const mult = 0.94 + srnd() * 0.12;
+          g.fillStyle = rgbStr(124 * mult, 122 * mult, 117 * mult);
+          g.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+          const grd = g.createLinearGradient(0, y, 0, y + rh);
+          grd.addColorStop(0.0, 'rgba(255,252,246,0.08)');
+          grd.addColorStop(0.5, 'rgba(0,0,0,0.0)');
+          grd.addColorStop(1.0, 'rgba(38,36,34,0.12)');
+          g.fillStyle = grd; g.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
         }
       }
-    }
-    for (let i = 0; i < 850; i++) {
-      g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(92,106,122,0.06)';
-      g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 4);
-    }
-  }),
-  stoneBase: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#6f6a60'; g.fillRect(0, 0, w, h);
-    for (let r = 0; r < 6; r++) {
-      const y = r * (h / 6), off = (r % 2) * 32;
-      for (let c = -1; c < 6; c++) {
-        const v = 132 + Math.floor(rnd() * 32);
-        g.fillStyle = `rgb(${v+6},${v+2},${v-8})`; g.fillRect(c * 64 + off + 3, y + 3, 58, h / 6 - 6);
-        g.fillStyle = 'rgba(255,248,234,0.14)'; g.fillRect(c * 64 + off + 3, y + 3, 58, 4);
+    }),
+    grassFloor: makeTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#6d8059'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 32; i++) {
+        const r = 48 + srnd() * 96;
+        const t = srnd();
+        const rgb = t < 0.45 ? [126, 144, 100] : (t < 0.85 ? [92, 112, 74] : [132, 134, 96]);
+        drawSoftCloud(g, w, h, srnd() * w, srnd() * h, r, rgb, 0.14 + srnd() * 0.12);
       }
-    }
-  }),
-  redWall: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#8b3228'; g.fillRect(0, 0, w, h);
-    for (let r = 0; r < 12; r++) { const y = r * (h / 12), off = (r % 2) * 24; for (let c = -1; c < 8; c++) { g.fillStyle = rnd() > 0.5 ? 'rgba(166,64,50,0.22)' : 'rgba(84,22,18,0.22)'; g.fillRect(c * 48 + off + 2, y + 2, 44, h / 12 - 4); } }
-  }),
-  blueWall: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#738996'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 50; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(180,202,214,0.14)' : 'rgba(65,82,95,0.16)'; g.fillRect(rnd() * w, rnd() * h, 14 + rnd() * 34, 8 + rnd() * 20); }
-  }),
+    }),
+    dirtFloor: makeTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#9e8c73'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 32; i++) {
+        const r = 48 + srnd() * 96;
+        const lighter = srnd() > 0.48;
+        drawSoftCloud(g, w, h, srnd() * w, srnd() * h, r, lighter ? [174, 156, 128] : [136, 118, 94], 0.14 + srnd() * 0.10);
+      }
+    }),
+    woodFloor: makeWoodPlanks(256, '#8b6d4e', 8, 0.08, 0.24, true),
+    woodBeam: makeWoodPlanks(256, '#74533a', 4, 0.09, 0.20, false),
+    redTimber: makeWoodPlanks(256, '#7c342b', 4, 0.085, 0.22, false),
+    garageWood: makeWoodPlanks(256, '#825c3f', 6, 0.085, 0.22, true),
+    woodCrate: makeWoodPlanks(256, '#94714d', 6, 0.09, 0.24, true),
+    roofTile: makeSlateRoof(256, '#4a5460', 8, 4),
+    terracottaRoof: makeSlateRoof(256, '#8b5541', 8, 4),
+    kingdomMetal: makeTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#5d6874'; g.fillRect(0, 0, w, h);
+      // Subtle horizontal brushed sheen
+      for (let y = 0; y < h; y += 2) {
+        const v = Math.sin((y / h) * Math.PI * 2 * 3) * 0.5 + 0.5;
+        g.fillStyle = (y % 4 === 0) ? `rgba(210,224,238,${(0.02 + v * 0.025).toFixed(3)})` : 'rgba(28,34,42,0.03)';
+        g.fillRect(0, y, w, 1.5);
+      }
+      // Clean recessed industrial panel seams (2x2 modular grid)
+      g.strokeStyle = 'rgba(32,38,46,0.44)'; g.lineWidth = 3;
+      g.strokeRect(2, 2, w - 4, h - 4);
+      g.strokeRect(2, 2, w * 0.5 - 2, h * 0.5 - 2);
+      g.strokeRect(w * 0.5, 2, w * 0.5 - 2, h * 0.5 - 2);
+      g.strokeRect(2, h * 0.5, w * 0.5 - 2, h * 0.5 - 2);
+      g.strokeRect(w * 0.5, h * 0.5, w * 0.5 - 2, h * 0.5 - 2);
+      // Crisp bevel edge highlight along seams
+      g.strokeStyle = 'rgba(214,228,242,0.14)'; g.lineWidth = 1;
+      for (const [px, py] of [[5, 5], [w * 0.5 + 3, 5], [5, h * 0.5 + 3], [w * 0.5 + 3, h * 0.5 + 3]]) {
+        g.strokeRect(px, py, w * 0.5 - 8, h * 0.5 - 8);
+      }
+      // Subtle corner rivets
+      g.fillStyle = 'rgba(30,36,44,0.45)';
+      for (const [px, py] of [[0, 0], [w * 0.5, 0], [0, h * 0.5], [w * 0.5, h * 0.5]]) {
+        for (const [rx, ry] of [[12, 12], [w * 0.5 - 12, 12], [12, h * 0.5 - 12], [w * 0.5 - 12, h * 0.5 - 12]]) {
+          g.beginPath(); g.arc(px + rx, py + ry, 2.2, 0, Math.PI * 2); g.fill();
+        }
+      }
+    })
+  };
+  return _stylizedTexCache;
+}
+
+const STYLIZED_TEX = buildStylizedTextures();
+
+const TEX = {
+  plaster: STYLIZED_TEX.plaster,
+  stoneBase: STYLIZED_TEX.stoneBase,
+  redWall: STYLIZED_TEX.redWall,
+  blueWall: STYLIZED_TEX.blueWall,
+  woodBeam: STYLIZED_TEX.woodBeam,
+  redTimber: STYLIZED_TEX.redTimber,
+  roofTile: STYLIZED_TEX.roofTile,
+  stoneFloor: STYLIZED_TEX.stoneFloor,
+  grassFloor: STYLIZED_TEX.grassFloor,
+  dirtFloor: STYLIZED_TEX.dirtFloor,
+  woodFloor: STYLIZED_TEX.woodFloor,
+  woodCrate: STYLIZED_TEX.woodCrate,
+  kingdomMetal: STYLIZED_TEX.kingdomMetal,
+  garageWood: STYLIZED_TEX.garageWood,
+  terracottaRoof: STYLIZED_TEX.terracottaRoof,
   frieze: makeTex(256, 64, (g, w, h) => {
     g.fillStyle = '#47251c'; g.fillRect(0, 0, w, h); g.fillStyle = '#9c362a'; g.fillRect(0, 6, w, 14);
     g.fillStyle = '#3c5563'; g.fillRect(0, 24, w, 16); g.fillStyle = '#d4a652'; g.fillRect(0, 44, w, 12);
     for (let x = 8; x < w; x += 32) { g.fillStyle = '#f2e0ba'; g.fillRect(x, 26, 16, 12); g.fillStyle = '#8b2f24'; g.fillRect(x + 4, 29, 8, 6); g.fillStyle = '#2b1812'; g.fillRect(x + 2, 46, 12, 8); }
-  }),
-  woodBeam: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#7d4924'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 95; i++) {
-      g.fillStyle = rnd() > 0.45 ? 'rgba(182,118,62,0.24)' : 'rgba(42,22,10,0.28)';
-      g.fillRect(0, rnd() * h, w, 2 + rnd() * 4);
-    }
-    g.fillStyle = 'rgba(220,164,104,0.16)'; g.fillRect(0, 0, w, 6);
-    g.fillStyle = 'rgba(34,16,8,0.26)'; g.fillRect(0, h - 8, w, 8);
-  }),
-  redTimber: makeTex(256, 256, (g, w, h) => { g.fillStyle = '#7c251d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(170,58,44,0.14)' : 'rgba(40,10,8,0.22)'; g.fillRect(0, rnd() * h, w, 2 + rnd() * 4); } }),
-  roofTile: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#4c4944'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 32) {
-      g.fillStyle = '#625d56'; g.fillRect(0, y + 2, w, 24); g.fillStyle = '#2d2b28'; g.fillRect(0, y + 26, w, 6);
-      for (let x = (y % 64 ? 0 : 16); x < w; x += 32) { g.fillStyle = '#393733'; g.fillRect(x, y, 4, 32); g.fillStyle = 'rgba(215,205,186,0.15)'; g.fillRect(x + 5, y + 3, 18, 5); }
-    }
   }),
   shutter: makeTex(256, 128, (g, w, h) => {
     g.fillStyle = '#241711'; g.fillRect(0, 0, w, h); g.fillStyle = '#4e3120'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
     for (let x = 0; x < w; x += 24) { g.fillStyle = '#5c3924'; g.fillRect(x, 0, 7, h); g.fillStyle = '#3b2417'; g.fillRect(x + 12, 12, 3, h - 24); }
     for (let y = 24; y < h - 12; y += 22) { g.fillStyle = '#5c3924'; g.fillRect(0, y, w, 5); }
     g.fillStyle = 'rgba(235,185,120,0.08)'; g.fillRect(16, 18, w - 32, h - 36);
-  }),
-  stoneFloor: makeTex(512, 512, (g, w, h) => {
-    // Crisp stylized cool-slate architectural paving for strong silhouette readability
-    g.fillStyle = '#8b96a3'; g.fillRect(0, 0, w, h);
-    const n = 4, s = w / n;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const v = 196 + Math.floor(rnd() * 18);
-      g.fillStyle = `rgb(${v-4},${v+1},${v+8})`;
-      g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
-      // Clean stylized bevel highlights & subtle underside edge
-      g.fillStyle = 'rgba(255,255,255,0.28)';
-      g.fillRect(x * s + 3, y * s + 3, s - 6, 4);
-      g.fillRect(x * s + 3, y * s + 3, 3, s - 6);
-      g.fillStyle = 'rgba(68,80,96,0.16)';
-      g.fillRect(x * s + 3, (y + 1) * s - 7, s - 6, 4);
-    }
-    // Subtle inner cross-seams for crisp tactical scale grid
-    g.strokeStyle = 'rgba(116,128,142,0.18)'; g.lineWidth = 1.5;
-    for (let i = 0; i < n; i++) {
-      g.beginPath(); g.moveTo((i + 0.5) * s, 0); g.lineTo((i + 0.5) * s, w); g.stroke();
-      g.beginPath(); g.moveTo(0, (i + 0.5) * s); g.lineTo(w, (i + 0.5) * s); g.stroke();
-    }
-  }),
-  grassFloor: makeTex(512, 512, (g, w, h) => {
-    // Rich earthy soil base with organic warm/cool land-grass patches
-    g.fillStyle = '#5a6b3e'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) {
-      g.fillStyle = rnd() > 0.42 ? 'rgba(116,142,68,0.26)' : 'rgba(92,80,56,0.28)';
-      g.beginPath(); g.arc(rnd() * w, rnd() * h, 18 + rnd() * 44, 0, Math.PI * 2); g.fill();
-    }
-    // Weathered mossy courtyard paving stones embedded in the land grass
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (rnd() < 0.36) {
-      const x = c * 64 + 6 + (rnd() - 0.5) * 6, y = r * 64 + 6 + (rnd() - 0.5) * 6, sw = 44 + rnd() * 10, sh = 42 + rnd() * 10;
-      g.fillStyle = 'rgba(42,50,30,0.45)'; g.fillRect(x + 2, y + 2, sw, sh);
-      const v = 148 + Math.floor(rnd() * 24);
-      g.fillStyle = `rgba(${v+5},${v+3},${v-8},0.82)`; g.fillRect(x, y, sw, sh);
-      g.fillStyle = 'rgba(255,250,235,0.16)'; g.fillRect(x, y, sw, 4);
-    }
-    // Crisp layered grass blades & tiny pebbles for tactile land depth
-    for (let i = 0; i < 1600; i++) {
-      const gx = rnd() * w, gy = rnd() * h;
-      g.fillStyle = rnd() > 0.45 ? 'rgba(138,166,78,0.42)' : 'rgba(54,74,34,0.40)';
-      g.fillRect(gx, gy, 2, 5 + rnd() * 7);
-    }
-    for (let i = 0; i < 90; i++) {
-      g.fillStyle = 'rgba(176,168,148,0.35)'; g.fillRect(rnd() * w, rnd() * h, 3, 2);
-    }
-  }),
-  dirtFloor: makeTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#9c8666'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) {
-      g.fillStyle = rnd() > 0.5 ? 'rgba(196,174,136,0.22)' : 'rgba(98,82,58,0.24)';
-      g.beginPath(); g.arc(rnd() * w, rnd() * h, 16 + rnd() * 38, 0, Math.PI * 2); g.fill();
-    }
-    for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(128,118,98,0.38)'; g.fillRect(rnd() * w, rnd() * h, 6 + rnd() * 14, 4 + rnd() * 8); }
-    for (let i = 0; i < 150; i++) { g.fillStyle = 'rgba(98,126,56,0.34)'; g.beginPath(); g.arc(rnd() * w, rnd() * h, 4 + rnd() * 11, 0, Math.PI * 2); g.fill(); }
-  }),
-  woodFloor: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#8b6a48'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 24) { const v = Math.floor(rnd() * 20) - 10; g.fillStyle = `rgb(${144+v},${110+v},${76+v})`; g.fillRect(0, y + 1, w, 22); g.fillStyle = '#4c3621'; g.fillRect(0, y, w, 2); g.fillRect(Math.floor(rnd() * w), y, 2, 24); }
   }),
   radGreen: makeTex(256, 256, (g, w, h) => {
     const grd = g.createRadialGradient(w / 2, h / 2, 16, w / 2, h / 2, 160);
@@ -2365,19 +2525,6 @@ const TEX = {
   tarp: makeTex(256, 256, (g, w, h) => {
     g.fillStyle = '#7e8891'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 16; i++) { g.strokeStyle = i % 2 ? 'rgba(210,220,230,0.16)' : 'rgba(42,48,54,0.22)'; g.lineWidth = 10 + (i % 4) * 5; g.beginPath(); g.moveTo(i * 22 - 40, 0); g.lineTo(i * 22 + 50, h); g.stroke(); }
-  }),
-  woodCrate: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#8b6845'; g.fillRect(0, 0, w, h);
-    for (let y = 24; y < h - 24; y += 22) { g.fillStyle = 'rgba(48,32,16,0.25)'; g.fillRect(16, y, w - 32, 2); }
-    g.strokeStyle = '#594028'; g.lineWidth = 20; g.strokeRect(10, 10, w - 20, h - 20);
-    g.lineWidth = 14; g.beginPath(); g.moveTo(18, 18); g.lineTo(w - 18, h - 18); g.stroke();
-    g.fillStyle = '#3a3e40'; for (const [cx, cy] of [[8,8],[w-28,8],[8,h-28],[w-28,h-28]]) g.fillRect(cx, cy, 20, 20);
-  }),
-  kingdomMetal: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#565e63'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#33393d'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12); g.strokeRect(24, 24, w - 48, h - 48);
-    g.fillStyle = '#2d3337'; g.fillRect(40, 110, w - 80, 36);
-    g.fillStyle = '#e89b48'; g.fillRect(52, 120, 44, 14); g.fillRect(w - 96, 120, 44, 14);
   }),
   cyanDoor: makeTex(256, 256, (g, w, h) => {
     g.fillStyle = '#737c80'; g.fillRect(0, 0, w, h);
@@ -2417,25 +2564,6 @@ const TEX = {
       g.fillStyle = '#e5bd66'; g.fillRect(x - 2, 30, 4, 4);
     }
   }),
-  garageWood: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#7a4526'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 110; i++) {
-      g.fillStyle = rnd() > 0.5 ? 'rgba(165,98,54,0.22)' : 'rgba(42,18,8,0.24)';
-      g.fillRect(0, rnd() * h, w, 2 + rnd() * 4);
-    }
-    g.strokeStyle = 'rgba(38,16,8,0.35)'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
-  }),
-  terracottaRoof: makeTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#8b4e38'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 32) {
-      g.fillStyle = '#a46146'; g.fillRect(0, y + 2, w, 24);
-      g.fillStyle = '#5c2f20'; g.fillRect(0, y + 26, w, 6);
-      for (let x = (y % 64 ? 0 : 16); x < w; x += 32) {
-        g.fillStyle = '#6c3927'; g.fillRect(x, y, 4, 32);
-        g.fillStyle = 'rgba(245,205,175,0.16)'; g.fillRect(x + 5, y + 4, 18, 5);
-      }
-    }
-  }),
   solarPanel: makeTex(256, 256, (g, w, h) => {
     g.fillStyle = '#333b42'; g.fillRect(0, 0, w, h);
     const cols = 4, rows = 4, cw = w / cols, rh = h / rows;
@@ -2454,57 +2582,36 @@ const TEX = {
   aoStrip: makeTex(64, 64, (g, w, h) => { const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, 'rgba(22,18,14,0.42)'); grd.addColorStop(0.5, 'rgba(22,18,14,0.14)'); grd.addColorStop(1, 'rgba(22,18,14,0.0)'); g.fillStyle = grd; g.fillRect(0, 0, w, h); })
 };
 
-function makeBumpTex(w, h, fn) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  fn(c.getContext('2d'), w, h);
-  const tx = new T.CanvasTexture(c);
-  tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.LinearEncoding; return tx;
-}
-const BUMP = {
-  plaster: makeBumpTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
-    for (let r = 0; r < 10; r++) {
-      const y = r * (h / 10), off = (r % 2) * 28;
-      for (let c = -1; c < 6; c++) { g.fillStyle = '#a2a2a2'; g.fillRect(c * 56 + off + 2, y + 2, 52, h / 10 - 4); }
-    }
-    for (let i = 0; i < 600; i++) { g.fillStyle = rnd() > 0.5 ? '#969696' : '#686868'; g.fillRect(rnd() * w, rnd() * h, 3, 3); }
-  }),
-  stone: makeBumpTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#404040'; g.fillRect(0, 0, w, h);
-    const n = 6, s = w / n;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.fillStyle = '#c8c8c8'; g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6); }
-  }),
-  grass: makeBumpTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#606060'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1200; i++) { g.fillStyle = rnd() > 0.5 ? '#c4c4c4' : '#3a3a3a'; g.fillRect(rnd() * w, rnd() * h, 2, 6); }
-  })
-};
-
-// Style 3 PBR material palette: matte stucco/ground vs satin timber vs weathered slate vs brushed steel
+// Style 3 PBR material palette (STYLIZED matte default — zero normal/bump shimmer on static surfaces)
 // CRITICAL SAFETY: shared dynamic materials (kingdomMetal, cyanDoor, hvacBlue) keep vertexColors:false here;
 // GeoBatcher clones them into BATCHED_MATS with vertexColors:true solely for static merged geometry.
 const BATCHED_MATS = {};
-const _pbrMeta = (baseNormalScale, baseBumpScale) => ({ baseNormalScale, baseBumpScale });
+const _pbrMeta = (baseNormalScale, baseBumpScale, surfaceManaged = false, photoNormalScale = 0.35) => ({
+  baseNormalScale,
+  baseBumpScale,
+  surfaceManaged,
+  photoNormalScale
+});
 const MAT = {
-  plaster:        new T.MeshStandardMaterial({ map: TEX.plaster, bumpMap: BUMP.plaster, bumpScale: 0.04, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.35, vertexColors: true, userData: _pbrMeta(0.65, 0.04) }),
-  stoneBase:      new T.MeshStandardMaterial({ map: TEX.stoneBase, bumpMap: BUMP.stone, bumpScale: 0.055, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.30, vertexColors: true, userData: _pbrMeta(0.75, 0.055) }),
-  redWall:        new T.MeshStandardMaterial({ map: TEX.redWall, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.35, vertexColors: true, userData: _pbrMeta(0.65, 0) }),
-  blueWall:       new T.MeshStandardMaterial({ map: TEX.blueWall, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.35, vertexColors: true, userData: _pbrMeta(0.65, 0) }),
-  frieze:         new T.MeshStandardMaterial({ map: TEX.frieze, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.25, vertexColors: true }),
-  woodBeam:       new T.MeshStandardMaterial({ map: TEX.woodBeam, roughness: 0.82, metalness: 0.04, envMapIntensity: 0.24, vertexColors: true, userData: _pbrMeta(0.68, 0) }),
-  redTimber:      new T.MeshStandardMaterial({ map: TEX.redTimber, roughness: 0.76, metalness: 0.04, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.65, 0) }),
-  roofTile:       new T.MeshStandardMaterial({ map: TEX.roofTile, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.45, vertexColors: true, userData: _pbrMeta(0.70, 0) }),
-  shutter:        new T.MeshStandardMaterial({ map: TEX.shutter, roughness: 0.84, metalness: 0.03, envMapIntensity: 0.25, vertexColors: true }),
-  stoneFloor:     new T.MeshStandardMaterial({ map: TEX.stoneFloor, bumpMap: BUMP.stone, bumpScale: 0.045, roughness: 0.82, metalness: 0.02, envMapIntensity: 0.34, vertexColors: true, userData: _pbrMeta(0.75, 0.045) }),
-  grassFloor:     new T.MeshStandardMaterial({ map: TEX.grassFloor, bumpMap: BUMP.grass, bumpScale: 0.065, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.20, vertexColors: true, userData: _pbrMeta(0.72, 0.065) }),
-  dirtFloor:      new T.MeshStandardMaterial({ map: TEX.dirtFloor, bumpMap: BUMP.grass, bumpScale: 0.05, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.20, vertexColors: true, userData: _pbrMeta(0.75, 0.05) }),
-  woodFloor:      new T.MeshStandardMaterial({ map: TEX.woodFloor, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.68, 0) }),
+  plaster:        new T.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  stoneBase:      new T.MeshStandardMaterial({ map: TEX.stoneBase, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  redWall:        new T.MeshStandardMaterial({ map: TEX.redWall, roughness: 0.91, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  blueWall:       new T.MeshStandardMaterial({ map: TEX.blueWall, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  frieze:         new T.MeshStandardMaterial({ map: TEX.frieze, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
+  woodBeam:       new T.MeshStandardMaterial({ map: TEX.woodBeam, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  redTimber:      new T.MeshStandardMaterial({ map: TEX.redTimber, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  roofTile:       new T.MeshStandardMaterial({ map: TEX.roofTile, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.32, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  shutter:        new T.MeshStandardMaterial({ map: TEX.shutter, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
+  stoneFloor:     new T.MeshStandardMaterial({ map: TEX.stoneFloor, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.32, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  grassFloor:     new T.MeshStandardMaterial({ map: TEX.grassFloor, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  dirtFloor:      new T.MeshStandardMaterial({ map: TEX.dirtFloor, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  woodFloor:      new T.MeshStandardMaterial({ map: TEX.woodFloor, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
   radGreen:       new T.MeshStandardMaterial({ map: TEX.radGreen, emissive: 0x165e44, emissiveIntensity: 0.50, roughness: 0.36, metalness: 0.20, envMapIntensity: 1.05 }),
   tarp:           new T.MeshStandardMaterial({ map: TEX.tarp, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
   tarpBrown:      new T.MeshStandardMaterial({ map: TEX.tarp, color: 0xb09f90, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
-  woodCrate:      new T.MeshStandardMaterial({ map: TEX.woodCrate, roughness: 0.84, metalness: 0.04, envMapIntensity: 0.25, vertexColors: true, userData: _pbrMeta(0.72, 0) }),
-  kingdomMetal:   new T.MeshStandardMaterial({ map: TEX.kingdomMetal, roughness: 0.36, metalness: 0.76, envMapIntensity: 1.15, userData: _pbrMeta(0.55, 0) }),
-  cyanDoor:       new T.MeshStandardMaterial({ map: TEX.cyanDoor, emissive: 0x104a42, emissiveIntensity: 0.42, roughness: 0.34, metalness: 0.74, envMapIntensity: 1.15, userData: _pbrMeta(0.52, 0) }),
+  woodCrate:      new T.MeshStandardMaterial({ map: TEX.woodCrate, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  kingdomMetal:   new T.MeshStandardMaterial({ map: TEX.kingdomMetal, roughness: 0.36, metalness: 0.74, envMapIntensity: 1.15, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  cyanDoor:       new T.MeshStandardMaterial({ map: TEX.cyanDoor, emissive: 0x104a42, emissiveIntensity: 0.42, roughness: 0.36, metalness: 0.74, envMapIntensity: 1.15, userData: _pbrMeta(0.35, 0, true, 0.35) }),
   gold:           new T.MeshStandardMaterial({ color: 0xe3b85a, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.15, vertexColors: true }),
   hay:            new T.MeshStandardMaterial({ map: TEX.hay, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.16, vertexColors: true }),
   leafGreen:      new T.MeshStandardMaterial({ color: 0x4b743c, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.18, vertexColors: true }),
@@ -2517,28 +2624,50 @@ const MAT = {
   flagBlue:       new T.MeshBasicMaterial({ color: 0x5688a6, side: T.DoubleSide }),
   flagGold:       new T.MeshBasicMaterial({ color: 0xdcb95c, side: T.DoubleSide }),
   flagWhite:      new T.MeshBasicMaterial({ color: 0xe6e0d2, side: T.DoubleSide }),
-  hvacBlue:       new T.MeshStandardMaterial({ map: TEX.hvacBlue, roughness: 0.42, metalness: 0.72, envMapIntensity: 1.15, userData: _pbrMeta(0.55, 0) }),
-  lotusFrieze:    new T.MeshStandardMaterial({ map: TEX.lotusFrieze, roughness: 0.84, metalness: 0.02, envMapIntensity: 0.25, vertexColors: true }),
-  garageWood:     new T.MeshStandardMaterial({ map: TEX.garageWood, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.68, 0) }),
-  terracottaRoof: new T.MeshStandardMaterial({ map: TEX.terracottaRoof, roughness: 0.74, metalness: 0.06, envMapIntensity: 0.35, vertexColors: true, userData: _pbrMeta(0.68, 0) }),
+  hvacBlue:       new T.MeshStandardMaterial({ map: TEX.hvacBlue, roughness: 0.38, metalness: 0.72, envMapIntensity: 1.15, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  lotusFrieze:    new T.MeshStandardMaterial({ map: TEX.lotusFrieze, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
+  garageWood:     new T.MeshStandardMaterial({ map: TEX.garageWood, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  terracottaRoof: new T.MeshStandardMaterial({ map: TEX.terracottaRoof, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.30, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
   solarPanel:     new T.MeshStandardMaterial({ map: TEX.solarPanel, emissive: 0x382a05, emissiveIntensity: 0.35, roughness: 0.24, metalness: 0.42, envMapIntensity: 1.18 }),
   barrelTan:      new T.MeshStandardMaterial({ map: TEX.barrelTan, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
   chalkGreen:     new T.MeshStandardMaterial({ color: 0x45594c, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16, vertexColors: true }),
   aoStrip:        new T.MeshBasicMaterial({ map: TEX.aoStrip, transparent: true, depthWrite: false, side: T.DoubleSide })
 };
 
-// Real map textures from ./assets/textures/*.jpg (cached once per file, queued concurrency, timeout & diagnostic logging)
+// Surface Style material definitions (shared between STYLIZED procedural matte and PHOTO lazy-loaded JPGs)
+const SURFACE_STYLE_DEFS = {
+  plaster:        { st: { r: 0.92, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.92, m: 0.0,  e: 0.35, c: 0xffffff, ns: 0.35 }, photoFile: 'plaster',   photoNorm: 'plaster' },
+  stoneBase:      { st: { r: 0.90, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.86, m: 0.02, e: 0.30, c: 0xffffff, ns: 0.35 }, photoFile: 'stone',     photoNorm: 'stone' },
+  redWall:        { st: { r: 0.91, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.90, m: 0.0,  e: 0.35, c: 0xffffff, ns: 0.35 }, photoFile: 'redwall',   photoNorm: 'redwall' },
+  blueWall:       { st: { r: 0.92, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.92, m: 0.0,  e: 0.35, c: 0xffffff, ns: 0.35 }, photoFile: 'bluewall',  photoNorm: 'bluewall' },
+  stoneFloor:     { st: { r: 0.88, m: 0.0,  e: 0.32, c: 0xffffff }, ph: { r: 0.82, m: 0.02, e: 0.34, c: 0xffffff, ns: 0.35 }, photoFile: 'stone',     photoNorm: 'stone' },
+  grassFloor:     { st: { r: 0.94, m: 0.0,  e: 0.25, c: 0xffffff }, ph: { r: 0.92, m: 0.02, e: 0.20, c: 0xffffff, ns: 0.35 }, photoFile: 'grass',     photoNorm: 'grass' },
+  dirtFloor:      { st: { r: 0.94, m: 0.0,  e: 0.25, c: 0xffffff }, ph: { r: 0.92, m: 0.02, e: 0.20, c: 0xffffff, ns: 0.35 }, photoFile: 'dirt',      photoNorm: 'dirt' },
+  woodFloor:      { st: { r: 0.87, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.78, m: 0.04, e: 0.28, c: 0xffffff, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
+  woodBeam:       { st: { r: 0.88, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.82, m: 0.04, e: 0.24, c: 0xffffff, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
+  redTimber:      { st: { r: 0.86, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.76, m: 0.04, e: 0.26, c: 0xb8463a, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
+  garageWood:     { st: { r: 0.87, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.78, m: 0.04, e: 0.26, c: 0x8e6b4f, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
+  woodCrate:      { st: { r: 0.88, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.84, m: 0.04, e: 0.25, c: 0xffffff, ns: 0.35 }, photoFile: 'woodCrate', photoNorm: 'woodCrate' },
+  roofTile:       { st: { r: 0.86, m: 0.0,  e: 0.32, c: 0xffffff }, ph: { r: 0.72, m: 0.08, e: 0.45, c: 0xffffff, ns: 0.35 }, photoFile: 'roof',      photoNorm: 'roof' },
+  terracottaRoof: { st: { r: 0.87, m: 0.0,  e: 0.30, c: 0xffffff }, ph: { r: 0.74, m: 0.06, e: 0.35, c: 0xc97b58, ns: 0.35 }, photoFile: 'roof',      photoNorm: 'roof' },
+  kingdomMetal:   { st: { r: 0.36, m: 0.74, e: 1.15, c: 0xffffff }, ph: { r: 0.36, m: 0.76, e: 1.15, c: 0xffffff, ns: 0.35 }, photoFile: 'metal',     photoNorm: 'metal' },
+  cyanDoor:       { st: { r: 0.36, m: 0.74, e: 1.15, c: 0xffffff }, ph: { r: 0.34, m: 0.74, e: 1.15, c: 0xffffff, ns: 0.35 }, photoFile: null,        photoNorm: 'metal' },
+  hvacBlue:       { st: { r: 0.38, m: 0.72, e: 1.15, c: 0xffffff }, ph: { r: 0.42, m: 0.72, e: 1.15, c: 0xffffff, ns: 0.35 }, photoFile: null,        photoNorm: 'metal' }
+};
+const _PHOTO_TEX_FILES = ['plaster','stone','grass','dirt','wood','roof','redwall','bluewall','woodCrate','metal'];
+
+// Real map textures from ./assets/textures/*.jpg (cached once per file, lazy-loaded only when PHOTO mode is requested)
 const _texLoader = new T.TextureLoader();
 const _texCache = new Map();
+const _photoTexResolved = new Map();
 const _texQueue = [];
 let _texInFlight = 0;
 const _TEX_CONCURRENCY = 6;
-const _maxAniso = Math.min(4, (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1);
-function _getTexAniso(isColor) {
-  const useHi = highGfx && !autoDowngraded;
-  if (isColor) return useHi ? _maxAniso : (gfxMode === 'balanced' && !autoDowngraded ? Math.min(2, _maxAniso) : 1);
-  return useHi ? Math.min(2, _maxAniso) : 1;
-}
+let _photoTexState = 'idle'; // 'idle' | 'loading' | 'ready'
+let _photoTexTotal = _PHOTO_TEX_FILES.length * 2;
+let _photoTexDone = 0;
+let _photoTexOk = 0;
+
 function _pumpTexQueue() {
   while (_texInFlight < _TEX_CONCURRENCY && _texQueue.length) {
     const job = _texQueue.shift();
@@ -2546,7 +2675,7 @@ function _pumpTexQueue() {
     job();
   }
 }
-function loadTexAsset(path, isColor) {
+function loadTexAsset(path, isColor, trackLoader = false) {
   if (_texCache.has(path)) return _texCache.get(path);
   const p = new Promise(resolve => {
     let settled = false, timer = null;
@@ -2555,10 +2684,19 @@ function loadTexAsset(path, isColor) {
       settled = true;
       if (timer) { clearTimeout(timer); timer = null; }
       _texInFlight = Math.max(0, _texInFlight - 1);
-      LOADER.texDone++;
-      if (ok) LOADER.texOk++;
-      else diagAssetError('textures', path, reason || 'load failed');
-      LOADER.update(`Loading textures (${LOADER.texDone}/${LOADER.texTotal})…`);
+      if (tex) _photoTexResolved.set(path, tex);
+      _photoTexDone++;
+      if (ok) _photoTexOk++;
+      if (trackLoader && !LOADER.finished) {
+        LOADER.texDone++;
+        if (ok) LOADER.texOk++;
+        else diagAssetError('textures', path, reason || 'load failed');
+        LOADER.update(`Loading textures (${LOADER.texDone}/${LOADER.texTotal})…`);
+      } else if (!ok) {
+        diagAssetError('textures', path, reason || 'load failed', true);
+      }
+      if (_photoTexDone >= _photoTexTotal) _photoTexState = 'ready';
+      if (typeof syncSettingsUi === 'function' && isSettingsOpen()) syncSettingsUi();
       resolve(tex);
       _pumpTexQueue();
     };
@@ -2570,11 +2708,12 @@ function loadTexAsset(path, isColor) {
           tex => {
             try {
               if (!tex) return done(null, false, 'empty texture');
-              tex.wrapS = T.RepeatWrapping;
-              tex.wrapT = T.RepeatWrapping;
-              tex.anisotropy = _getTexAniso(isColor);
-              tex.encoding = isColor ? T.sRGBEncoding : T.LinearEncoding;
-              tex.needsUpdate = true;
+              _configureMapTex(tex, isColor);
+              if (!isColor) {
+                const useHi = highGfx && !autoDowngraded;
+                tex.anisotropy = useHi ? Math.min(2, _safeMapAniso()) : 1;
+                tex.needsUpdate = true;
+              }
               done(tex, true);
             } catch (e) { done(null, false, 'decode error: ' + (e && e.message || e)); }
           },
@@ -2591,63 +2730,135 @@ function loadTexAsset(path, isColor) {
   _texCache.set(path, p);
   return p;
 }
-function _applyTexToMat(m, matProp, tex, isColor, opts) {
+
+function _applySurfaceToMat(key, m, mode) {
   if (!m) return;
-  m[matProp] = tex;
-  if (matProp === 'normalMap') {
-    m.bumpMap = null;
+  const def = SURFACE_STYLE_DEFS[key];
+  if (!def) return;
+  const isPhoto = mode === 'photo';
+  const cfg = isPhoto ? def.ph : def.st;
+  const useBumps = isPhoto && highGfx && !autoDowngraded;
+  // Color/albedo map: fall back cleanly to stylized texture if photo JPG hasn't loaded yet or failed
+  const stMap = TEX[key] || m.map;
+  if (isPhoto && def.photoFile) {
+    const phMap = _photoTexResolved.get(`./assets/textures/${def.photoFile}.jpg`);
+    m.map = phMap || stMap;
+    m.color.setHex(phMap ? cfg.c : 0xffffff);
+  } else {
+    m.map = stMap;
+    m.color.setHex(cfg.c);
+  }
+  // Normal/bump maps: strictly null in STYLIZED mode to eliminate shimmer and reduce mobile shader load
+  if (isPhoto && def.photoNorm) {
+    const phNorm = _photoTexResolved.get(`./assets/textures/${def.photoNorm}_normal.jpg`);
+    m.normalMap = phNorm || null;
     if (m.normalScale) {
-      const baseNs = (m.userData && typeof m.userData.baseNormalScale === 'number') ? m.userData.baseNormalScale : ((opts && opts.normalScale) || 0.65);
-      const ns = (highGfx && !autoDowngraded) ? baseNs : 0.0;
+      const ns = (phNorm && useBumps) ? (cfg.ns ?? 0.35) : 0.0;
       m.normalScale.set(ns, ns);
     }
+  } else {
+    m.normalMap = null;
+    if (m.normalScale) m.normalScale.set(0, 0);
   }
-  if (opts && opts.tint && isColor && m.color) m.color.setHex(opts.tint);
+  m.bumpMap = null;
+  m.bumpScale = 0;
+  m.roughness = cfg.r;
+  m.metalness = cfg.m;
+  m.envMapIntensity = cfg.e;
   m.needsUpdate = true;
 }
-function bindTex(path, matProp, targets, opts) {
-  const isColor = matProp === 'map';
-  loadTexAsset(path, isColor).then(tex => {
-    if (!tex) return;
-    for (let i = 0; i < targets.length; i++) {
-      const key = targets[i];
-      _applyTexToMat(MAT[key], matProp, tex, isColor, opts);
-      if (BATCHED_MATS[key]) _applyTexToMat(BATCHED_MATS[key], matProp, tex, isColor, opts);
+
+function applySurfaceStyle(mode) {
+  const m = mode === 'photo' ? 'photo' : 'stylized';
+  for (const key of Object.keys(SURFACE_STYLE_DEFS)) {
+    _applySurfaceToMat(key, MAT[key], m);
+    if (typeof BATCHED_MATS !== 'undefined' && BATCHED_MATS[key]) {
+      _applySurfaceToMat(key, BATCHED_MATS[key], m);
     }
-  });
-}
-(function loadMapTextures() {
-  // All 20 present texture files in ./assets/textures/ (10 albedo + 10 normal)
-  // Missing optional textures (tarp, frieze, shutter, radGreen, hay, lotusFrieze, solarPanel, barrelTan) stay procedural with zero 404s.
-  const MAP_BINDINGS = [
-    { file: 'plaster',   map: ['plaster'],                  normal: ['plaster'],                  ns: 0.65 },
-    { file: 'stone',     map: ['stoneBase', 'stoneFloor'],  normal: ['stoneBase', 'stoneFloor'],  ns: 0.75 },
-    { file: 'grass',     map: ['grassFloor'],               normal: ['grassFloor'],               ns: 0.72 },
-    { file: 'dirt',      map: ['dirtFloor'],                normal: ['dirtFloor'],                ns: 0.75 },
-    { file: 'wood',      map: ['woodFloor', 'woodBeam'],    normal: ['woodFloor', 'woodBeam', 'redTimber', 'garageWood'], ns: 0.68 },
-    { file: 'roof',      map: ['roofTile'],                 normal: ['roofTile', 'terracottaRoof'], ns: 0.70 },
-    { file: 'redwall',   map: ['redWall'],                  normal: ['redWall'],                  ns: 0.65 },
-    { file: 'bluewall',  map: ['blueWall'],                 normal: ['blueWall'],                 ns: 0.65 },
-    { file: 'woodCrate', map: ['woodCrate'],                normal: ['woodCrate'],                ns: 0.72 },
-    { file: 'metal',     map: ['kingdomMetal'],             normal: ['kingdomMetal', 'cyanDoor', 'hvacBlue'], ns: 0.55 }
-  ];
-  LOADER.texTotal = MAP_BINDINGS.length * 2;
-  LOADER.texDone = 0; LOADER.texOk = 0;
-  for (const b of MAP_BINDINGS) {
-    bindTex(`./assets/textures/${b.file}.jpg`, 'map', b.map);
-    bindTex(`./assets/textures/${b.file}_normal.jpg`, 'normalMap', b.normal, { normalScale: b.ns });
   }
-  // Apply subtle wood/roof texture detail to tinted variants without losing Haven palette
-  loadTexAsset('./assets/textures/wood.jpg', true).then(tex => {
-    if (!tex) return;
-    if (MAT.redTimber) { MAT.redTimber.map = tex; MAT.redTimber.color.setHex(0xb8463a); MAT.redTimber.needsUpdate = true; }
-    if (MAT.garageWood) { MAT.garageWood.map = tex; MAT.garageWood.color.setHex(0x8e6b4f); MAT.garageWood.needsUpdate = true; }
-  });
-  loadTexAsset('./assets/textures/roof.jpg', true).then(tex => {
-    if (!tex) return;
-    if (MAT.terracottaRoof) { MAT.terracottaRoof.map = tex; MAT.terracottaRoof.color.setHex(0xc97b58); MAT.terracottaRoof.needsUpdate = true; }
-  });
-})();
+}
+
+function ensurePhotoTexturesLoaded(isStartup = false) {
+  if (_photoTexState === 'ready') {
+    applySurfaceStyle(ovlSettings.surfaceStyle);
+    return;
+  }
+  if (_photoTexState === 'loading') return;
+  _photoTexState = 'loading';
+  _photoTexTotal = _PHOTO_TEX_FILES.length * 2;
+  _photoTexDone = 0;
+  _photoTexOk = 0;
+  if (isStartup) {
+    LOADER.texTotal = _photoTexTotal;
+    LOADER.texDone = 0;
+    LOADER.texOk = 0;
+  }
+  for (const file of _PHOTO_TEX_FILES) {
+    const albedoPath = `./assets/textures/${file}.jpg`;
+    const normPath = `./assets/textures/${file}_normal.jpg`;
+    loadTexAsset(albedoPath, true, isStartup).then(tex => {
+      if (!tex || ovlSettings.surfaceStyle !== 'photo') return;
+      for (const [key, def] of Object.entries(SURFACE_STYLE_DEFS)) {
+        if (def.photoFile === file) {
+          _applySurfaceToMat(key, MAT[key], 'photo');
+          if (typeof BATCHED_MATS !== 'undefined' && BATCHED_MATS[key]) _applySurfaceToMat(key, BATCHED_MATS[key], 'photo');
+        }
+      }
+    });
+    loadTexAsset(normPath, false, isStartup).then(tex => {
+      if (!tex || ovlSettings.surfaceStyle !== 'photo') return;
+      for (const [key, def] of Object.entries(SURFACE_STYLE_DEFS)) {
+        if (def.photoNorm === file) {
+          _applySurfaceToMat(key, MAT[key], 'photo');
+          if (typeof BATCHED_MATS !== 'undefined' && BATCHED_MATS[key]) _applySurfaceToMat(key, BATCHED_MATS[key], 'photo');
+        }
+      }
+    });
+  }
+}
+
+function setSurfaceStyle(mode) {
+  const next = mode === 'photo' ? 'photo' : 'stylized';
+  ovlSettings.surfaceStyle = next;
+  _saveOvlSettings();
+  if (next === 'photo') {
+    applySurfaceStyle('photo');
+    ensurePhotoTexturesLoaded(false);
+  } else {
+    applySurfaceStyle('stylized');
+  }
+  if (typeof applyGfx === 'function') applyGfx();
+  else syncSettingsUi();
+}
+
+// Fast startup: skip downloading assets/textures/*.jpg in default STYLIZED mode
+if (ovlSettings.surfaceStyle === 'photo') {
+  ensurePhotoTexturesLoaded(true);
+} else {
+  LOADER.texTotal = 0;
+  LOADER.texDone = 0;
+  LOADER.texOk = 0;
+  applySurfaceStyle('stylized');
+}
+
+// Per-material world-space box UV tile size (meters per repeat) for zero texture stretching
+const WORLD_UV_TILES = {
+  plaster: 2.6,
+  redWall: 2.6,
+  blueWall: 2.6,
+  stoneFloor: 2.8,
+  stoneBase: 2.2,
+  dirtFloor: 3.2,
+  grassFloor: 3.2,
+  woodFloor: 2.0,
+  woodBeam: 2.0,
+  redTimber: 2.0,
+  garageWood: 2.0,
+  woodCrate: 1.6,
+  roofTile: 1.8,
+  terracottaRoof: 1.8,
+  kingdomMetal: 2.2
+};
 
 class GeoBatcher {
   constructor() { this.buckets = new Map(); }
@@ -2703,6 +2914,27 @@ class GeoBatcher {
     const geo = new T.IcosahedronGeometry(r, 0);
     const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(sx, sy, sz));
     this.pushGeo(k, geo, m); geo.dispose();
+  }
+  _applyWorldBoxUVs(k, b) {
+    const tile = WORLD_UV_TILES[k];
+    if (!tile) return;
+    const pos = b.pos, nor = b.nor, uv = b.uv;
+    const vCount = pos.length / 3;
+    for (let i = 0; i < vCount; i++) {
+      const p3 = i * 3, u2 = i * 2;
+      const x = pos[p3], y = pos[p3 + 1], z = pos[p3 + 2];
+      const nx = nor[p3], ny = nor[p3 + 1];
+      if (Math.abs(ny) > 0.5) {
+        uv[u2] = x / tile;
+        uv[u2 + 1] = z / tile;
+      } else if (Math.abs(nx) > 0.5) {
+        uv[u2] = z / tile;
+        uv[u2 + 1] = y / tile;
+      } else {
+        uv[u2] = x / tile;
+        uv[u2 + 1] = y / tile;
+      }
+    }
   }
   _bakeWorldAO(k, b, cellSolidMaxY) {
     const isFloorMat = (k === 'stoneFloor' || k === 'woodFloor' || k === 'grassFloor' || k === 'dirtFloor');
@@ -2827,6 +3059,7 @@ class GeoBatcher {
         BATCHED_MATS[k] = clone;
         mat = clone;
       }
+      this._applyWorldBoxUVs(k, b);
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(b.pos, 3));
       g.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3));

@@ -1839,6 +1839,7 @@ function applyGfx() {
   sun.castShadow = useShadows;
   R.shadowMap.needsUpdate = true;
   if (_cachedEnvMap) S.environment = useEnv ? _cachedEnvMap : null;
+  if (typeof syncGrassQuality === 'function') syncGrassQuality();
   if (typeof MAT !== 'undefined') {
     const _gpuMaxAniso = (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1;
     const targetColorAniso = useShadows ? Math.min(4, _gpuMaxAniso) : (gfxMode === 'balanced' && !autoDowngraded ? Math.min(2, _gpuMaxAniso) : 1);
@@ -2475,7 +2476,7 @@ const MAT = {
   tarp:           new T.MeshStandardMaterial({ map: TEX.tarp, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
   tarpBrown:      new T.MeshStandardMaterial({ map: TEX.tarp, color: 0xb09f90, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
   woodCrate:      new T.MeshStandardMaterial({ map: TEX.woodCrate, roughness: 0.84, metalness: 0.04, envMapIntensity: 0.25, vertexColors: true, userData: _pbrMeta(0.72, 0) }),
-  kingdomMetal:   new T.MeshStandardMaterial({ map: TEX.kingdomMetal, roughness: 0.36, metalness: 0.78, envMapIntensity: 1.15, userData: _pbrMeta(0.55, 0) }),
+  kingdomMetal:   new T.MeshStandardMaterial({ map: TEX.kingdomMetal, roughness: 0.36, metalness: 0.76, envMapIntensity: 1.15, userData: _pbrMeta(0.55, 0) }),
   cyanDoor:       new T.MeshStandardMaterial({ map: TEX.cyanDoor, emissive: 0x104a42, emissiveIntensity: 0.42, roughness: 0.34, metalness: 0.74, envMapIntensity: 1.15, userData: _pbrMeta(0.52, 0) }),
   gold:           new T.MeshStandardMaterial({ color: 0xe3b85a, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.15, vertexColors: true }),
   hay:            new T.MeshStandardMaterial({ map: TEX.hay, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.16, vertexColors: true }),
@@ -2816,9 +2817,59 @@ class GeoBatcher {
 }
 
 const B = new GeoBatcher(), solids = [], rayCeils = [], floors = [];
+const PASS2_STATS = { plinths: 0, pilasters: 0, cornices: 0, rafters: 0, windows: 0, blastDoors: 0, crates: 0, grassHigh: 0, grassBal: 0 };
+const PORTAL_CYAN_DAY = new T.Color(0x3cf0ff);
+const PORTAL_CYAN_BO  = new T.Color(0x0d2830);
+const portalCyanMat = new T.MeshBasicMaterial({ color: 0x3cf0ff });
+const _cyanStripBuf = { pos: [], nor: [], uv: [] };
+function _pushRawBox(buf, x, y, z, w, h, d, tile = 2.0, ry = 0, rx = 0, rz = 0) {
+  const geo = new T.BoxGeometry(w, h, d).toNonIndexed();
+  const uv = geo.attributes.uv;
+  const scales = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  for (let f = 0; f < 6; f++) { const [su, sv] = scales[f]; for (let v = 0; v < 6; v++) { const idx = f * 6 + v; uv.setXY(idx, uv.getX(idx) * su / tile, uv.getY(idx) * sv / tile); } }
+  const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(1, 1, 1));
+  geo.applyMatrix4(m);
+  const p = geo.attributes.position.array, n = geo.attributes.normal.array, u = uv.array;
+  for (let i = 0; i < p.length; i++) { buf.pos.push(p[i]); buf.nor.push(n[i]); }
+  for (let i = 0; i < u.length; i++) buf.uv.push(u[i]);
+  geo.dispose();
+}
+function _buildRawGeo(buf) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(buf.pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(buf.nor, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(buf.uv, 2));
+  return g;
+}
+function _addCyanStrip(x, y, z, w, h, d) {
+  _pushRawBox(_cyanStripBuf, x, y, z, w, h, d, 1.0);
+}
+// Visual-only tactical cover crate framing (edge battens + top/bottom rims; exact solids bounds untouched!)
+function frameWoodCrate(x, y, z, w, h, d, battenMat = 'woodBeam') {
+  if (w < 0.5 || h < 0.5 || d < 0.5) return;
+  PASS2_STATS.crates++;
+  const postW = 0.088, out = 0.018;
+  const hw = w * 0.5, hd = d * 0.5;
+  // 4 crisp corner vertical battens flush at edges (protrude only ~0.018m, zero collision)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    B.box(battenMat, x + sx * (hw - postW * 0.5 + out), y, z + sz * (hd - postW * 0.5 + out), postW, h - 0.01, postW, 1.6);
+  }
+  // Top & bottom perimeter rim frames (slightly inset vertically to avoid top/bottom z-fighting)
+  const rimH = 0.082, rimPad = 0.034;
+  B.box(battenMat, x, y - h * 0.5 + rimH * 0.5 + 0.008, z, w + rimPad, rimH, d + rimPad, 1.8);
+  B.box(battenMat, x, y + h * 0.5 - rimH * 0.5 - 0.008, z, w + rimPad, rimH, d + rimPad, 1.8);
+  // Subtle mid horizontal batten on taller crates (>= 1.9m) without covering B-site gold medallion (h=1.8)
+  if (h >= 1.9) {
+    B.box('garageWood', x, y, z, w + 0.028, 0.072, d + 0.028, 1.8);
+  }
+}
 function addSolid(x, y, z, w, h, d) { const s = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y1: y - h / 2, y2: y + h / 2 }; solids.push(s); return s; }
 function addFloor(x, z, w, d, y0, y1 = y0, axis = 'flat') { floors.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, y0, y1, axis }); }
-function solidBox(mat, x, y, z, w, h, d, tile = 2.4, ry = 0) { B.box(mat, x, y, z, w, h, d, tile, ry); return addSolid(x, y, z, w, h, d); }
+function solidBox(mat, x, y, z, w, h, d, tile = 2.4, ry = 0) {
+  B.box(mat, x, y, z, w, h, d, tile, ry);
+  if (mat === 'woodCrate' && ry === 0) frameWoodCrate(x, y, z, w, h, d);
+  return addSolid(x, y, z, w, h, d);
+}
 
 function cellFloorY(ch, r, c) {
   if (ch === 'T') return r === 9 ? 0.9 : r === 10 ? 2.1 : 3.0;
@@ -2933,13 +2984,50 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   }
   for (const { d, nch } of exposed) {
     const fx = x + d.nx * (CS / 2 + 0.04), fz = z + d.nz * (CS / 2 + 0.04), isZ = d.nz !== 0;
-    const baseY = cellFloorY(nch, r + d.dr, c + d.dc) + 0.03;
+    const floorY = cellFloorY(nch, r + d.dr, c + d.dc);
+    const baseY = floorY + 0.03;
     B.plane('aoStrip', x + d.nx * (CS / 2 + 0.42), baseY, z + d.nz * (CS / 2 + 0.42), CS, 0.85, -Math.PI / 2, d.ry, 0);
     B.box(trimMat, fx, 3.86, fz, isZ ? CS + 0.08 : 0.24, 0.26, isZ ? 0.24 : CS + 0.08, 2.2);
-    if (!INDOOR.has(nch)) B.box('frieze', x + d.nx * (CS / 2 + 0.08), bH - 0.26, z + d.nz * (CS / 2 + 0.08), isZ ? CS + 0.04 : 0.18, 0.34, isZ ? 0.18 : CS + 0.04, 1.8);
-    if (isRed || INDOOR.has(nch) || (r + c) % 2 === 0) B.box(trimMat, x + d.nx * (CS / 2 + 0.05) + (isZ ? CS * 0.44 : 0), bH / 2, z + d.nz * (CS / 2 + 0.05) + (isZ ? 0 : CS * 0.44), 0.2, bH, 0.2, 2.2);
     if (!INDOOR.has(nch)) {
-      for (let k = -1; k <= 1; k++) B.box('woodBeam', x + d.nx * (CS / 2 + 0.18) + (isZ ? k * 0.68 : 0), bH - 0.02, z + d.nz * (CS / 2 + 0.18) + (isZ ? 0 : k * 0.68), 0.18, 0.2, 0.18, 1.0);
+      // Pass 2: Stone wall skirting (plinth, ~0.38m high, protruding 0.056m, visual-only)
+      const skirtH = 0.38, skirtD = 0.056;
+      B.box('stoneBase', x + d.nx * (CS / 2 + skirtD * 0.5), floorY + skirtH * 0.5, z + d.nz * (CS / 2 + skirtD * 0.5), isZ ? CS + 0.02 : skirtD, skirtH, isZ ? skirtD : CS + 0.02, 1.8);
+      PASS2_STATS.plinths++;
+      // Pass 2: Horizontal dark-timber header beam framing the upper frieze & Bhutanese bay
+      if (bH >= 4.2) {
+        B.box(trimMat, x + d.nx * (CS / 2 + 0.048), bH - 0.52, z + d.nz * (CS / 2 + 0.048), isZ ? CS + 0.06 : 0.10, 0.16, isZ ? 0.10 : CS + 0.06, 2.2);
+        PASS2_STATS.cornices++;
+      }
+      B.box('frieze', x + d.nx * (CS / 2 + 0.08), bH - 0.26, z + d.nz * (CS / 2 + 0.08), isZ ? CS + 0.04 : 0.18, 0.34, isZ ? 0.18 : CS + 0.04, 1.8);
+    }
+    const hadPosPilaster = isRed || INDOOR.has(nch) || (r + c) % 2 === 0;
+    if (hadPosPilaster) {
+      B.box(trimMat, x + d.nx * (CS / 2 + 0.05) + (isZ ? CS * 0.44 : 0), bH / 2, z + d.nz * (CS / 2 + 0.05) + (isZ ? 0 : CS * 0.44), 0.2, bH, 0.2, 2.2);
+      if (!INDOOR.has(nch)) PASS2_STATS.pilasters++;
+    }
+    if (!INDOOR.has(nch)) {
+      // Pass 2: Complete corner vertical pilasters on convex exterior plaster corners (rests on plinth)
+      const negOpen = cell(r + (isZ ? 0 : -1), c + (isZ ? -1 : 0)) !== '#';
+      const posOpen = cell(r + (isZ ? 0 : 1), c + (isZ ? 1 : 0)) !== '#';
+      const pBase = floorY + 0.38, pH = Math.max(0.6, bH - pBase);
+      if (negOpen) {
+        B.box(trimMat, x + d.nx * (CS / 2 + 0.05) + (isZ ? -CS * 0.46 : 0), pBase + pH * 0.5, z + d.nz * (CS / 2 + 0.05) + (isZ ? 0 : -CS * 0.46), 0.2, pH, 0.2, 2.2);
+        PASS2_STATS.pilasters++;
+      }
+      if (posOpen && !hadPosPilaster) {
+        B.box(trimMat, x + d.nx * (CS / 2 + 0.05) + (isZ ? CS * 0.46 : 0), pBase + pH * 0.5, z + d.nz * (CS / 2 + 0.05) + (isZ ? 0 : CS * 0.46), 0.2, pH, 0.2, 2.2);
+        PASS2_STATS.pilasters++;
+      }
+      // Pass 2: Stepped wooden roof rafters & eave brackets (strictly >= 3.2m height)
+      const rafY = Math.max(3.35, bH - 0.01);
+      for (let k = -1; k <= 1; k++) {
+        const ox = isZ ? k * 0.68 : 0, oz = isZ ? 0 : k * 0.68;
+        B.box(trimMat, x + d.nx * (CS / 2 + 0.28) + ox, rafY, z + d.nz * (CS / 2 + 0.28) + oz, isZ ? 0.14 : 0.60, 0.16, isZ ? 0.60 : 0.14, 1.2);
+        PASS2_STATS.rafters++;
+        if (k !== 0 && rafY - 0.18 >= 3.2) {
+          B.box('woodBeam', x + d.nx * (CS / 2 + 0.14) + ox, rafY - 0.15, z + d.nz * (CS / 2 + 0.14) + oz, isZ ? 0.13 : 0.32, 0.12, isZ ? 0.32 : 0.13, 1.0);
+        }
+      }
       const rx = d.nz === 1 ? 0.28 : d.nz === -1 ? -0.28 : 0, rz = d.nx === 1 ? -0.28 : d.nx === -1 ? 0.28 : 0;
       B.box('roofTile', x + d.nx * (CS / 2 + 0.42), bH + 0.24, z + d.nz * (CS / 2 + 0.42), isZ ? CS + 0.12 : 0.92, 0.16, isZ ? 0.92 : CS + 0.12, 2.0, 0, rx, rz);
       if (bH >= 7.2 && ((r + c) % 3 === 0) && (nch === 'A' || nch === 'C' || nch === 'M' || nch === '1' || nch === 'D')) {
@@ -2954,16 +3042,84 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   }
 }
 
-function doorPortal(r, c, wideX, widthCells, trim = 'woodBeam', topY = 3.5) {
-  const x = wx(c), z = wz(r), span = widthCells * CS;
-  if (wideX) { B.box(trim, x - span/2 + 0.15, topY/2, z, 0.34, topY, 0.55, 2.0); B.box(trim, x + span/2 - 0.15, topY/2, z, 0.34, topY, 0.55, 2.0); B.box(trim, x, topY + 0.2, z, span + 0.5, 0.42, 0.72, 2.0); B.box('frieze', x, topY + 0.52, z, span + 0.65, 0.28, 0.82, 1.8); }
-  else { B.box(trim, x, topY/2, z - span/2 + 0.15, 0.55, topY, 0.34, 2.0); B.box(trim, x, topY/2, z + span/2 - 0.15, 0.55, topY, 0.34, 2.0); B.box(trim, x, topY + 0.2, z, 0.72, 0.42, span + 0.5, 2.0); B.box('frieze', x, topY + 0.52, z, 0.82, 0.28, span + 0.65, 1.8); }
+// Pass 2: Recessed decorative Bhutanese upper-story window frames (visual-only, zero solids, >2.4m height)
+const _WIN_DIRS = { N: { dr:-1, dc:0, nx:0, nz:-1 }, S: { dr:1, dc:0, nx:0, nz:1 }, W: { dr:0, dc:-1, nx:-1, nz:0 }, E: { dr:0, dc:1, nx:1, nz:0 } };
+function addBhutanWindow(r, c, face, cy = 5.35, w = 1.18, h = 1.32, trimMat = 'woodBeam') {
+  const d = _WIN_DIRS[face];
+  if (!d || cell(r, c) !== '#' || cell(r + d.dr, c + d.dc) === '#') return;
+  if (cy - h * 0.5 < 2.4) return;
+  const x = wx(c), z = wz(r), isZ = d.nz !== 0;
+  const fx = x + d.nx * (CS * 0.5), fz = z + d.nz * (CS * 0.5);
+  const bx = (off, tx = 0) => fx + d.nx * off + (isZ ? tx : 0);
+  const bz = (off, tx = 0) => fz + d.nz * off + (isZ ? 0 : tx);
+  const sz = (ww, hh, dd) => isZ ? [ww, hh, dd] : [dd, hh, ww];
+  // Dark matte recessed interior backing (uses batched 'cable' charcoal, zero extra draw calls)
+  B.box('cable', bx(0.022), cy, bz(0.022), ...sz(w - 0.16, h - 0.14, 0.04), 1.0);
+  // Subtle wooden cross-mullions inside the frame
+  B.box(trimMat, bx(0.056), cy, bz(0.056), ...sz(0.058, h - 0.12, 0.05), 1.0);
+  B.box(trimMat, bx(0.056), cy + 0.06, bz(0.056), ...sz(w - 0.12, 0.058, 0.05), 1.0);
+  // Outer vertical wooden jambs & top/bottom frame bars
+  const jw = 0.11;
+  B.box(trimMat, bx(0.08, -(w * 0.5 - jw * 0.5)), cy, bz(0.08, -(w * 0.5 - jw * 0.5)), ...sz(jw, h, 0.14), 1.4);
+  B.box(trimMat, bx(0.08,  (w * 0.5 - jw * 0.5)), cy, bz(0.08,  (w * 0.5 - jw * 0.5)), ...sz(jw, h, 0.14), 1.4);
+  B.box(trimMat, bx(0.085), cy + h * 0.5 - 0.06, bz(0.085), ...sz(w, 0.12, 0.15), 1.4);
+  // Stepped Bhutanese top lintel cap & shallow stone/wood sill
+  B.box(trimMat,     bx(0.115), cy + h * 0.5 + 0.09, bz(0.115), ...sz(w + 0.30, 0.16, 0.21), 1.6);
+  B.box('stoneBase', bx(0.105), cy - h * 0.5 - 0.05, bz(0.105), ...sz(w + 0.20, 0.11, 0.19), 1.4);
+  PASS2_STATS.windows++;
 }
-doorPortal(18.6, 17.5, true, 2.1, 'redTimber', 4.1);
-doorPortal(13.5, 13.8, false, 2.0, 'woodBeam', 3.7);
-doorPortal(13.5, 22.2, false, 2.0, 'woodBeam', 3.7);
-doorPortal(18.5, 9.5,  false, 2.0, 'woodBeam', 3.5);
-doorPortal(19.6, 32.0, true, 3.0, 'woodBeam', 3.8);
+// 20 curated upper-story windows across Mid Courtyard, A Site, C Site, spawns, Garden & Longs (zero door/shutter/Tower overlap)
+[
+  [19, 19, 'S', 5.35, 1.18, 1.32, 'redTimber'], [19, 19, 'W', 5.35, 1.18, 1.32, 'redTimber'], [24, 22, 'W', 5.35, 1.24, 1.36, 'redTimber'],
+  [13, 27, 'E', 5.35, 1.18, 1.32, 'woodBeam'],  [13, 33, 'W', 5.35, 1.18, 1.32, 'woodBeam'],  [15, 35, 'W', 5.35, 1.18, 1.32, 'woodBeam'], [17, 35, 'W', 5.35, 1.18, 1.32, 'woodBeam'],
+  [9,  5,  'S', 5.35, 1.20, 1.30, 'woodBeam'],  [9,  7,  'S', 5.35, 1.20, 1.30, 'woodBeam'],  [12, 2,  'E', 5.35, 1.18, 1.34, 'woodBeam'], [14, 2,  'E', 5.35, 1.18, 1.34, 'woodBeam'],
+  [32, 14, 'S', 5.30, 1.16, 1.28, 'redTimber'], [32, 16, 'S', 5.45, 1.24, 1.36, 'redTimber'], [35, 11, 'E', 5.25, 1.16, 1.26, 'redTimber'],
+  [3,  25, 'S', 5.30, 1.18, 1.30, 'woodBeam'],  [6,  10, 'S', 5.30, 1.18, 1.30, 'woodBeam'],  [6,  20, 'N', 5.30, 1.18, 1.30, 'woodBeam'],
+  [29, 23, 'E', 5.35, 1.18, 1.32, 'woodBeam'],  [22, 34, 'W', 5.35, 1.18, 1.32, 'woodBeam'],  [22, 4,  'E', 5.35, 1.18, 1.32, 'woodBeam']
+].forEach(w => addBhutanWindow(...w));
+
+function doorPortal(r, c, wideX, widthCells, trim = 'woodBeam', topY = 3.5, isBlast = false) {
+  const x = wx(c), z = wz(r), span = widthCells * CS;
+  if (wideX) {
+    B.box(trim, x - span/2 + 0.15, topY/2, z, 0.34, topY, 0.55, 2.0);
+    B.box(trim, x + span/2 - 0.15, topY/2, z, 0.34, topY, 0.55, 2.0);
+    B.box(trim, x, topY + 0.2, z, span + 0.5, 0.42, 0.72, 2.0);
+    B.box('frieze', x, topY + 0.52, z, span + 0.65, 0.28, 0.82, 1.8);
+    if (isBlast) {
+      // Brushed-steel Kingdom inner surround + recessed cyan emissive strips (#3cf0ff)
+      B.box('kingdomMetal', x - span/2 + 0.30, topY/2, z, 0.16, topY - 0.08, 0.62, 1.6);
+      B.box('kingdomMetal', x + span/2 - 0.30, topY/2, z, 0.16, topY - 0.08, 0.62, 1.6);
+      B.box('kingdomMetal', x, topY - 0.06, z, span - 0.28, 0.22, 0.66, 1.8);
+      for (const sd of [-1, 1]) {
+        _addCyanStrip(x - span/2 + 0.30, topY * 0.48, z + sd * 0.32, 0.055, topY - 0.36, 0.035);
+        _addCyanStrip(x + span/2 - 0.30, topY * 0.48, z + sd * 0.32, 0.055, topY - 0.36, 0.035);
+        _addCyanStrip(x, topY - 0.06, z + sd * 0.34, span - 0.72, 0.058, 0.035);
+      }
+      PASS2_STATS.blastDoors++;
+    }
+  } else {
+    B.box(trim, x, topY/2, z - span/2 + 0.15, 0.55, topY, 0.34, 2.0);
+    B.box(trim, x, topY/2, z + span/2 - 0.15, 0.55, topY, 0.34, 2.0);
+    B.box(trim, x, topY + 0.2, z, 0.72, 0.42, span + 0.5, 2.0);
+    B.box('frieze', x, topY + 0.52, z, 0.82, 0.28, span + 0.65, 1.8);
+    if (isBlast) {
+      B.box('kingdomMetal', x, topY/2, z - span/2 + 0.30, 0.62, topY - 0.08, 0.16, 1.6);
+      B.box('kingdomMetal', x, topY/2, z + span/2 - 0.30, 0.62, topY - 0.08, 0.16, 1.6);
+      B.box('kingdomMetal', x, topY - 0.06, z, 0.66, 0.22, span - 0.28, 1.8);
+      for (const sd of [-1, 1]) {
+        _addCyanStrip(x + sd * 0.32, topY * 0.48, z - span/2 + 0.30, 0.035, topY - 0.36, 0.055);
+        _addCyanStrip(x + sd * 0.32, topY * 0.48, z + span/2 - 0.30, 0.035, topY - 0.36, 0.055);
+        _addCyanStrip(x + sd * 0.34, topY - 0.06, z, 0.035, 0.058, span - 0.72);
+      }
+      PASS2_STATS.blastDoors++;
+    }
+  }
+}
+doorPortal(18.6, 17.5, true, 2.1, 'redTimber', 4.1, true);  // B Site Kingdom main portal
+doorPortal(13.5, 13.8, false, 2.0, 'woodBeam', 3.7, true);  // B Site West industrial portal
+doorPortal(13.5, 22.2, false, 2.0, 'woodBeam', 3.7, true);  // B Site East industrial portal
+doorPortal(18.5, 9.5,  false, 2.0, 'woodBeam', 3.5, true);  // C-to-Garage industrial portal
+doorPortal(19.6, 32.0, true, 3.0, 'woodBeam', 3.8, true);   // A Site Long Kingdom portal
 doorPortal(18.5, 27.6, false, 2.0, 'woodBeam', 3.4);
 doorPortal(28.5, 25.0, true, 2.2, 'woodBeam', 3.4);
 doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
@@ -2985,19 +3141,57 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   for (let k = -4; k <= 4; k++) B.box('woodBeam', gx + k * 0.62, 4.02, dz - 0.46, 0.14, 0.16, 0.18, 1.0);
   // Cream plaster spandrel wall directly above door lintel up to second-story gallery
   B.box('plaster', gx, 4.8, dz, gSpan, 1.6, 0.52, 2.4);
-  // Metal floor threshold plate under double doors
+  // Metal floor threshold plate + heavy brushed-steel industrial portal surround + cyan emissive strips (#3cf0ff)
   B.box('kingdomMetal', gx, 0.03, dz, 4.6, 0.06, 0.9, 2.0);
+  B.box('kingdomMetal', gx - 2.06, 1.66, dz, 0.22, 3.32, 0.88, 1.6);
+  B.box('kingdomMetal', gx + 2.06, 1.66, dz, 0.22, 3.32, 0.88, 1.6);
+  B.box('kingdomMetal', gx, 3.34, dz, 4.38, 0.24, 0.90, 1.8);
+  for (const sd of [-1, 1]) {
+    _addCyanStrip(gx - 2.02, 1.64, dz + sd * 0.45, 0.06, 3.04, 0.036);
+    _addCyanStrip(gx + 2.02, 1.64, dz + sd * 0.45, 0.06, 3.04, 0.036);
+    _addCyanStrip(gx, 3.32, dz + sd * 0.46, 3.86, 0.065, 0.036);
+  }
+  PASS2_STATS.blastDoors++;
 
-  // 2) Dynamic metallic cyan blast double doors (open = 1.76m clear center gap, closed = sealed flush + 60 HP energy lock)
+  // 2) Dynamic brushed-steel cross-braced blast double doors (open = 1.76m clear center gap, closed = sealed flush + 60 HP energy lock)
+  // NOTE: dynamic MAT.kingdomMetal and MAT.cyanDoor keep vertexColors:false so zero black meshes!
   const gDoorW = 2.04, gDoorH = 3.25, gDoorT = 0.22;
-  const gDoorGeo = new T.BoxGeometry(gDoorW, gDoorH, gDoorT);
+  const gDoorCoreGeo = new T.BoxGeometry(gDoorW - 0.22, gDoorH - 0.22, 0.14);
+  const gDoorFrameBuf = { pos: [], nor: [], uv: [] };
+  const fRail = 0.15, fDepth = 0.23, hwD = gDoorW * 0.5, hhD = gDoorH * 0.5;
+  // Outer heavy perimeter frame
+  _pushRawBox(gDoorFrameBuf, -(hwD - fRail * 0.5), 0, 0, fRail, gDoorH, fDepth, 1.2);
+  _pushRawBox(gDoorFrameBuf,  (hwD - fRail * 0.5), 0, 0, fRail, gDoorH, fDepth, 1.2);
+  _pushRawBox(gDoorFrameBuf, 0,  (hhD - fRail * 0.5), 0, gDoorW, fRail, fDepth, 1.4);
+  _pushRawBox(gDoorFrameBuf, 0, -(hhD - fRail * 0.5), 0, gDoorW, fRail, fDepth, 1.4);
+  // Center lock horizontal rail + crisp diagonal X cross-braces on both upper & lower recessed bays
+  _pushRawBox(gDoorFrameBuf, 0, -0.14, 0, gDoorW - 0.08, 0.18, fDepth + 0.03, 1.4);
+  const braceLenU = Math.hypot(gDoorW - 0.34, 1.38), braceAngU = Math.atan2(gDoorW - 0.34, 1.38);
+  const braceLenL = Math.hypot(gDoorW - 0.34, 1.26), braceAngL = Math.atan2(gDoorW - 0.34, 1.26);
+  for (const sgn of [-1, 1]) {
+    _pushRawBox(gDoorFrameBuf, 0,  0.74, 0, 0.10, braceLenU, 0.21, 1.2, 0, 0, sgn * braceAngU);
+    _pushRawBox(gDoorFrameBuf, 0, -0.88, 0, 0.10, braceLenL, 0.21, 1.2, 0, 0, sgn * braceAngL);
+  }
+  // Bolted corner gusset plates
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    _pushRawBox(gDoorFrameBuf, sx * (hwD - 0.20), sy * (hhD - 0.20), 0, 0.22, 0.22, fDepth + 0.025, 0.8);
+  }
+  const gDoorFrameGeo = _buildRawGeo(gDoorFrameBuf);
   const gDoorOpenLX = gx - 1.90, gDoorOpenRX = gx + 1.90, gDoorOpenZ = dz + 0.08;
   const gDoorShutLX = gx - 1.02, gDoorShutRX = gx + 1.02, gDoorShutZ = dz;
   window.__OVL_GD = { gx, dz, openLX: gDoorOpenLX, openRX: gDoorOpenRX, openZ: gDoorOpenZ, shutLX: gDoorShutLX, shutRX: gDoorShutRX, shutZ: gDoorShutZ, w: gDoorW, h: gDoorH, d: gDoorT };
-  const gDoorL = new T.Mesh(gDoorGeo, MAT.cyanDoor);
-  const gDoorR = new T.Mesh(gDoorGeo, MAT.cyanDoor);
-  gDoorL.position.set(gDoorOpenLX, 1.66, gDoorOpenZ);
-  gDoorR.position.set(gDoorOpenRX, 1.66, gDoorOpenZ);
+  const makeBlastLeaf = (lx, lz) => {
+    const grp = new T.Group();
+    const core = new T.Mesh(gDoorCoreGeo, MAT.cyanDoor);
+    const frame = new T.Mesh(gDoorFrameGeo, MAT.kingdomMetal);
+    core.castShadow = false; core.receiveShadow = true;
+    frame.castShadow = false; frame.receiveShadow = true;
+    grp.add(core, frame);
+    grp.position.set(lx, 1.66, lz);
+    return grp;
+  };
+  const gDoorL = makeBlastLeaf(gDoorOpenLX, gDoorOpenZ);
+  const gDoorR = makeBlastLeaf(gDoorOpenRX, gDoorOpenZ);
   S.add(gDoorL, gDoorR);
   const gDoorSolL = addSolid(gDoorOpenLX, 1.66, gDoorOpenZ, gDoorW, gDoorH, 0.34);
   const gDoorSolR = addSolid(gDoorOpenRX, 1.66, gDoorOpenZ, gDoorW, gDoorH, 0.34);
@@ -3056,8 +3250,12 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
     B.box('woodBeam', gx + i * 1.15 + 0.57, 6.45, dz + 0.36, 0.22, 1.9, 0.28, 1.8);
   }
   B.box('frieze', gx, 7.45, dz + 0.42, gSpan + 0.8, 0.32, 0.24, 1.6);
-  // Sloping pale tiled roof extending over the shutter gallery
+  // Sloping pale tiled roof extending over the shutter gallery + stepped rafter tails (y=7.34)
   B.box('roofTile', gx, 7.95, dz - 1.9, gSpan + 1.5, 0.42, CS * 3.6, 2.4, 0, 0.24, 0);
+  for (let k = -3; k <= 3; k++) {
+    B.box('woodBeam', gx + k * 0.98, 7.22, dz + 0.56, 0.14, 0.16, 0.58, 1.2, 0, 0.22, 0);
+    PASS2_STATS.rafters++;
+  }
 
   // 5) Vaulted Coffered Timber Ceiling + Central Sci-Fi Steel Spine & Glowing Pods inside Garage [image_222a61]
   // Angled dark wood ceiling soffits along East & West upper edges
@@ -3150,6 +3348,11 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   B.cyl('gold', px - pw/2 + 0.45, 0.42, pz + pd/2 + 0.22, 0.40, 0.40, 0.26, 12, Math.PI/2);
   // Unified Pitched Gabled Terracotta Roof capping the Mid Pavilion! [image_db940b]
   B.box('woodBeam',       px, 6.68, pz, pw + 1.1, 0.26, pd + 1.1, 2.0);
+  for (let k = -2; k <= 2; k++) {
+    B.box('redTimber', px - pw * 0.5 - 0.34, 6.50, pz + k * 1.85, 0.62, 0.16, 0.16, 1.2);
+    B.box('redTimber', px + pw * 0.5 + 0.34, 6.50, pz + k * 1.85, 0.62, 0.16, 0.16, 1.2);
+    PASS2_STATS.rafters += 2;
+  }
   B.box('terracottaRoof', px - pw * 0.28, 7.25, pz, pw * 0.72, 0.26, pd + 1.35, 2.2, 0, 0,  0.42);
   B.box('terracottaRoof', px + pw * 0.28, 7.25, pz, pw * 0.72, 0.26, pd + 1.35, 2.2, 0, 0, -0.42);
   B.box('terracottaRoof', px, 7.86, pz, 0.58, 0.34, pd + 1.45, 2.0); // ridge cap
@@ -3160,6 +3363,7 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   solidBox('woodCrate', wx(9.95), 0.65, wz(25.1), 1.25, 1.3, 1.35, 1.4);
   solidBox('woodCrate', wx(9.95), 1.92, wz(25.1), 1.25, 1.25, 1.35, 1.4);
   B.box('woodCrate',    wx(9.85), 0.34, wz(26.15), 0.72, 0.68, 0.68, 1.1);
+  frameWoodCrate(wx(9.85), 0.34, wz(26.15), 0.72, 0.68, 0.68);
   // Long stacked golden hay bales + wooden backboard crate + upright straw brooms along East wall (rows 27..28, col 13.1) [image_5de236]
   solidBox('hay',       wx(13.05), 0.52, wz(27.6), 1.35, 1.04, 3.2, 1.4);
   solidBox('woodCrate', wx(12.95), 1.48, wz(26.95), 1.15, 0.92, 1.65, 1.4);
@@ -3274,6 +3478,15 @@ B.box('stoneBase', wx(32.0), 0.05, wz(18.55), CS * 2.9, 0.10, 0.24, 2.0);
 B.box('stoneBase', wx(17.5), 0.05, wz(20.15), CS * 2.2, 0.10, 0.24, 2.0);
 B.box('stoneBase', wx(5.5),  0.05, wz(19.65), CS * 2.2, 0.10, 0.24, 2.0);
 B.build(S);
+// Pass 2: 1 merged draw call for ALL blast-door & industrial portal cyan emissive strips (dimmed in Blackout)
+let portalCyanMesh = null;
+if (_cyanStripBuf.pos.length) {
+  portalCyanMesh = new T.Mesh(_buildRawGeo(_cyanStripBuf), portalCyanMat);
+  portalCyanMesh.castShadow = false;
+  portalCyanMesh.receiveShadow = false;
+  S.add(portalCyanMesh);
+  _cyanStripBuf.pos.length = 0; _cyanStripBuf.nor.length = 0; _cyanStripBuf.uv.length = 0;
+}
 
 // =========================================================================
 // 2. FAST COLLISION, RAMP FLOOR HEIGHTS & ANALYTICAL RAYCASTING
@@ -3402,6 +3615,167 @@ function hasLOS(ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz);
   return d < 0.15 ? true : raycastEnv(ax, ay, az, dx / d, dy / d, dz / d, d - 0.12, true) < 0;
 }
+
+// Pass 2: Single-draw-call THREE.InstancedMesh of crossed tapered alpine grass tufts (visual-only, zero alpha overdraw)
+let grassInst = null, grassCountHigh = 0;
+function syncGrassQuality() {
+  if (!grassInst) return;
+  if (autoDowngraded || gfxMode === 'low') {
+    grassInst.visible = false;
+    grassInst.count = 0;
+  } else if (gfxMode === 'high') {
+    grassInst.visible = true;
+    grassInst.count = grassCountHigh;
+  } else {
+    grassInst.visible = true;
+    grassInst.count = Math.min(grassCountHigh, PASS2_STATS.grassBal || 70);
+  }
+}
+(function buildInstancedGrass() {
+  const GRASS_MAX = 140;
+  // 5 crossed tapered blade triangles per tuft (no alpha-blending overdraw; height normalized ~0.20m)
+  const blades = [
+    { ang: 0.00, lean: 0.055, h: 0.21, w: 0.048, ox:  0.00, oz:  0.00 },
+    { ang: 1.24, lean: 0.062, h: 0.19, w: 0.044, ox:  0.03, oz: -0.02 },
+    { ang: 2.52, lean: 0.050, h: 0.22, w: 0.046, ox: -0.03, oz:  0.02 },
+    { ang: 3.84, lean: 0.066, h: 0.18, w: 0.042, ox:  0.02, oz:  0.03 },
+    { ang: 5.08, lean: 0.048, h: 0.20, w: 0.044, ox: -0.02, oz: -0.03 }
+  ];
+  const gPos = [], gNor = [], gCol = [];
+  const _va = new T.Vector3(), _vb = new T.Vector3(), _vc = new T.Vector3(), _e1 = new T.Vector3(), _e2 = new T.Vector3(), _nn = new T.Vector3();
+  for (let i = 0; i < blades.length; i++) {
+    const b = blades[i], ca = Math.cos(b.ang), sa = Math.sin(b.ang);
+    const px = -sa * b.w, pz = ca * b.w;
+    _va.set(b.ox - px, 0.0, b.oz - pz);
+    _vb.set(b.ox + px, 0.0, b.oz + pz);
+    _vc.set(b.ox + ca * b.lean, b.h, b.oz + sa * b.lean);
+    _e1.subVectors(_vb, _va); _e2.subVectors(_vc, _va);
+    _nn.crossVectors(_e1, _e2).normalize();
+    if (_nn.y < 0.2) { _nn.y = 0.65; _nn.normalize(); }
+    gPos.push(_va.x, _va.y, _va.z, _vb.x, _vb.y, _vb.z, _vc.x, _vc.y, _vc.z);
+    for (let v = 0; v < 3; v++) gNor.push(_nn.x, _nn.y, _nn.z);
+    // Subtle base-to-tip vertex AO matching muted alpine olive grassFloor
+    gCol.push(0.56, 0.58, 0.48,  0.56, 0.58, 0.48,  1.0, 1.0, 0.88);
+  }
+  const tuftGeo = new T.BufferGeometry();
+  tuftGeo.setAttribute('position', new T.Float32BufferAttribute(gPos, 3));
+  tuftGeo.setAttribute('normal', new T.Float32BufferAttribute(gNor, 3));
+  tuftGeo.setAttribute('color', new T.Float32BufferAttribute(gCol, 3));
+  const tuftMat = new T.MeshStandardMaterial({
+    color: 0x5c723c, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16,
+    vertexColors: true, side: T.DoubleSide
+  });
+
+  // Deterministic PRNG independent of map seed
+  let gs = 42071;
+  const gRnd = () => { gs = (gs * 16807) % 2147483647; return (gs - 1) / 2147483646; };
+  const OUTDOOR_GRASS_ZONES = new Set(['M', 'G', '1', '2', 'S', 'D', 'c', 'm', 'A', 'C']);
+  const isClearOfSolids = (tx, tz, ty) => {
+    const pad = 0.18;
+    for (let i = 0; i < solids.length; i++) {
+      const s = solids[i];
+      if (s.y1 > ty + 0.5 || s.y2 < ty + 0.02) continue;
+      if (tx >= s.x1 - pad && tx <= s.x2 + pad && tz >= s.z1 - pad && tz <= s.z2 + pad) return false;
+    }
+    return true;
+  };
+  const candidates = [];
+  const tryPush = (tx, tz, prio) => {
+    const gr = Math.floor(tz / CS + ROWS / 2), gc = Math.floor(tx / CS + COLS / 2);
+    const ch = cell(gr, gc);
+    if (ch === '#' || INDOOR.has(ch) || !OUTDOOR_GRASS_ZONES.has(ch)) return;
+    // Keep away from Garage sliding blast door track
+    if (Math.abs(tx - wx(11.0)) < 3.4 && Math.abs(tz - wz(22.5)) < 1.2) return;
+    const ty = getFloorY(tx, tz, 4.0);
+    if (ty < -0.1 || ty > 1.2) return;
+    if (!isClearOfSolids(tx, tz, ty)) return;
+    candidates.push({ x: tx, y: ty, z: tz, prio });
+  };
+  // 1) Wall-base seams & cobblestone-grass borders in sunlit outdoor areas
+  for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+    const ch = cell(r, c);
+    if (ch === '#' || INDOOR.has(ch) || !OUTDOOR_GRASS_ZONES.has(ch)) continue;
+    const cx = wx(c), cz = wz(r);
+    const isGrassCell = cellFloorMat(ch) === 'grassFloor';
+    for (const d of DIRS) {
+      const nch = cell(r + d.dr, c + d.dc);
+      const isZ = d.nz !== 0;
+      const tOff = (gRnd() - 0.5) * (CS * 0.62);
+      if (nch === '#' && gRnd() < 0.72) {
+        // Tuck 0.30-0.44m from wall face (clears 0.056m plinth cleanly)
+        const dist = CS * 0.5 - 0.30 - gRnd() * 0.14;
+        tryPush(cx + d.nx * dist + (isZ ? tOff : 0), cz + d.nz * dist + (isZ ? 0 : tOff), isGrassCell ? 1.0 : 0.7);
+      } else if (nch !== '#' && isGrassCell && cellFloorMat(nch) === 'stoneFloor' && gRnd() < 0.65) {
+        // Cobblestone-to-grass border seam
+        const dist = CS * 0.5 - 0.18 - gRnd() * 0.20;
+        tryPush(cx + d.nx * dist + (isZ ? tOff : 0), cz + d.nz * dist + (isZ ? 0 : tOff), 0.9);
+      }
+    }
+  }
+  // 2) Sunlit outdoor crate corners (M, A, C, 1, 2)
+  for (let i = 0; i < solids.length; i++) {
+    const s = solids[i];
+    const sw = s.x2 - s.x1, sd = s.z2 - s.z1, sh = s.y2 - s.y1;
+    if (s.y1 > 0.12 || sh > 3.2 || sw > 4.2 || sd > 4.4 || sw < 0.9) continue;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      if (gRnd() < 0.65) {
+        const tx = (sx < 0 ? s.x1 : s.x2) + sx * (0.24 + gRnd() * 0.16);
+        const tz = (sz < 0 ? s.z1 : s.z2) + sz * (0.24 + gRnd() * 0.16);
+        tryPush(tx, tz, 1.15);
+      }
+    }
+  }
+  // Deterministic shuffle with spacing check so tufts distribute organically across Mid, Garden, Longs & Spawns
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(gRnd() * (i + 1));
+    const tmp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = tmp;
+  }
+  candidates.sort((a, b) => b.prio - a.prio);
+  const picked = [];
+  const minSep = 0.72;
+  for (let i = 0; i < candidates.length && picked.length < GRASS_MAX; i++) {
+    const c = candidates[i];
+    let ok = true;
+    for (let j = 0; j < picked.length; j++) {
+      if (Math.hypot(picked[j].x - c.x, picked[j].z - c.z) < minSep) { ok = false; break; }
+    }
+    if (ok) picked.push(c);
+  }
+  // Even spread shuffle before filling InstancedMesh so 60 FPS (count = 70) spans the whole map
+  for (let i = picked.length - 1; i > 0; i--) {
+    const j = Math.floor(gRnd() * (i + 1));
+    const tmp = picked[i]; picked[i] = picked[j]; picked[j] = tmp;
+  }
+  grassCountHigh = picked.length;
+  PASS2_STATS.grassHigh = grassCountHigh;
+  PASS2_STATS.grassBal = Math.min(grassCountHigh, 70);
+  if (grassCountHigh > 0) {
+    grassInst = new T.InstancedMesh(tuftGeo, tuftMat, grassCountHigh);
+    grassInst.castShadow = false;
+    grassInst.receiveShadow = true;
+    grassInst.frustumCulled = false;
+    const dummy = new T.Object3D();
+    const col = new T.Color();
+    for (let i = 0; i < grassCountHigh; i++) {
+      const p = picked[i];
+      // Scale heights strictly into ~0.15 - 0.26 m range
+      const sy = 0.72 + gRnd() * 0.45;
+      const sxz = 0.85 + gRnd() * 0.42;
+      dummy.position.set(p.x, p.y - 0.008, p.z);
+      dummy.rotation.set(0, gRnd() * Math.PI * 2, 0);
+      dummy.scale.set(sxz, sy, sxz);
+      dummy.updateMatrix();
+      grassInst.setMatrixAt(i, dummy.matrix);
+      const tone = 0.84 + gRnd() * 0.28;
+      col.setRGB(tone * (0.94 + gRnd() * 0.08), tone, tone * (0.86 + gRnd() * 0.08));
+      grassInst.setColorAt(i, col);
+    }
+    grassInst.instanceMatrix.needsUpdate = true;
+    if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+    S.add(grassInst);
+    syncGrassQuality();
+  }
+})();
 
 // =========================================================================
 // 3. GAME MODES, SPAWNS & DYNAMIC 10-ACTOR HUMANOID RIG POOL
@@ -6994,6 +7368,8 @@ function resetMapSystems() {
   sun.intensity = BASE_SUN; hemiLight.intensity = BASE_HEMI; coolBounce.intensity = BASE_COOL;
   if (S.fog) { S.fog.color.copy(DAY_FOG_COLOR); S.fog.near = DAY_FOG_NEAR; S.fog.far = DAY_FOG_FAR; }
   if (skyUniforms) skyUniforms.uBlackout.value = 0;
+  portalCyanMat.color.copy(PORTAL_CYAN_DAY);
+  MAT.cyanDoor.emissiveIntensity = 0.42;
   interiorLights.forEach(o => { o.l.intensity = o.base; });
   emergMat.opacity = 0; emergLights.forEach(l => { l.intensity = 0; });
 }
@@ -8835,6 +9211,8 @@ function step(dt) {
     S.fog.far += ((boActive ? BO_FOG_FAR : DAY_FOG_FAR) - S.fog.far) * lk;
   }
   if (skyUniforms) skyUniforms.uBlackout.value += ((boActive ? 1.0 : 0.0) - skyUniforms.uBlackout.value) * lk;
+  portalCyanMat.color.lerp(boActive ? PORTAL_CYAN_BO : PORTAL_CYAN_DAY, lk);
+  MAT.cyanDoor.emissiveIntensity += ((boActive ? 0.06 : 0.42) - MAT.cyanDoor.emissiveIntensity) * lk;
   for (let i = 0; i < interiorLights.length; i++) {
     const il = interiorLights[i];
     il.l.intensity += ((boActive ? il.base * 0.16 : il.base) - il.l.intensity) * lk;

@@ -131,7 +131,8 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 #joyKnob{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(141,227,210,.45);border:1.5px solid #fff8}
 #scopeOv{position:fixed;inset:0;z-index:2;pointer-events:none;display:none}
 #scopeOv svg{width:100%;height:100%;display:block}
-#dmgArc{position:fixed;left:50%;top:50%;width:154px;height:154px;margin:-77px 0 0 -77px;z-index:2;pointer-events:none;opacity:0;transition:opacity .12s}
+#dmgArcLayer{position:fixed;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;z-index:2;pointer-events:none}
+.dmg-arc{position:absolute;inset:0;width:200px;height:200px;opacity:0;transform-origin:50% 50%;will-change:transform,opacity;filter:drop-shadow(0 0 6px rgba(255,45,67,.78)) drop-shadow(0 0 12px rgba(255,45,67,.38))}
 #dmgVig{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(ellipse at center,transparent 46%,rgba(210,18,18,.34) 76%,rgba(255,32,28,.82) 100%)}
 #smokeVig{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(166,182,192,.86) 0%,rgba(128,144,156,.94) 100%);transition:opacity .16s}
 #concussVig{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 38%,rgba(148,68,255,.68) 100%);transition:opacity .12s}
@@ -656,7 +657,12 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
 </div>
 
 <div id="joy"><div id="joyKnob"></div></div>
-<svg id="dmgArc" viewBox="0 0 100 100"><path d="M24 18 A38 38 0 0 1 76 18" fill="none" stroke="#ff3b30" stroke-width="6" stroke-linecap="round"/></svg>
+<div id="dmgArcLayer" aria-hidden="true">
+  <svg class="dmg-arc" id="dmgArc0" viewBox="0 0 200 200"><path class="da-outer" fill="#ff2d43"/><path class="da-core" fill="#ff7a88" fill-opacity="0.92"/></svg>
+  <svg class="dmg-arc" id="dmgArc1" viewBox="0 0 200 200"><path class="da-outer" fill="#ff2d43"/><path class="da-core" fill="#ff7a88" fill-opacity="0.92"/></svg>
+  <svg class="dmg-arc" id="dmgArc2" viewBox="0 0 200 200"><path class="da-outer" fill="#ff2d43"/><path class="da-core" fill="#ff7a88" fill-opacity="0.92"/></svg>
+  <svg class="dmg-arc" id="dmgArc3" viewBox="0 0 200 200"><path class="da-outer" fill="#ff2d43"/><path class="da-core" fill="#ff7a88" fill-opacity="0.92"/></svg>
+</div>
 <div id="dmgVig"></div>
 <div id="smokeVig"></div>
 <div id="concussVig"></div>
@@ -692,7 +698,7 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
     <div class="ls-list">
       <div class="ls-item act" id="lsEngine"><span class="ls-dot"></span><span>Engine &amp; Map</span></div>
       <div class="ls-item" id="lsShaders"><span class="ls-dot"></span><span>Shaders &amp; Audio</span></div>
-      <div class="ls-item" id="lsTex"><span class="ls-dot"></span><span id="lsTexLbl">Textures (0/20)</span></div>
+      <div class="ls-item ok" id="lsTex"><span class="ls-dot"></span><span id="lsTexLbl">Textures (Stylized)</span></div>
       <div class="ls-item" id="lsGuns"><span class="ls-dot"></span><span id="lsGunsLbl">Weapons (0/7)</span></div>
       <div class="ls-item" id="lsChars"><span class="ls-dot"></span><span id="lsCharsLbl">Agents (0/2)</span></div>
       <div class="ls-item" id="lsNav"><span class="ls-dot"></span><span>Collision &amp; Nav</span></div>
@@ -720,13 +726,6 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
       <div class="st-seg">
         <button class="st-opt" data-fps="60">60 FPS</button>
         <button class="st-opt" data-fps="30">30 FPS</button>
-      </div>
-    </div>
-    <div class="st-row">
-      <div class="st-lbl"><span>Surface Style</span><small id="stSurfHint">STYLIZED matte (instant load) · PHOTO lazy-loads PBR JPGs</small></div>
-      <div class="st-seg">
-        <button class="st-opt" data-surf="stylized">STYLIZED</button>
-        <button class="st-opt" data-surf="photo">PHOTO</button>
       </div>
     </div>
     <div class="st-row">
@@ -973,13 +972,6 @@ function syncAbilityIcons() {
 
 // Exact repo asset manifest for GitHub Pages case-sensitivity mismatch checks
 const ASSET_MANIFEST = {
-  textures: [
-    'bluewall.jpg','bluewall_normal.jpg','dirt.jpg','dirt_normal.jpg',
-    'grass.jpg','grass_normal.jpg','metal.jpg','metal_normal.jpg',
-    'plaster.jpg','plaster_normal.jpg','redwall.jpg','redwall_normal.jpg',
-    'roof.jpg','roof_normal.jpg','stone.jpg','stone_normal.jpg',
-    'wood.jpg','woodCrate.jpg','woodCrate_normal.jpg','wood_normal.jpg'
-  ],
   guns: ['classic.glb','knife.glb','marshal.glb','operator.glb','sherif.glb','spectre.glb','vandal.glb'],
   characters: ['ally.glb','enemy.glb'],
   audio: ['classic.mp3','explosion.wav','marshal.mp3','operator.wav','reload.wav','sherrif.mp3','vandal.mp3']
@@ -1028,10 +1020,10 @@ function diagAssetError(category, relUrl, reason, quietOptional = false) {
   }
 }
 
-// Startup Loading Gate (tracks textures, GLB guns, GLB agents, shaders + safety timeout)
+// Startup Loading Gate (tracks GLB guns, GLB agents, shaders + safety timeout; stylized textures are procedural)
 let assetsReady = false;
 const LOADER = {
-  texTotal: 20, texDone: 0, texOk: 0,
+  texTotal: 0,  texDone: 0, texOk: 0,
   gunTotal: 7,  gunDone: 0,  gunOk: 0,
   charTotal: 2, charDone: 0, charOk: 0,
   engineDone: false, navDone: false, shadersDone: false,
@@ -1217,7 +1209,6 @@ const ovlSettings = (() => {
     gyroSens: 1.0,
     gyroInvert: false,
     hudPreset: 'standard',
-    surfaceStyle: 'stylized',
     lightingPreset: 'day'
   };
   try {
@@ -1234,7 +1225,6 @@ const ovlSettings = (() => {
       if (raw.gyroSens !== undefined) def.gyroSens = Math.round(_clampNum(raw.gyroSens, 0.2, 2.5, 1.0) * 100) / 100;
       if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
       if (raw.hudPreset === 'compact' || raw.hudPreset === 'standard' || raw.hudPreset === 'wide') def.hudPreset = raw.hudPreset;
-      if (raw.surfaceStyle === 'stylized' || raw.surfaceStyle === 'photo') def.surfaceStyle = raw.surfaceStyle;
       if (raw.lightingPreset === 'day' || raw.lightingPreset === 'golden' || raw.lightingPreset === 'twilight') def.lightingPreset = raw.lightingPreset;
     }
   } catch (_) {}
@@ -2065,27 +2055,12 @@ function syncSettingsUi() {
   if (sm) {
     sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
     sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
-    sm.querySelectorAll('[data-surf]').forEach(b => b.classList.toggle('act', b.dataset.surf === ovlSettings.surfaceStyle));
     sm.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('act', b.dataset.light === activeLightPreset));
     sm.querySelectorAll('[data-gyro]').forEach(b => b.classList.toggle('act', b.dataset.gyro === ovlSettings.gyroMode));
     sm.querySelectorAll('[data-hudpreset]').forEach(b => b.classList.toggle('act', b.dataset.hudpreset === ovlSettings.hudPreset));
   }
   const lth = $('stLightHint');
   if (lth && LIGHT_PRESETS[activeLightPreset]) lth.textContent = LIGHT_PRESETS[activeLightPreset].hint;
-  const sfh = $('stSurfHint');
-  if (sfh) {
-    if (ovlSettings.surfaceStyle === 'photo') {
-      if (typeof _photoTexState !== 'undefined' && _photoTexState === 'loading') {
-        sfh.textContent = `Loading photo PBR JPGs (${_photoTexDone}/${_photoTexTotal})…`;
-      } else if (typeof _photoTexOk !== 'undefined' && _photoTexOk < _photoTexTotal) {
-        sfh.textContent = `PHOTO PBR (${_photoTexOk}/${_photoTexTotal} loaded · matte fallback)`;
-      } else {
-        sfh.textContent = 'PHOTO PBR JPGs active (softened 0.35 normal scale)';
-      }
-    } else {
-      sfh.textContent = 'STYLIZED matte active (instant load, zero shimmer)';
-    }
-  }
   const hph = $('stHudPresetHint');
   if (hph) {
     const cnt = typeof getHudOverrideCount === 'function' ? getHudOverrideCount() : 0;
@@ -2311,7 +2286,6 @@ function applyLightingPreset(presetId, opts = {}) {
 
 function applyGfx() {
   const useShadows = highGfx && !autoDowngraded;
-  const useBumps = useShadows; // disable bump/normal relief on balanced, low, and auto-downgrade
   const useEnv = !autoDowngraded && gfxMode !== 'low';
   R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap()));
   R.shadowMap.enabled = useShadows;
@@ -2334,31 +2308,13 @@ function applyGfx() {
   if (typeof syncPassAQuality === 'function') syncPassAQuality();
   if (typeof MAT !== 'undefined') {
     const _gpuMaxAniso = (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1;
-    const isStylizedMode = ovlSettings.surfaceStyle !== 'photo';
     const targetColorAniso = (gfxMode === 'low' || autoDowngraded) ? Math.min(2, _gpuMaxAniso) : Math.min(4, _gpuMaxAniso);
-    const targetNormAniso = useShadows ? Math.min(2, _gpuMaxAniso) : 1;
     const _seenTex = new Set();
     const _syncMat = m => {
       if (!m) return;
-      const managed = !!(m.userData && m.userData.surfaceManaged);
-      if (m.normalMap && m.normalScale) {
-        const baseNs = managed ? (typeof m.userData.photoNormalScale === 'number' ? m.userData.photoNormalScale : 0.35)
-          : ((m.userData && typeof m.userData.baseNormalScale === 'number') ? m.userData.baseNormalScale : 0.35);
-        const ns = (!isStylizedMode && useBumps) ? baseNs : 0.0;
-        m.normalScale.set(ns, ns);
-        if (!_seenTex.has(m.normalMap)) {
-          _seenTex.add(m.normalMap);
-          if (m.normalMap.anisotropy !== targetNormAniso) { m.normalMap.anisotropy = targetNormAniso; m.normalMap.needsUpdate = true; }
-        }
-      }
       if (m.map && !_seenTex.has(m.map)) {
         _seenTex.add(m.map);
         if (m.map.anisotropy !== targetColorAniso) { m.map.anisotropy = targetColorAniso; m.map.needsUpdate = true; }
-      }
-      if (managed) {
-        m.bumpScale = 0;
-      } else if (m.userData && typeof m.userData.baseBumpScale === 'number') {
-        m.bumpScale = (useBumps && !m.normalMap) ? m.userData.baseBumpScale : 0;
       }
       m.needsUpdate = true;
     };
@@ -2384,9 +2340,6 @@ if ($('settingsModal')) {
   });
   $('settingsModal').querySelectorAll('[data-fps]').forEach(b => {
     b.onclick = () => { fpsCap = parseInt(b.dataset.fps, 10) === 30 ? 30 : 60; _writeLs('ovl_fps_cap', fpsCap); syncSettingsUi(); };
-  });
-  $('settingsModal').querySelectorAll('[data-surf]').forEach(b => {
-    b.onclick = () => { if (typeof setSurfaceStyle === 'function') setSurfaceStyle(b.dataset.surf); };
   });
   $('settingsModal').querySelectorAll('[data-light]').forEach(b => {
     b.onclick = () => applyLightingPreset(b.dataset.light, { persist: true, immediate: true });
@@ -2976,36 +2929,30 @@ const TEX = {
   aoStrip: makeTex(64, 64, (g, w, h) => { const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, 'rgba(22,18,14,0.42)'); grd.addColorStop(0.5, 'rgba(22,18,14,0.14)'); grd.addColorStop(1, 'rgba(22,18,14,0.0)'); g.fillStyle = grd; g.fillRect(0, 0, w, h); })
 };
 
-// Style 3 PBR material palette (STYLIZED matte default — zero normal/bump shimmer on static surfaces)
+// Style 3 PBR material palette (STYLIZED procedural matte — zero normal/bump shimmer on static surfaces)
 // CRITICAL SAFETY: shared dynamic materials (kingdomMetal, cyanDoor, hvacBlue) keep vertexColors:false here;
 // GeoBatcher clones them into BATCHED_MATS with vertexColors:true solely for static merged geometry.
 const BATCHED_MATS = {};
-const _pbrMeta = (baseNormalScale, baseBumpScale, surfaceManaged = false, photoNormalScale = 0.35) => ({
-  baseNormalScale,
-  baseBumpScale,
-  surfaceManaged,
-  photoNormalScale
-});
 const MAT = {
-  plaster:        new T.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  stoneBase:      new T.MeshStandardMaterial({ map: TEX.stoneBase, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  redWall:        new T.MeshStandardMaterial({ map: TEX.redWall, roughness: 0.91, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  blueWall:       new T.MeshStandardMaterial({ map: TEX.blueWall, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  plaster:        new T.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true }),
+  stoneBase:      new T.MeshStandardMaterial({ map: TEX.stoneBase, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true }),
+  redWall:        new T.MeshStandardMaterial({ map: TEX.redWall, roughness: 0.91, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true }),
+  blueWall:       new T.MeshStandardMaterial({ map: TEX.blueWall, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true }),
   frieze:         new T.MeshStandardMaterial({ map: TEX.frieze, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
-  woodBeam:       new T.MeshStandardMaterial({ map: TEX.woodBeam, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  redTimber:      new T.MeshStandardMaterial({ map: TEX.redTimber, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  roofTile:       new T.MeshStandardMaterial({ map: TEX.roofTile, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.32, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  woodBeam:       new T.MeshStandardMaterial({ map: TEX.woodBeam, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true }),
+  redTimber:      new T.MeshStandardMaterial({ map: TEX.redTimber, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true }),
+  roofTile:       new T.MeshStandardMaterial({ map: TEX.roofTile, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.32, vertexColors: true }),
   shutter:        new T.MeshStandardMaterial({ map: TEX.shutter, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
-  stoneFloor:     new T.MeshStandardMaterial({ map: TEX.stoneFloor, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.32, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  grassFloor:     new T.MeshStandardMaterial({ map: TEX.grassFloor, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  dirtFloor:      new T.MeshStandardMaterial({ map: TEX.dirtFloor, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  woodFloor:      new T.MeshStandardMaterial({ map: TEX.woodFloor, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  stoneFloor:     new T.MeshStandardMaterial({ map: TEX.stoneFloor, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.32, vertexColors: true }),
+  grassFloor:     new T.MeshStandardMaterial({ map: TEX.grassFloor, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
+  dirtFloor:      new T.MeshStandardMaterial({ map: TEX.dirtFloor, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
+  woodFloor:      new T.MeshStandardMaterial({ map: TEX.woodFloor, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.28, vertexColors: true }),
   radGreen:       new T.MeshStandardMaterial({ map: TEX.radGreen, emissive: 0x165e44, emissiveIntensity: 0.50, roughness: 0.36, metalness: 0.20, envMapIntensity: 1.05 }),
   tarp:           new T.MeshStandardMaterial({ map: TEX.tarp, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
   tarpBrown:      new T.MeshStandardMaterial({ map: TEX.tarp, color: 0xb09f90, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
-  woodCrate:      new T.MeshStandardMaterial({ map: TEX.woodCrate, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  kingdomMetal:   new T.MeshStandardMaterial({ map: TEX.kingdomMetal, roughness: 0.36, metalness: 0.74, envMapIntensity: 1.15, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  cyanDoor:       new T.MeshStandardMaterial({ map: TEX.cyanDoor, emissive: 0x104a42, emissiveIntensity: 0.42, roughness: 0.36, metalness: 0.74, envMapIntensity: 1.15, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  woodCrate:      new T.MeshStandardMaterial({ map: TEX.woodCrate, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true }),
+  kingdomMetal:   new T.MeshStandardMaterial({ map: TEX.kingdomMetal, roughness: 0.36, metalness: 0.74, envMapIntensity: 1.15 }),
+  cyanDoor:       new T.MeshStandardMaterial({ map: TEX.cyanDoor, emissive: 0x104a42, emissiveIntensity: 0.42, roughness: 0.36, metalness: 0.74, envMapIntensity: 1.15 }),
   gold:           new T.MeshStandardMaterial({ color: 0xe3b85a, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.15, vertexColors: true }),
   hay:            new T.MeshStandardMaterial({ map: TEX.hay, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.16, vertexColors: true }),
   leafGreen:      new T.MeshStandardMaterial({ color: 0x4b743c, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.18, vertexColors: true }),
@@ -3018,222 +2965,17 @@ const MAT = {
   flagBlue:       new T.MeshBasicMaterial({ color: 0x5688a6, side: T.DoubleSide }),
   flagGold:       new T.MeshBasicMaterial({ color: 0xdcb95c, side: T.DoubleSide }),
   flagWhite:      new T.MeshBasicMaterial({ color: 0xe6e0d2, side: T.DoubleSide }),
-  hvacBlue:       new T.MeshStandardMaterial({ map: TEX.hvacBlue, roughness: 0.38, metalness: 0.72, envMapIntensity: 1.15, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  hvacBlue:       new T.MeshStandardMaterial({ map: TEX.hvacBlue, roughness: 0.38, metalness: 0.72, envMapIntensity: 1.15 }),
   lotusFrieze:    new T.MeshStandardMaterial({ map: TEX.lotusFrieze, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25, vertexColors: true }),
-  garageWood:     new T.MeshStandardMaterial({ map: TEX.garageWood, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
-  terracottaRoof: new T.MeshStandardMaterial({ map: TEX.terracottaRoof, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.30, vertexColors: true, userData: _pbrMeta(0.35, 0, true, 0.35) }),
+  garageWood:     new T.MeshStandardMaterial({ map: TEX.garageWood, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.26, vertexColors: true }),
+  terracottaRoof: new T.MeshStandardMaterial({ map: TEX.terracottaRoof, roughness: 0.87, metalness: 0.0, envMapIntensity: 0.30, vertexColors: true }),
   solarPanel:     new T.MeshStandardMaterial({ map: TEX.solarPanel, emissive: 0x382a05, emissiveIntensity: 0.35, roughness: 0.24, metalness: 0.42, envMapIntensity: 1.18 }),
   barrelTan:      new T.MeshStandardMaterial({ map: TEX.barrelTan, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.22, vertexColors: true }),
   chalkGreen:     new T.MeshStandardMaterial({ color: 0x45594c, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16, vertexColors: true }),
   aoStrip:        new T.MeshBasicMaterial({ map: TEX.aoStrip, transparent: true, depthWrite: false, side: T.DoubleSide })
 };
 
-// Surface Style material definitions (shared between STYLIZED procedural matte and PHOTO lazy-loaded JPGs)
-const SURFACE_STYLE_DEFS = {
-  plaster:        { st: { r: 0.92, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.92, m: 0.0,  e: 0.35, c: 0xffffff, ns: 0.35 }, photoFile: 'plaster',   photoNorm: 'plaster' },
-  stoneBase:      { st: { r: 0.90, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.86, m: 0.02, e: 0.30, c: 0xffffff, ns: 0.35 }, photoFile: 'stone',     photoNorm: 'stone' },
-  redWall:        { st: { r: 0.91, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.90, m: 0.0,  e: 0.35, c: 0xffffff, ns: 0.35 }, photoFile: 'redwall',   photoNorm: 'redwall' },
-  blueWall:       { st: { r: 0.92, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.92, m: 0.0,  e: 0.35, c: 0xffffff, ns: 0.35 }, photoFile: 'bluewall',  photoNorm: 'bluewall' },
-  stoneFloor:     { st: { r: 0.88, m: 0.0,  e: 0.32, c: 0xffffff }, ph: { r: 0.82, m: 0.02, e: 0.34, c: 0xffffff, ns: 0.35 }, photoFile: 'stone',     photoNorm: 'stone' },
-  grassFloor:     { st: { r: 0.94, m: 0.0,  e: 0.25, c: 0xffffff }, ph: { r: 0.92, m: 0.02, e: 0.20, c: 0xffffff, ns: 0.35 }, photoFile: 'grass',     photoNorm: 'grass' },
-  dirtFloor:      { st: { r: 0.94, m: 0.0,  e: 0.25, c: 0xffffff }, ph: { r: 0.92, m: 0.02, e: 0.20, c: 0xffffff, ns: 0.35 }, photoFile: 'dirt',      photoNorm: 'dirt' },
-  woodFloor:      { st: { r: 0.87, m: 0.0,  e: 0.28, c: 0xffffff }, ph: { r: 0.78, m: 0.04, e: 0.28, c: 0xffffff, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
-  woodBeam:       { st: { r: 0.88, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.82, m: 0.04, e: 0.24, c: 0xffffff, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
-  redTimber:      { st: { r: 0.86, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.76, m: 0.04, e: 0.26, c: 0xb8463a, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
-  garageWood:     { st: { r: 0.87, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.78, m: 0.04, e: 0.26, c: 0x8e6b4f, ns: 0.35 }, photoFile: 'wood',      photoNorm: 'wood' },
-  woodCrate:      { st: { r: 0.88, m: 0.0,  e: 0.26, c: 0xffffff }, ph: { r: 0.84, m: 0.04, e: 0.25, c: 0xffffff, ns: 0.35 }, photoFile: 'woodCrate', photoNorm: 'woodCrate' },
-  roofTile:       { st: { r: 0.86, m: 0.0,  e: 0.32, c: 0xffffff }, ph: { r: 0.72, m: 0.08, e: 0.45, c: 0xffffff, ns: 0.35 }, photoFile: 'roof',      photoNorm: 'roof' },
-  terracottaRoof: { st: { r: 0.87, m: 0.0,  e: 0.30, c: 0xffffff }, ph: { r: 0.74, m: 0.06, e: 0.35, c: 0xc97b58, ns: 0.35 }, photoFile: 'roof',      photoNorm: 'roof' },
-  kingdomMetal:   { st: { r: 0.36, m: 0.74, e: 1.15, c: 0xffffff }, ph: { r: 0.36, m: 0.76, e: 1.15, c: 0xffffff, ns: 0.35 }, photoFile: 'metal',     photoNorm: 'metal' },
-  cyanDoor:       { st: { r: 0.36, m: 0.74, e: 1.15, c: 0xffffff }, ph: { r: 0.34, m: 0.74, e: 1.15, c: 0xffffff, ns: 0.35 }, photoFile: null,        photoNorm: 'metal' },
-  hvacBlue:       { st: { r: 0.38, m: 0.72, e: 1.15, c: 0xffffff }, ph: { r: 0.42, m: 0.72, e: 1.15, c: 0xffffff, ns: 0.35 }, photoFile: null,        photoNorm: 'metal' }
-};
-const _PHOTO_TEX_FILES = ['plaster','stone','grass','dirt','wood','roof','redwall','bluewall','woodCrate','metal'];
-
-// Real map textures from ./assets/textures/*.jpg (cached once per file, lazy-loaded only when PHOTO mode is requested)
-const _texLoader = new T.TextureLoader();
-const _texCache = new Map();
-const _photoTexResolved = new Map();
-const _texQueue = [];
-let _texInFlight = 0;
-const _TEX_CONCURRENCY = 6;
-let _photoTexState = 'idle'; // 'idle' | 'loading' | 'ready'
-let _photoTexTotal = _PHOTO_TEX_FILES.length * 2;
-let _photoTexDone = 0;
-let _photoTexOk = 0;
-
-function _pumpTexQueue() {
-  while (_texInFlight < _TEX_CONCURRENCY && _texQueue.length) {
-    const job = _texQueue.shift();
-    _texInFlight++;
-    job();
-  }
-}
-function loadTexAsset(path, isColor, trackLoader = false) {
-  if (_texCache.has(path)) return _texCache.get(path);
-  const p = new Promise(resolve => {
-    let settled = false, timer = null;
-    const done = (tex, ok, reason) => {
-      if (settled) return;
-      settled = true;
-      if (timer) { clearTimeout(timer); timer = null; }
-      _texInFlight = Math.max(0, _texInFlight - 1);
-      if (tex) _photoTexResolved.set(path, tex);
-      _photoTexDone++;
-      if (ok) _photoTexOk++;
-      if (trackLoader && !LOADER.finished) {
-        LOADER.texDone++;
-        if (ok) LOADER.texOk++;
-        else diagAssetError('textures', path, reason || 'load failed');
-        LOADER.update(`Loading textures (${LOADER.texDone}/${LOADER.texTotal})…`);
-      } else if (!ok) {
-        diagAssetError('textures', path, reason || 'load failed', true);
-      }
-      if (_photoTexDone >= _photoTexTotal) _photoTexState = 'ready';
-      if (typeof syncSettingsUi === 'function' && isSettingsOpen()) syncSettingsUi();
-      resolve(tex);
-      _pumpTexQueue();
-    };
-    const startJob = () => {
-      timer = setTimeout(() => done(null, false, 'timeout (>9s)'), 9000);
-      try {
-        _texLoader.load(
-          path,
-          tex => {
-            try {
-              if (!tex) return done(null, false, 'empty texture');
-              _configureMapTex(tex, isColor);
-              if (!isColor) {
-                const useHi = highGfx && !autoDowngraded;
-                tex.anisotropy = useHi ? Math.min(2, _safeMapAniso()) : 1;
-                tex.needsUpdate = true;
-              }
-              done(tex, true);
-            } catch (e) { done(null, false, 'decode error: ' + (e && e.message || e)); }
-          },
-          undefined,
-          () => done(null, false, 'onerror (404 / decode / CORS)')
-        );
-      } catch (e) {
-        done(null, false, 'exception: ' + (e && e.message || e));
-      }
-    };
-    _texQueue.push(startJob);
-    _pumpTexQueue();
-  });
-  _texCache.set(path, p);
-  return p;
-}
-
-function _applySurfaceToMat(key, m, mode) {
-  if (!m) return;
-  const def = SURFACE_STYLE_DEFS[key];
-  if (!def) return;
-  const isPhoto = mode === 'photo';
-  const cfg = isPhoto ? def.ph : def.st;
-  const useBumps = isPhoto && highGfx && !autoDowngraded;
-  // Color/albedo map: fall back cleanly to stylized texture if photo JPG hasn't loaded yet or failed
-  const stMap = TEX[key] || m.map;
-  if (isPhoto && def.photoFile) {
-    const phMap = _photoTexResolved.get(`./assets/textures/${def.photoFile}.jpg`);
-    m.map = phMap || stMap;
-    m.color.setHex(phMap ? cfg.c : 0xffffff);
-  } else {
-    m.map = stMap;
-    m.color.setHex(cfg.c);
-  }
-  // Normal/bump maps: strictly null in STYLIZED mode to eliminate shimmer and reduce mobile shader load
-  if (isPhoto && def.photoNorm) {
-    const phNorm = _photoTexResolved.get(`./assets/textures/${def.photoNorm}_normal.jpg`);
-    m.normalMap = phNorm || null;
-    if (m.normalScale) {
-      const ns = (phNorm && useBumps) ? (cfg.ns ?? 0.35) : 0.0;
-      m.normalScale.set(ns, ns);
-    }
-  } else {
-    m.normalMap = null;
-    if (m.normalScale) m.normalScale.set(0, 0);
-  }
-  m.bumpMap = null;
-  m.bumpScale = 0;
-  m.roughness = cfg.r;
-  m.metalness = cfg.m;
-  m.envMapIntensity = cfg.e;
-  m.needsUpdate = true;
-}
-
-function applySurfaceStyle(mode) {
-  const m = mode === 'photo' ? 'photo' : 'stylized';
-  for (const key of Object.keys(SURFACE_STYLE_DEFS)) {
-    _applySurfaceToMat(key, MAT[key], m);
-    if (typeof BATCHED_MATS !== 'undefined' && BATCHED_MATS[key]) {
-      _applySurfaceToMat(key, BATCHED_MATS[key], m);
-    }
-  }
-}
-
-function ensurePhotoTexturesLoaded(isStartup = false) {
-  if (_photoTexState === 'ready') {
-    applySurfaceStyle(ovlSettings.surfaceStyle);
-    return;
-  }
-  if (_photoTexState === 'loading') return;
-  _photoTexState = 'loading';
-  _photoTexTotal = _PHOTO_TEX_FILES.length * 2;
-  _photoTexDone = 0;
-  _photoTexOk = 0;
-  if (isStartup) {
-    LOADER.texTotal = _photoTexTotal;
-    LOADER.texDone = 0;
-    LOADER.texOk = 0;
-  }
-  for (const file of _PHOTO_TEX_FILES) {
-    const albedoPath = `./assets/textures/${file}.jpg`;
-    const normPath = `./assets/textures/${file}_normal.jpg`;
-    loadTexAsset(albedoPath, true, isStartup).then(tex => {
-      if (!tex || ovlSettings.surfaceStyle !== 'photo') return;
-      for (const [key, def] of Object.entries(SURFACE_STYLE_DEFS)) {
-        if (def.photoFile === file) {
-          _applySurfaceToMat(key, MAT[key], 'photo');
-          if (typeof BATCHED_MATS !== 'undefined' && BATCHED_MATS[key]) _applySurfaceToMat(key, BATCHED_MATS[key], 'photo');
-        }
-      }
-    });
-    loadTexAsset(normPath, false, isStartup).then(tex => {
-      if (!tex || ovlSettings.surfaceStyle !== 'photo') return;
-      for (const [key, def] of Object.entries(SURFACE_STYLE_DEFS)) {
-        if (def.photoNorm === file) {
-          _applySurfaceToMat(key, MAT[key], 'photo');
-          if (typeof BATCHED_MATS !== 'undefined' && BATCHED_MATS[key]) _applySurfaceToMat(key, BATCHED_MATS[key], 'photo');
-        }
-      }
-    });
-  }
-}
-
-function setSurfaceStyle(mode) {
-  const next = mode === 'photo' ? 'photo' : 'stylized';
-  ovlSettings.surfaceStyle = next;
-  _saveOvlSettings();
-  if (next === 'photo') {
-    applySurfaceStyle('photo');
-    ensurePhotoTexturesLoaded(false);
-  } else {
-    applySurfaceStyle('stylized');
-  }
-  if (typeof applyGfx === 'function') applyGfx();
-  else syncSettingsUi();
-}
-
-// Fast startup: skip downloading assets/textures/*.jpg in default STYLIZED mode
-if (ovlSettings.surfaceStyle === 'photo') {
-  ensurePhotoTexturesLoaded(true);
-} else {
-  LOADER.texTotal = 0;
-  LOADER.texDone = 0;
-  LOADER.texOk = 0;
-  applySurfaceStyle('stylized');
-}
+// Stylized procedural matte textures are ready instantly (zero network texture downloads)
 
 // Per-material world-space box UV tile size (meters per repeat) for zero texture stretching
 const WORLD_UV_TILES = {
@@ -6020,6 +5762,7 @@ function clearPassBVfx() {
   if (typeof dmgVigT !== 'undefined') { dmgVigT = 0; }
   if (typeof dmgVigPeak !== 'undefined') { dmgVigPeak = 0; }
   const dv = $('dmgVig'); if (dv) dv.style.opacity = '0';
+  if (typeof clearDmgArcs === 'function') clearDmgArcs();
   if (typeof actorPool !== 'undefined') {
     for (let i = 0; i < actorPool.length; i++) {
       const a = actorPool[i];
@@ -6354,7 +6097,126 @@ function addCredits(amt) { credits = Math.max(0, Math.min(9000, credits + amt));
 
 let cur = 0, lastGun = 0, cd = 0, re = 0, shot = 0, idle = 9, fire = false, fresh = true;
 let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, isLocalSilent = false, stepTimer = 0, lastBobHalf = 0, scope = 0, adsBlend = 0, kills = 0, roundKills = 0;
-let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgVigPeak = 0, dmgArcT = 0, dmgArcAng = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
+let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgVigPeak = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
+// Pre-allocated 4-slot Valorant-style directional damage arc pool (zero per-frame DOM or Vector3 allocations)
+const DMG_ARC_MAX = 4;
+const DMG_ARC_POP = 0.040; // 40 ms snappy pop-in
+const DMG_ARC_DUR = 0.95;  // ~0.95 s total lifetime (ease-out fade)
+const _DMG_UP = new T.Vector3(0, 1, 0);
+const _dmgFwd = new T.Vector3();
+const _dmgRight = new T.Vector3();
+const _dmgToSrc = new T.Vector3();
+const DMG_ARC_POOL = [];
+for (let i = 0; i < DMG_ARC_MAX; i++) {
+  const el = $('dmgArc' + i);
+  DMG_ARC_POOL.push({
+    active: false, sx: 0, sz: 0, age: 0, t0: 0, dmg: 0, sev: 0,
+    el,
+    outerPath: el ? el.querySelector('.da-outer') : null,
+    corePath: el ? el.querySelector('.da-core') : null
+  });
+}
+function _buildCrescentD(radius, halfAngRad, halfThick) {
+  const c = radius * Math.sin(halfAngRad);
+  const yTip = radius * Math.cos(halfAngRad);
+  const maxH = radius * (1 - Math.cos(halfAngRad)) * 0.82;
+  const h = Math.max(0.8, Math.min(halfThick, maxH));
+  const yOut = radius + h;
+  const yIn = radius - h;
+  const sOut = yOut - yTip;
+  const sIn = yIn - yTip;
+  const rOut = (c * c + sOut * sOut) / (2 * Math.max(0.01, Math.abs(sOut)));
+  const rIn = (c * c + sIn * sIn) / (2 * Math.max(0.01, Math.abs(sIn)));
+  const lx = (100 - c).toFixed(2), rx = (100 + c).toFixed(2), ty = (100 - yTip).toFixed(2);
+  // Symmetric tapered crescent centered strictly at 12 o'clock (TOP, y = 100 - radius)
+  return `M${lx} ${ty} A${rOut.toFixed(2)} ${rOut.toFixed(2)} 0 0 1 ${rx} ${ty} A${rIn.toFixed(2)} ${rIn.toFixed(2)} 0 0 0 ${lx} ${ty} Z`;
+}
+function _applyDmgArcShape(slot, dmg) {
+  const sev = Math.min(1, Math.max(0, ((Number.isFinite(dmg) ? dmg : 30) - 12) / 110));
+  slot.sev = sev;
+  const R = 78;
+  const halfAng = (20 + sev * 14) * (Math.PI / 180); // 40° light tag -> 68° heavy rifle/sniper hit
+  const halfThick = 3.2 + sev * 3.3;                 // ~6.4 px light -> ~13 px heavy (71.5..84.5 px radius)
+  if (slot.outerPath) slot.outerPath.setAttribute('d', _buildCrescentD(R, halfAng, halfThick));
+  if (slot.corePath) slot.corePath.setAttribute('d', _buildCrescentD(R, halfAng * 0.72, halfThick * 0.44));
+}
+function clearDmgArcs() {
+  for (let i = 0; i < DMG_ARC_MAX; i++) {
+    const s = DMG_ARC_POOL[i];
+    s.active = false; s.age = 0; s.t0 = 0;
+    if (s.el) s.el.style.opacity = '0';
+  }
+}
+function pushDmgArc(sx, sz, dmg) {
+  if (!Number.isFinite(sx) || !Number.isFinite(sz)) return;
+  const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const dxNew = sx - pos.x, dzNew = sz - pos.z;
+  const lenNew = Math.hypot(dxNew, dzNew);
+  let pick = null, oldest = null, merged = false;
+  for (let i = 0; i < DMG_ARC_MAX; i++) {
+    const s = DMG_ARC_POOL[i];
+    if (s.active && s.age < 0.16 && lenNew > 0.05) {
+      const dxOld = s.sx - pos.x, dzOld = s.sz - pos.z;
+      const lenOld = Math.hypot(dxOld, dzOld);
+      if (lenOld > 0.05 && ((dxNew * dxOld + dzNew * dzOld) / (lenNew * lenOld)) > 0.97) {
+        pick = s; merged = true; break;
+      }
+    }
+    if (!s.active && !pick) pick = s;
+    if (!oldest || s.age > oldest.age || (s.age === oldest.age && s.t0 < oldest.t0)) oldest = s;
+  }
+  const slot = pick || oldest;
+  if (!slot) return;
+  const effDmg = Number.isFinite(dmg) ? dmg : 30;
+  slot.dmg = merged ? Math.max(slot.dmg, effDmg) : effDmg;
+  slot.active = true; slot.sx = sx; slot.sz = sz; slot.age = 0; slot.t0 = nowMs;
+  _applyDmgArcShape(slot, slot.dmg);
+}
+function updateDmgArcs(dt) {
+  let anyActive = false;
+  for (let i = 0; i < DMG_ARC_MAX; i++) {
+    if (DMG_ARC_POOL[i].active) { anyActive = true; break; }
+  }
+  if (!anyActive) return;
+  if (hp <= 0) { clearDmgArcs(); return; }
+  // Compute camera forward and right vectors on XZ plane (zero sign-guessing)
+  C.getWorldDirection(_dmgFwd);
+  _dmgFwd.y = 0;
+  if (_dmgFwd.lengthSq() < 1e-6) _dmgFwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  else _dmgFwd.normalize();
+  _dmgRight.crossVectors(_dmgFwd, _DMG_UP).normalize();
+  for (let i = 0; i < DMG_ARC_MAX; i++) {
+    const s = DMG_ARC_POOL[i];
+    if (!s.active) continue;
+    s.age += dt;
+    if (s.age >= DMG_ARC_DUR) {
+      s.active = false;
+      if (s.el) s.el.style.opacity = '0';
+      continue;
+    }
+    _dmgToSrc.set(s.sx - pos.x, 0, s.sz - pos.z);
+    if (_dmgToSrc.lengthSq() < 1e-6) _dmgToSrc.copy(_dmgFwd);
+    else _dmgToSrc.normalize();
+    const fwdDot = _dmgToSrc.dot(_dmgFwd);     // +1 = directly in front, -1 = directly behind
+    const rightDot = _dmgToSrc.dot(_dmgRight); // +1 = directly right, -1 = directly left
+    const relAngle = Math.atan2(rightDot, fwdDot); // 0 = TOP (12 o'clock), +pi/2 = RIGHT, ±pi = BOTTOM, -pi/2 = LEFT
+    let opacity = 1, scale = 1;
+    if (s.age < DMG_ARC_POP) {
+      const p = s.age / DMG_ARC_POP;
+      const e = 1 - (1 - p) * (1 - p);
+      opacity = e;
+      scale = 1.12 - 0.12 * e;
+    } else {
+      const u = (s.age - DMG_ARC_POP) / (DMG_ARC_DUR - DMG_ARC_POP);
+      opacity = Math.pow(Math.max(0, 1 - u), 1.75);
+      scale = 1.0 - 0.03 * u;
+    }
+    if (s.el) {
+      s.el.style.transform = `rotate(${(relAngle * 180 / Math.PI).toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      s.el.style.opacity = opacity.toFixed(3);
+    }
+  }
+}
 let equipAnim = 0, knifeSlashT = 0, landDip = 0, camRoll = 0, swayX = 0, swayY = 0, recoilKickZ = 0, recoilKickRot = 0, recoilKickRoll = 0, reloadBlend = 0, mLightT = 0;
 let _activeOpticCenter = null;
 const _activeMuzzlePos = new T.Vector3(0.20, -0.15, -0.70);
@@ -9244,11 +9106,11 @@ function handleClientMsg(msg) {
           dmgVigT = 0.30;
           dmgVigPeak = Math.min(0.92, Math.max(dmgVigPeak, 0.38 + loss * 0.008));
         }
-        if (hpE <= 0 && hp > 0) { dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; }
+        if (hpE <= 0 && hp > 0) { dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); }
         hp = hpE; if (shdE != null) shield = shdE; kills = killsE;
         if (myActor) { myActor.hp = hp; myActor.shield = shield; myActor.down = downE; myActor.kills = kills; }
         if (downE && wasAlive) {
-          hp = 0; exitAds(); buyOpen = false; $('buyModal').style.display = 'none';
+          hp = 0; exitAds(); clearDmgArcs(); buyOpen = false; $('buyModal').style.display = 'none';
           eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 }; flashOvT = 0; concussT = 0; slowT = 0; overcharging = false; overchargeProg = 0;
           renderEqStrip(); resetInputs();
         }
@@ -9278,7 +9140,7 @@ function handleClientMsg(msg) {
     }
     renderTopBar();
   } else if (msg.t === 'respawn' && msg.id === myId) {
-    pos.set(msg.x, msg.y, msg.z); yaw = msg.yaw; pitch = 0; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; W.forEach(w => w.a = w.m);
+    pos.set(msg.x, msg.y, msg.z); yaw = msg.yaw; pitch = 0; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); W.forEach(w => w.a = w.m);
     if (myActor) { myActor.hp = 100; myActor.down = 0; }
     showBanner('RESPAWNED', 'teal', 1.1);
   } else if (msg.t === 'fx') {
@@ -9298,6 +9160,7 @@ function handleClientMsg(msg) {
       addTracer(_vfxTmp, _vfxTmp2, isEnTracer, gid);
       playGunshot3D(gid, msg.from[0], msg.from[1], msg.from[2], false, msg.sn || 0);
     } else if (msg.kind === 'spark') spawnSparks(_vfxTmp.set(msg.pt[0], msg.pt[1], msg.pt[2]), msg.zone || (msg.hs ? 'head' : 'body'));
+    else if (msg.kind === 'dmgArc' && msg.toId === myId && hp > 0) pushDmgArc(msg.sx, msg.sz, msg.dmg);
     else if (msg.kind === 'smoke') smoke(msg.x, msg.z);
     else if (msg.kind === 'proj') spawnProjectile(msg.projId, msg.eq, msg.ownerId, msg.ownerTeam, msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz);
     else if (msg.kind === 'eqPop') { killProjectileById(msg.projId); applyEqPopVisuals(msg.eq, msg.x, msg.y, msg.z); }
@@ -12107,9 +11970,9 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
     dmgVigPeak = Math.min(0.92, Math.max(dmgVigPeak, 0.36 + dmg * 0.008));
     if (myActor) { myActor.hp = hp; myActor.shield = shield; }
     const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : pos.x), sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : pos.z);
-    dmgArcAng = Math.atan2(sx - pos.x, sz - pos.z) - yaw; dmgArcT = 0.52;
+    if (hp > 0) pushDmgArc(sx, sz, dmg);
     if (hp <= 0) {
-      hp = 0; shield = 0; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; exitAds(); if (myActor) { myActor.hp = 0; myActor.shield = 0; myActor.down = 1; }
+      hp = 0; shield = 0; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); exitAds(); if (myActor) { myActor.hp = 0; myActor.shield = 0; myActor.down = 1; }
       buyOpen = false; $('buyModal').style.display = 'none';
       if (!isFFA()) {
         const ds = getBestDroppableSlot();
@@ -12139,13 +12002,16 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
   const isTK = !isFFA() && (shooter.id === victim.id || sTeam === victim.team);
   const [vhp, vshd] = splitShieldDamage(victim.hp, victim.shield || 0, dmg);
   victim.hp = vhp; victim.shield = vshd;
+  const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : NaN);
+  const sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : NaN);
   if (victim.hp <= 0) {
-    const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : NaN);
-    const sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : NaN);
     markActorDead(victim, sx, sz, isHS);
     spawnEliminationVfx(victim, isHS);
   } else {
     triggerActorFlinch(victim, isHS);
+    if (NET.role === 'host' && !victim.isBot && Number.isFinite(sx) && Number.isFinite(sz)) {
+      netBroadcast({ t: 'fx', kind: 'dmgArc', toId: victim.id, sx, sz, dmg });
+    }
   }
   if (victim.hp <= 0) {
     if (!isFFA()) {
@@ -12832,7 +12698,7 @@ function step(dt) {
           myRespawnT -= dt;
           if (myRespawnT <= 0) {
             const sp = pickFarthestDMSpawn(myId), sy = getFloorY(sp[0], sp[1], 99);
-            pos.set(sp[0], sy, sp[1]); yaw = Math.random() * Math.PI * 2; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; W.forEach(w => w.a = w.m);
+            pos.set(sp[0], sy, sp[1]); yaw = Math.random() * Math.PI * 2; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); W.forEach(w => w.a = w.m);
             if (myActor) { myActor.hp = 100; myActor.down = 0; }
             showBanner('RESPAWNED', 'teal', 1.0);
           }
@@ -13262,7 +13128,6 @@ function simulateFixed(dt) {
   if (feed.length) { let ch = false; for (let i = feed.length - 1; i >= 0; i--) { feed[i].t -= dt; if (feed[i].t <= 0) { feed.splice(i, 1); ch = true; } } if (ch) renderFeed(); }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.display = 'none'; }
   if (dmgVigT > 0) { dmgVigT = Math.max(0, dmgVigT - dt); if (dmgVigT <= 0) dmgVigPeak = 0; }
-  if (dmgArcT > 0) dmgArcT = Math.max(0, dmgArcT - dt);
   if (hitPopT > 0) { hitPopT -= dt; if (hitPopT <= 0) $('hitPop').style.opacity = '0'; }
 }
 
@@ -13463,7 +13328,7 @@ function loop(now) {
     const _hitVig = dmgVigT > 0 ? Math.min(0.92, (dmgVigT / 0.30) * Math.max(0.45, dmgVigPeak)) : 0;
     const _lowHpVig = (hp > 0 && hp < 25) ? (0.16 + 0.14 * (0.5 + 0.5 * Math.sin(time * 5.2))) : 0;
     $('dmgVig').style.opacity = Math.max(_hitVig, _lowHpVig).toFixed(2);
-    if (dmgArcT > 0) { $('dmgArc').style.transform = `rotate(${dmgArcAng * 180 / Math.PI}deg)`; $('dmgArc').style.opacity = Math.min(1, dmgArcT * 2.2).toFixed(2); } else $('dmgArc').style.opacity = '0';
+    updateDmgArcs(rawDt);
     $('flashOv').style.opacity = flashOvT > 0 ? Math.min(1, (flashOvT / flashDur) * 1.35).toFixed(2) : '0';
     $('concussVig').style.opacity = concussT > 0 ? Math.min(0.88, 0.45 + 0.35 * Math.sin(time * 8) * Math.min(1, concussT)).toFixed(2) : '0';
     const inSmoke = hp > 0 && smokes.some(sm => Math.hypot(C.position.x - sm.position.x, C.position.y - sm.position.y, C.position.z - sm.position.z) < 2.95);
@@ -13501,7 +13366,7 @@ equip(0); syncAbilityIcons(); btn.a.style.display = 'none';
 try { if (R.compile) { R.compile(S, C); R.compile(vmScene, vmCam); } } catch (_) {}
 invalidateStaticShadows();
 LOADER.shadersDone = true;
-LOADER.update('Loading textures & 3D assets…');
+LOADER.update('Loading 3D assets…');
 if (urlRoomCode) { netTab = 'online'; joinCodeInput = urlRoomCode; NET.status = 'Invite detected (' + urlRoomCode + ') — pick your name, team & tap JOIN ROOM'; }
 renderLobby();
 requestAnimationFrame(loop);

@@ -4243,9 +4243,9 @@ for (let i = 0; i < 10; i++) {
   const legL = new T.Mesh(GEO_A.leg, fbPantsMat); legL.position.set(0, -0.39, 0); legL.castShadow = true; legLPiv.add(legL);
   const legRPiv = new T.Group(); legRPiv.position.set(0.13, 0.76, 0); rig.add(legRPiv);
   const legR = new T.Mesh(GEO_A.leg, fbPantsMat); legR.position.set(0, -0.39, 0); legR.castShadow = true; legRPiv.add(legR);
-  // Two-handed rifle grip: place weapon in front of chest & align both arms from shoulders onto grip/handguard
-  const rf = new T.Mesh(GEO_A.rifle, fbRifleMat); rf.position.set(0.08, 1.15, 0.40); rf.rotation.set(0, -0.14, 0); rig.add(rf);
-  const rfAcc = new T.Mesh(GEO_A.rifleAcc, M_AGENT.rifleGlowE); rfAcc.position.set(0.08, 1.185, 0.40); rfAcc.rotation.set(0, -0.14, 0); rig.add(rfAcc);
+  // Legacy procedural rifle mesh (hidden once real 3P weapon mounts) + stray rfAcc kept hidden
+  const rf = new T.Mesh(GEO_A.rifle, fbRifleMat); rf.position.set(0.08, 1.15, 0.40); rf.rotation.set(0, -0.14, 0); rf.visible = false; rig.add(rf);
+  const rfAcc = new T.Mesh(GEO_A.rifleAcc, M_AGENT.rifleGlowE); rfAcc.position.set(0.08, 1.185, 0.40); rfAcc.rotation.set(0, -0.14, 0); rfAcc.visible = false; rig.add(rfAcc);
   const _upY = new T.Vector3(0, 1, 0);
   const _fitArm = (m, ax, ay, az, bx, by, bz) => {
     const aV = new T.Vector3(ax, ay, az), bV = new T.Vector3(bx, by, bz);
@@ -4254,8 +4254,13 @@ for (let i = 0; i < 10; i++) {
     m.scale.set(1, Math.max(0.75, (len + 0.08) / 0.44), 1);
     m.quaternion.setFromUnitVectors(_upY, dir.normalize());
   };
-  const armL = new T.Mesh(GEO_A.arm, fbCoatMat); _fitArm(armL, -0.28, 1.24, 0.02, 0.05, 1.13, 0.46); rig.add(armL);
-  const armR = new T.Mesh(GEO_A.arm, fbCoatMat); _fitArm(armR, 0.28, 1.24, 0.02, 0.11, 1.14, 0.28); rig.add(armR);
+  const armL = new T.Mesh(GEO_A.arm, fbCoatMat); _fitArm(armL, -0.28, 1.24, 0.02, 0.14, 1.22, 0.42); rig.add(armL);
+  const armR = new T.Mesh(GEO_A.arm, fbCoatMat); _fitArm(armR, 0.28, 1.24, 0.02, 0.20, 1.22, 0.30); rig.add(armR);
+  // Dedicated 3P weapon container (reparented into weaponSocket under right-hand bone when GLB loads)
+  const tpWeaponRoot = new T.Group();
+  tpWeaponRoot.name = 'tpWeaponRoot';
+  tpWeaponRoot.position.set(0.20, 1.24, 0.36);
+  rig.add(tpWeaponRoot);
   const fg = new T.Group(); fg.position.set(0, 1.58, 0.28);
   fg.add(new T.Mesh(flashCoreGeo, flashCoreMat), new T.Mesh(flashHaloGeo, flashHaloMat));
   const r1 = new T.Mesh(flashRayGeo, flashCoreMat), r2 = new T.Mesh(flashRayGeo, flashCoreMat);
@@ -4267,17 +4272,20 @@ for (let i = 0; i < 10; i++) {
 
   const a = {
     slot: i, active: false, id: '', name: 'Bot', isBot: true, isMe: false, team: 1,
-    g, rig, legL: legLPiv, legR: legRPiv, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
-    coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rfAcc,
+    g, rig, legL: legLPiv, legR: legRPiv, armL, armR, fitArmFn: _fitArm, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
+    coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rf, rfAcc,
     fbCoatMat, fbAccentMat, outlineU, outlineCheckT: i * 0.007, outlineOn: false, inLOS: false,
-    visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf],
+    visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf, rfAcc],
     hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6, _lastStepIdx: undefined,
     silent: false, noisy: 0,
-    glbMesh: null, glbKind: '', glbTeamRing: null, glbBadges: null, glbTeamMats: null,
+    glbMesh: null, glbKind: '', glbTeamRing: null, glbTeamMats: null,
+    armBones: null, weaponSocket: null, weaponSocketInvScale: 1,
+    tpWeaponRoot, tpWeaponModel: null, tpWeaponIsGlb: false, tpMuzzlePos: new T.Vector3(0, 0.04, 0.45), tpMuzzleFlash: null, tpFlashT: 0,
+    w: 'classic', _shownW: '',
     mixer: null, animActions: null, animState: '',
     spot: 0, gap: 0, blind: 0, concuss: 0, slowT: 0, reconT: 0, pingT: 0,
     losT: Math.random() * 0.1, sees: false, target: null, spotted: false,
-    gunId: 'vandal', eqAmmo: 25, eq: { smoke: 0, flash: 0, concuss: 0, grenade: 0 },
+    gunId: 'classic', eqAmmo: 12, eq: { smoke: 0, flash: 0, concuss: 0, grenade: 0 },
     s: null, sIdx: 0, idle: 0, kills: 0, holdT: 0, strafeDir: (i % 2 ? 1 : -1), strafeT: 0.5,
     tx: 0, ty: 0, tz: 0, tyaw: 0, moving: 0
   };
@@ -4312,9 +4320,12 @@ function styleActor(a) {
     a.accentMeshes.forEach(m => m.material = a.fbAccentMat);
   } else a.accentMeshes.forEach(m => m.material = accSrc);
   if (!isEnemy) { a.inLOS = false; if (a.outlineU) { a.outlineOn = false; a.outlineU.value = 0; } }
-  a.rfAcc.material = glow;
-  if (a.glbTeamRing) a.glbTeamRing.material = glow;
-  if (a.glbBadges) a.glbBadges.forEach(m => m.material = glow);
+  if (a.rfAcc) a.rfAcc.visible = false;
+  if (a.rf) a.rf.visible = false;
+  if (a.glbTeamRing) {
+    a.glbTeamRing.visible = !isEnemy;
+    if (a.glbTeamRing.material && a.glbTeamRing.material.color) a.glbTeamRing.material.color.copy(glow.color);
+  }
   if (a.glbTeamMats) {
     const rimHex = isEnemy ? 0x3b0b08 : 0x062d2a;
     a.glbTeamMats.forEach(mt => {
@@ -4323,6 +4334,9 @@ function styleActor(a) {
         if ('emissiveIntensity' in mt) mt.emissiveIntensity = isEnemy ? 0.34 : 0.28;
       }
     });
+  }
+  if (typeof setActorHeldWeapon === 'function' && a.active) {
+    setActorHeldWeapon(a, a.w || a.gunId || 'classic', false);
   }
 }
 
@@ -4434,12 +4448,19 @@ function resetBoughtFlags() {
 function syncClientLoadout() {
   if (NET.role !== 'client' || menu || isFFA()) return;
   const ds = getBestDroppableSlot();
+  const eqW = (typeof W !== 'undefined' && W[cur] && W[cur].id) ? W[cur].id : 'classic';
   netSendHost({
     t: 'myLoadout',
+    w: eqW,
     gunId: ds >= 0 ? W[ds].id : '',
     ammo: ds >= 0 ? W[ds].a : 0,
     eq: { smoke: eqCount.smoke, flash: eqCount.flash, concuss: eqCount.concuss, grenade: eqCount.grenade }
   });
+}
+function sendImmediateWeaponSync() {
+  if (NET.role !== 'client' || menu || hp <= 0) return;
+  const eqW = (typeof W !== 'undefined' && W[cur] && W[cur].id) ? W[cur].id : 'classic';
+  netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, w: eqW, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
 }
 function renderEqStrip() {
   const el = $('eqStrip'); if (!el) return;
@@ -5216,7 +5237,7 @@ function normalizeWeaponGlb(id, rawScene) {
       addTritiumDots(holder, localDots, false);
     }
   }
-  return { holder, muzzlePos, opticCenter };
+  return { holder, muzzlePos, opticCenter, tpRawSrc: rawScene, tpCenter: center, tpMaxDim: maxDim, tpBaseScale: (box.isEmpty() || maxDim <= 0.0001) ? 1 : (tune.len || 0.86) / maxDim };
 }
 
 // Self-contained skinned-mesh-safe GLTF clone (prefers THREE.SkeletonUtils if available)
@@ -5278,10 +5299,324 @@ function setupActorAnimations(a, root, clips) {
   a.animActions = actions;
 }
 
+// =========================================================================
+// 3RD-PERSON EQUIPPED WEAPONS, WEAPON SOCKET & TACTICAL ARM POSING
+// =========================================================================
+// All 7 gun GLBs face +X natively; rotY = -Math.PI/2 rotates barrel cleanly to +Z (character forward).
+const TP_GUN_TUNING = {
+  classic:  { stance: 'pistol', len: 0.28, off: [0.00, 0.018, 0.070], rot: [0, -Math.PI / 2, 0], flash: 0.14 },
+  sheriff:  { stance: 'pistol', len: 0.34, off: [0.00, 0.018, 0.088], rot: [0, -Math.PI / 2, 0], flash: 0.17 },
+  spectre:  { stance: 'rifle',  len: 0.62, off: [0.01, 0.022, 0.095], rot: [0, -Math.PI / 2, 0], flash: 0.14 },
+  vandal:   { stance: 'rifle',  len: 0.86, off: [0.01, 0.020, 0.160], rot: [0, -Math.PI / 2, 0], flash: 0.18 },
+  marshal:  { stance: 'rifle',  len: 1.06, off: [0.01, 0.022, 0.190], rot: [0, -Math.PI / 2, 0], flash: 0.22 },
+  operator: { stance: 'rifle',  len: 1.18, off: [0.01, 0.024, 0.215], rot: [0, -Math.PI / 2, 0], flash: 0.25 },
+  knife:    { stance: 'knife',  len: 0.32, off: [0.00, 0.016, 0.080], rot: [0.16, -Math.PI / 2, 0.08], flash: 0 }
+};
+const TP_WEAPON_CACHE = Object.create(null); // cached GLB 3P templates (shared geo + calibrated PBR mats)
+const TP_PROC_CACHE = Object.create(null);   // cached procedural 3P fallback templates (shared geo + VM_MAT)
+const _tpBoxGeo = new T.BoxGeometry(1, 1, 1); // single shared unit box for procedural 3P fallbacks (1 geo total)
+function _createActorMuzzleFlash() {
+  const m = new T.Mesh(_mFlashGeo, mFlashMat);
+  m.rotation.y = Math.PI; // axial flare fins extend forward along +Z
+  m.visible = false;
+  m.frustumCulled = false;
+  m.renderOrder = 10;
+  return m;
+}
+
+function _computeTpMuzzleTip(holder) {
+  const box = getVisibleMeshBox(holder);
+  if (box.isEmpty()) return new T.Vector3(0, 0.04, 0.45);
+  const maxZ = box.max.z;
+  const lenZ = Math.max(0.05, maxZ - box.min.z);
+  const sliceMinZ = maxZ - Math.min(0.04, lenZ * 0.06);
+  let sumX = 0, sumY = 0, cnt = 0;
+  const v = new T.Vector3();
+  holder.updateMatrixWorld(true);
+  holder.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes || !obj.geometry.attributes.position) return;
+    const pa = obj.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i).applyMatrix4(obj.matrixWorld);
+      if (v.z >= sliceMinZ) { sumX += v.x; sumY += v.y; cnt++; }
+    }
+  });
+  if (cnt > 0) return new T.Vector3(sumX / cnt, sumY / cnt, maxZ + 0.018);
+  const c = new T.Vector3(); box.getCenter(c);
+  return new T.Vector3(c.x, c.y + (box.max.y - box.min.y) * 0.2, maxZ + 0.018);
+}
+
+function _getTpWeaponTemplate(wid) {
+  const id = TP_GUN_TUNING[wid] ? wid : 'classic';
+  const tune = TP_GUN_TUNING[id];
+  const glb = GLB_GUNS[id];
+  if (glb && glb.tpRawSrc && glb.tpMaxDim > 0.0001) {
+    if (!TP_WEAPON_CACHE[id]) {
+      const holder = new T.Group();
+      const pivot = new T.Group();
+      const cloned = glb.tpRawSrc.clone(true); // Mesh.clone() shares geometry & calibrated PBR material!
+      cloned.traverse(o => {
+        if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; }
+      });
+      const s = tune.len / glb.tpMaxDim;
+      cloned.scale.setScalar(s);
+      cloned.position.set(-glb.tpCenter.x * s, -glb.tpCenter.y * s, -glb.tpCenter.z * s);
+      pivot.rotation.set(tune.rot[0], tune.rot[1], tune.rot[2]);
+      pivot.add(cloned);
+      holder.add(pivot);
+      holder.position.set(tune.off[0], tune.off[1], tune.off[2]);
+      const muzzlePos = _computeTpMuzzleTip(holder);
+      TP_WEAPON_CACHE[id] = { template: holder, muzzlePos, isGlb: true };
+    }
+    return TP_WEAPON_CACHE[id];
+  }
+  if (!TP_PROC_CACHE[id]) {
+    const holder = new T.Group();
+    const mk = (w, h, d, mat, x, y, z, rx0 = 0) => {
+      const m = new T.Mesh(_tpBoxGeo, mat);
+      m.scale.set(w, h, d);
+      m.position.set(x, y, z);
+      if (rx0) m.rotation.x = rx0;
+      m.castShadow = false; m.receiveShadow = false;
+      holder.add(m);
+    };
+    let muz = new T.Vector3(0, 0.04, 0.25);
+    if (id === 'classic') {
+      mk(0.036, 0.045, 0.22, VM_MAT.white, 0, 0.045, 0.06);
+      mk(0.030, 0.095, 0.048, VM_MAT.rubber, 0, -0.02, -0.01, -0.22);
+      muz.set(0, 0.045, 0.19);
+    } else if (id === 'sheriff') {
+      mk(0.048, 0.052, 0.31, VM_MAT.gunmetal, 0, 0.05, 0.08);
+      mk(0.062, 0.062, 0.08, VM_MAT.barrel, 0, 0.038, 0.02);
+      mk(0.034, 0.11, 0.056, VM_MAT.wood, 0, -0.025, -0.04, -0.28);
+      muz.set(0, 0.05, 0.255);
+    } else if (id === 'spectre') {
+      mk(0.056, 0.085, 0.34, VM_MAT.white, 0, 0.045, 0.06);
+      mk(0.038, 0.038, 0.22, VM_MAT.barrel, 0, 0.05, 0.32);
+      mk(0.036, 0.11, 0.048, VM_MAT.matteBlk, 0, -0.04, 0.12, 0.1);
+      mk(0.036, 0.095, 0.048, VM_MAT.rubber, 0, -0.035, -0.04, -0.2);
+      muz.set(0, 0.05, 0.45);
+    } else if (id === 'vandal') {
+      mk(0.058, 0.088, 0.44, VM_MAT.white, 0, 0.045, 0.08);
+      mk(0.050, 0.062, 0.28, VM_MAT.matteBlk, 0, 0.045, 0.34);
+      mk(0.026, 0.026, 0.22, VM_MAT.barrel, 0, 0.05, 0.56);
+      mk(0.040, 0.145, 0.066, VM_MAT.matteBlk, 0, -0.06, 0.20, 0.22);
+      mk(0.052, 0.072, 0.22, VM_MAT.matteBlk, 0, 0.025, -0.20);
+      muz.set(0, 0.05, 0.69);
+    } else if (id === 'marshal') {
+      mk(0.052, 0.072, 0.46, VM_MAT.wood, 0, 0.04, 0.08);
+      mk(0.024, 0.024, 0.52, VM_MAT.gunmetal, 0, 0.052, 0.52);
+      mk(0.046, 0.062, 0.24, VM_MAT.wood, 0, 0.02, -0.22);
+      mk(0.042, 0.042, 0.24, VM_MAT.gunmetal, 0, 0.095, 0.09);
+      muz.set(0, 0.052, 0.80);
+    } else if (id === 'operator') {
+      mk(0.066, 0.090, 0.48, VM_MAT.white, 0, 0.045, 0.10);
+      mk(0.030, 0.030, 0.58, VM_MAT.barrel, 0, 0.055, 0.58);
+      mk(0.054, 0.078, 0.26, VM_MAT.matteBlk, 0, 0.02, -0.22);
+      mk(0.058, 0.058, 0.34, VM_MAT.gunmetal, 0, 0.115, 0.12);
+      muz.set(0, 0.055, 0.90);
+    } else {
+      mk(0.028, 0.038, 0.13, VM_MAT.rubber, 0, 0.01, 0.01);
+      mk(0.012, 0.042, 0.24, VM_MAT.steel, 0, 0.02, 0.17);
+      muz.set(0, 0.02, 0.29);
+    }
+    holder.position.set(tune.off[0], tune.off[1], tune.off[2]);
+    TP_PROC_CACHE[id] = { template: holder, muzzlePos: muz, isGlb: false };
+  }
+  return TP_PROC_CACHE[id];
+}
+
+function setActorHeldWeapon(a, weaponId, force = false) {
+  if (!a || a.isMe || !a.tpWeaponRoot) return;
+  const wid = (weaponId && GUNS[weaponId]) ? weaponId : 'classic';
+  a.w = wid;
+  const hasGlb = !!(GLB_GUNS[wid] && GLB_GUNS[wid].tpRawSrc);
+  if (!force && a._shownW === wid && a.tpWeaponModel && (!hasGlb || a.tpWeaponIsGlb)) return;
+  // Clear previous weapon mesh clone cleanly (geometries & materials are shared, never disposed)
+  if (a.tpWeaponModel) {
+    a.tpWeaponRoot.remove(a.tpWeaponModel);
+    a.tpWeaponModel = null;
+  }
+  if (a.rf) a.rf.visible = false;
+  if (a.rfAcc) a.rfAcc.visible = false;
+  const tpl = _getTpWeaponTemplate(wid);
+  const inst = tpl.template.clone(true); // shares cached geometry & material references
+  a.tpWeaponRoot.add(inst);
+  a.tpWeaponModel = inst;
+  a.tpWeaponIsGlb = tpl.isGlb;
+  a._shownW = wid;
+  a.tpMuzzlePos.copy(tpl.muzzlePos);
+  if (!a.tpMuzzleFlash) {
+    a.tpMuzzleFlash = _createActorMuzzleFlash();
+    a.tpWeaponRoot.add(a.tpMuzzleFlash);
+  }
+  const fSz = (TP_GUN_TUNING[wid] && TP_GUN_TUNING[wid].flash) || 0;
+  a.tpMuzzleFlash.position.copy(tpl.muzzlePos);
+  a.tpMuzzleFlash.scale.setScalar(fSz > 0 ? fSz : 0.01);
+  a.tpMuzzleFlash.visible = false;
+  a.tpFlashT = 0;
+
+  // Position fallback weapon root cleanly if no skeletal wrist bone exists
+  if (!a.weaponSocket || a.tpWeaponRoot.parent !== a.weaponSocket) {
+    a.tpWeaponRoot.position.set(0.20, 1.24, 0.36);
+    a.tpWeaponRoot.rotation.set(0, 0, 0);
+  }
+  // Adjust procedural fallback arms when GLB character is not active
+  if (!a.glbMesh && a.fitArmFn && a.armL && a.armR) {
+    const st = (TP_GUN_TUNING[wid] && TP_GUN_TUNING[wid].stance) || 'rifle';
+    if (st === 'pistol') {
+      a.fitArmFn(a.armR, 0.28, 1.24, 0.02, 0.20, 1.24, 0.38);
+      a.fitArmFn(a.armL, -0.28, 1.24, 0.02, 0.16, 1.22, 0.36);
+    } else if (st === 'knife') {
+      a.fitArmFn(a.armR, 0.28, 1.24, 0.02, 0.22, 1.20, 0.34);
+      a.fitArmFn(a.armL, -0.28, 1.24, 0.02, -0.32, 0.96, 0.10);
+    } else {
+      a.fitArmFn(a.armR, 0.28, 1.24, 0.02, 0.20, 1.22, 0.32);
+      a.fitArmFn(a.armL, -0.28, 1.24, 0.02, 0.18, 1.22, 0.50);
+    }
+  }
+}
+
+function getActorMuzzleWorldPos(a, out = new T.Vector3()) {
+  if (!a) return out;
+  if (a.tpWeaponRoot) {
+    a.g.updateMatrixWorld(true);
+    out.copy(a.tpMuzzlePos);
+    a.tpWeaponRoot.localToWorld(out);
+    return out;
+  }
+  return out.set(a.g.position.x, a.g.position.y + CHAR_AIM_CHEST, a.g.position.z);
+}
+
+function triggerActorMuzzleFlash(a) {
+  if (!a || a.down || !a.tpMuzzleFlash) return;
+  const fSz = (TP_GUN_TUNING[a._shownW || a.w] && TP_GUN_TUNING[a._shownW || a.w].flash) || 0;
+  if (fSz <= 0) return;
+  a.tpMuzzleFlash.position.copy(a.tpMuzzlePos);
+  a.tpMuzzleFlash.scale.setScalar(fSz * (0.85 + Math.random() * 0.35));
+  a.tpMuzzleFlash.rotation.z = Math.random() * Math.PI * 2;
+  a.tpMuzzleFlash.visible = true;
+  a.tpFlashT = 0.055;
+}
+
+// Allocation-free scratch math for post-mixer 2-bone arm posing & weaponSocket alignment
+const _poseRigQ = new T.Quaternion();
+const _poseParentQ = new T.Quaternion();
+const _poseBoneQ = new T.Quaternion();
+const _poseCurDir = new T.Vector3();
+const _poseTgtDir = new T.Vector3();
+const _poseDeltaQ = new T.Quaternion();
+const _poseUpY = new T.Vector3(0, 1, 0);
+const _poseWS1 = new T.Vector3();
+const _poseWS2 = new T.Vector3();
+const _poseKnifeTilt = new T.Quaternion().setFromEuler(new T.Euler(-0.18, 0.14, -0.06));
+const _TP_ARM_POSES = {
+  rifle: {
+    uR: new T.Vector3(-0.18, -0.74, 0.65).normalize(),
+    lR: new T.Vector3( 0.16,  0.14, 0.98).normalize(),
+    uL: new T.Vector3(-0.32, -0.42, 0.85).normalize(),
+    lL: new T.Vector3(-0.56,  0.10, 0.82).normalize()
+  },
+  pistol: {
+    uR: new T.Vector3( 0.08, -0.26, 0.96).normalize(),
+    lR: new T.Vector3( 0.14,  0.08, 0.99).normalize(),
+    uL: new T.Vector3(-0.34, -0.42, 0.84).normalize(),
+    lL: new T.Vector3(-0.56,  0.18, 0.81).normalize()
+  },
+  knife: {
+    uR: new T.Vector3(-0.20, -0.50, 0.84).normalize(),
+    lR: new T.Vector3( 0.30,  0.18, 0.94).normalize(),
+    uL: new T.Vector3( 0.18, -0.78, 0.60).normalize(),
+    lL: new T.Vector3(-0.08, -0.58, 0.81).normalize()
+  }
+};
+
+function _findActorArmBones(root) {
+  const map = Object.create(null);
+  const norm = s => String(s || '').toLowerCase().replace(/[._\-\s:]/g, '');
+  const addBone = o => {
+    if (!o || !o.name) return;
+    if (!map[o.name]) map[o.name] = o;
+    const k = norm(o.name);
+    if (k && !map[k]) map[k] = o;
+  };
+  root.traverse(o => {
+    if (o.isBone) addBone(o);
+    if (o.isSkinnedMesh && o.skeleton && Array.isArray(o.skeleton.bones)) {
+      for (let i = 0; i < o.skeleton.bones.length; i++) addBone(o.skeleton.bones[i]);
+    }
+  });
+  const pick = (...names) => {
+    for (let i = 0; i < names.length; i++) {
+      const n = names[i];
+      if (map[n]) return map[n];
+      const k = norm(n);
+      if (map[k]) return map[k];
+    }
+    return null;
+  };
+  const bones = {
+    chest:  pick('Chest', 'Spine2', 'mixamorigSpine2', 'spine.002'),
+    shR:    pick('Shoulder.R', 'ShoulderR', 'RightShoulder', 'mixamorigRightShoulder', 'shoulder.R'),
+    uArmR:  pick('UpperArm.R', 'UpperArmR', 'RightArm', 'mixamorigRightArm', 'upper_arm.R'),
+    lArmR:  pick('LowerArm.R', 'LowerArmR', 'RightForeArm', 'mixamorigRightForeArm', 'forearm.R'),
+    wristR: pick('Wrist.R', 'WristR', 'RightHand', 'mixamorigRightHand', 'hand.R'),
+    shL:    pick('Shoulder.L', 'ShoulderL', 'LeftShoulder', 'mixamorigLeftShoulder', 'shoulder.L'),
+    uArmL:  pick('UpperArm.L', 'UpperArmL', 'LeftArm', 'mixamorigLeftArm', 'upper_arm.L'),
+    lArmL:  pick('LowerArm.L', 'LowerArmL', 'LeftForeArm', 'mixamorigLeftForeArm', 'forearm.L'),
+    wristL: pick('Wrist.L', 'WristL', 'LeftHand', 'mixamorigLeftHand', 'hand.L')
+  };
+  return (bones.uArmR && bones.lArmR && bones.wristR) ? bones : null;
+}
+
+function _aimBoneLocalY(bone, rigQ, dirRig) {
+  if (!bone || !bone.parent) return;
+  bone.getWorldQuaternion(_poseBoneQ);
+  bone.parent.getWorldQuaternion(_poseParentQ);
+  _poseCurDir.copy(_poseUpY).applyQuaternion(_poseBoneQ).normalize();
+  _poseTgtDir.copy(dirRig).applyQuaternion(rigQ).normalize();
+  _poseDeltaQ.setFromUnitVectors(_poseCurDir, _poseTgtDir);
+  _poseBoneQ.premultiply(_poseDeltaQ);
+  bone.quaternion.copy(_poseParentQ).invert().multiply(_poseBoneQ);
+  bone.updateMatrixWorld(true);
+}
+
+function applyActorArmPose(a) {
+  const b = a.armBones;
+  if (!b || a.down) return;
+  const wid = a._shownW || a.w || 'classic';
+  const st = (TP_GUN_TUNING[wid] && TP_GUN_TUNING[wid].stance) || 'rifle';
+  const pose = _TP_ARM_POSES[st] || _TP_ARM_POSES.rifle;
+  a.rig.updateMatrixWorld(true);
+  a.rig.getWorldQuaternion(_poseRigQ);
+  _aimBoneLocalY(b.uArmR, _poseRigQ, pose.uR);
+  _aimBoneLocalY(b.lArmR, _poseRigQ, pose.lR);
+  if (b.uArmL) _aimBoneLocalY(b.uArmL, _poseRigQ, pose.uL);
+  if (b.lArmL) _aimBoneLocalY(b.lArmL, _poseRigQ, pose.lL);
+  if (a.weaponSocket && b.wristR) {
+    // Keep weaponSocket aligned strictly forward with a.rig (+Z) regardless of wrist twist
+    b.wristR.getWorldQuaternion(_poseParentQ);
+    a.weaponSocket.quaternion.copy(_poseParentQ).invert().multiply(_poseRigQ);
+    if (st === 'knife') a.weaponSocket.quaternion.multiply(_poseKnifeTilt);
+    a.weaponSocket.updateMatrixWorld(true);
+  }
+}
+
 function syncActorGlbModel(a, isEnemy) {
   const pick = getAgentTemplateFor(isEnemy);
   if (!pick) return;
-  if (a.glbMesh && a.glbKind === pick.key) return;
+  if (a.glbMesh && a.glbKind === pick.key) {
+    if (a.glbTeamRing) a.glbTeamRing.visible = !isEnemy;
+    return;
+  }
+  // Detach tpWeaponRoot safely before replacing old glbMesh so we never destroy it
+  if (a.tpWeaponRoot && a.tpWeaponRoot.parent !== a.rig) {
+    a.rig.add(a.tpWeaponRoot);
+    a.tpWeaponRoot.position.set(0.20, 1.24, 0.36);
+    a.tpWeaponRoot.rotation.set(0, 0, 0);
+  }
+  a.weaponSocket = null;
+  a.armBones = null;
   if (a.glbMesh) { a.rig.remove(a.glbMesh); a.glbMesh = null; }
   if (a.mixer) { try { a.mixer.stopAllAction(); } catch (_) {} a.mixer = null; a.animActions = null; a.animState = ''; }
   const clone = cloneGltfCharacter(pick.data.scene);
@@ -5310,8 +5645,27 @@ function syncActorGlbModel(a, isEnemy) {
   a.glbKind = pick.key;
   a.glbTeamMats = teamMats;
   setupActorAnimations(a, clone, pick.data.animations);
-  // Hide fallback box limbs while keeping hitboxes, corePack, and flashFx intact
+  // Hide all fallback procedural limbs/boxes (including rf & rfAcc) while keeping hitboxes, corePack, flashFx & real 3P weapon intact
   a.visMeshes.forEach(m => { m.visible = false; });
+  // Locate arm/hand bones & mount dedicated weaponSocket on right-hand bone with exact scale compensation
+  const armBones = _findActorArmBones(clone);
+  a.armBones = armBones;
+  if (armBones && armBones.wristR) {
+    a.rig.updateMatrixWorld(true);
+    armBones.wristR.getWorldScale(_poseWS1);
+    a.rig.getWorldScale(_poseWS2);
+    const invX = (_poseWS2.x || 1) / Math.max(0.0001, _poseWS1.x);
+    const invY = (_poseWS2.y || 1) / Math.max(0.0001, _poseWS1.y);
+    const invZ = (_poseWS2.z || 1) / Math.max(0.0001, _poseWS1.z);
+    const ws = new T.Group();
+    ws.name = 'weaponSocket';
+    ws.scale.set(invX, invY, invZ);
+    armBones.wristR.add(ws);
+    a.weaponSocket = ws;
+    a.tpWeaponRoot.position.set(0, 0, 0);
+    a.tpWeaponRoot.rotation.set(0, 0, 0);
+    ws.add(a.tpWeaponRoot);
+  }
   const glow = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
   if (!a.glbTeamRing) {
     const rMat = glow.clone(); rMat.transparent = true; rMat.opacity = 0.85; rMat.depthWrite = false; rMat.polygonOffset = true; rMat.polygonOffsetFactor = -2;
@@ -5322,15 +5676,9 @@ function syncActorGlbModel(a, isEnemy) {
     a.rig.add(ring);
     a.glbTeamRing = ring;
   } else if (a.glbTeamRing.material && a.glbTeamRing.material.color) a.glbTeamRing.material.color.copy(glow.color);
-  if (!a.glbBadges) {
-    // Crisp shoulder team badges offset cleanly outside mesh surface to avoid Z-fighting
-    const bGeo = new T.BoxGeometry(0.075, 0.055, 0.13);
-    const bMat = glow.clone(); bMat.polygonOffset = true; bMat.polygonOffsetFactor = -2;
-    const bL = new T.Mesh(bGeo, bMat); bL.position.set(-0.285, 1.32, 0.02);
-    const bR = new T.Mesh(bGeo, bMat); bR.position.set( 0.285, 1.32, 0.02);
-    a.rig.add(bL, bR);
-    a.glbBadges = [bL, bR];
-  } else a.glbBadges.forEach(m => { if (m.material && m.material.color) m.material.color.copy(glow.color); });
+  // Keep clean ground ring under teammates only; enemies use the LOS crimson outline
+  a.glbTeamRing.visible = !isEnemy;
+  if (a.active) setActorHeldWeapon(a, a.w || a.gunId || 'classic', true);
 }
 
 function applyAgentGlbToPool() {
@@ -5338,6 +5686,10 @@ function applyAgentGlbToPool() {
 }
 
 function updateActorAnim(a, dt) {
+  if (a.tpFlashT > 0) {
+    a.tpFlashT -= dt;
+    if (a.tpFlashT <= 0 && a.tpMuzzleFlash) { a.tpFlashT = 0; a.tpMuzzleFlash.visible = false; }
+  }
   if (!a.glbMesh) return;
   if (a.mixer && a.animActions) {
     const want = a.down ? 'death' : ((a.moving || (!a.isBot && a.noisy)) ? (a.silent ? 'walk' : 'run') : 'idle');
@@ -5360,6 +5712,8 @@ function updateActorAnim(a, dt) {
     a.glbMesh.position.y = 0;
     a.glbMesh.rotation.z = 0;
   }
+  // Apply tactical weapon-holding pose after mixer update so walking legs animate freely while arms hold the gun up
+  if (!a.down && a.armBones) applyActorArmPose(a);
 }
 
 (function loadOptionalGlbAssets() {
@@ -5399,8 +5753,12 @@ function updateActorAnim(a, dt) {
             if (gltf && gltf.scene) {
               GLB_GUNS[id] = normalizeWeaponGlb(id, gltf.scene);
               ok = true;
-              const activeId = (typeof specGun !== 'undefined' && specGun) ? 'vandal' : (W[cur] && W[cur].id);
+              const activeId = (typeof specGun !== 'undefined' && specGun) ? ((typeof specBot !== 'undefined' && specBot && (specBot.w || specBot.gunId)) || 'vandal') : (W[cur] && W[cur].id);
               if (activeId === id) model();
+              for (let i = 0; i < actorPool.length; i++) {
+                const act = actorPool[i];
+                if (act.active && (act.w || act.gunId || 'classic') === id) setActorHeldWeapon(act, id, true);
+              }
             } else {
               diagAssetError('guns', url, 'empty gltf scene');
             }
@@ -5509,7 +5867,9 @@ function model() {
   mFlashT = 0; mLightT = 0;
   mFlashMesh.visible = false;
   if (typeof vmMuzzleLight !== 'undefined') vmMuzzleLight.intensity = 0;
-  const wid = (typeof specGun !== 'undefined' && specGun) ? 'vandal' : (W[cur] ? W[cur].id : 'classic');
+  const wid = (typeof specGun !== 'undefined' && specGun)
+    ? ((typeof specBot !== 'undefined' && specBot && (specBot.w || specBot.gunId)) || 'vandal')
+    : (W[cur] ? W[cur].id : 'classic');
   const wDef = GUNS[wid] || W[cur] || GUNS.classic;
   const accCol = wDef.col || 0x3dffb8;
   const useGlb = !!GLB_GUNS[wid];
@@ -5647,7 +6007,7 @@ function equip(i) {
   const changed = cur !== i;
   if (changed && cur !== 3) lastGun = cur;
   cur = i; re = 0; cd = 0.26; shot = 0; exitAds(); equipAnim = 1.0; model();
-  if (changed && !menu) playEquipSound();
+  if (changed && !menu) { playEquipSound(); if (typeof sendImmediateWeaponSync === 'function') sendImmediateWeaponSync(); }
   $('whLbl').textContent = W[cur].n.toUpperCase();
 }
 function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m) { re = w.rl; exitAds(); playReloadSound(); } }
@@ -6604,6 +6964,10 @@ function handleHostMsg(pid, msg) {
     if (a) {
       a.gunId = isDroppableGun(msg.gunId) ? msg.gunId : '';
       a.eqAmmo = Number.isFinite(msg.ammo) ? Math.max(0, msg.ammo) : 0;
+      if (msg.w && GUNS[msg.w]) {
+        a.w = msg.w;
+        if (a._shownW !== msg.w) setActorHeldWeapon(a, msg.w);
+      }
       if (msg.eq && typeof msg.eq === 'object') {
         a.eq = {
           smoke: Math.max(0, Math.min(2, msg.eq.smoke | 0)),
@@ -6624,18 +6988,24 @@ function handleHostMsg(pid, msg) {
       a.silent = msg.silent !== undefined ? !!msg.silent : !msg.noisy;
       a.noisy = msg.noisy ? 1 : (!a.silent && a.moving ? 1 : 0);
       a.g.position.set(dx, dy, dz); a.g.rotation.y = msg.yaw + Math.PI;
+      if (msg.w && GUNS[msg.w]) {
+        a.w = msg.w;
+        if (a._shownW !== msg.w) setActorHeldWeapon(a, msg.w);
+      }
     }
   } else if (msg.t === 'shot' && !menu) {
     const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
     if (!Array.isArray(msg.end) || !Number.isFinite(msg.ox)) return;
     const gDef = GUNS[msg.gunId] || GUNS.vandal;
+    if (shooter._shownW !== gDef.id) setActorHeldWeapon(shooter, gDef.id);
+    if (gDef.id !== 'knife') triggerActorMuzzleFlash(shooter);
     const fromV = new T.Vector3(msg.ox, msg.oy, msg.oz), toV = new T.Vector3(msg.end[0], msg.end[1], msg.end[2]);
     addTracer(fromV, toV);
     const nowS = performance.now() * 0.001;
     shooter._burstN = (nowS - (shooter._lastShotT || 0) < 0.22) ? ((shooter._burstN || 0) + 1) : 1;
     shooter._lastShotT = nowS;
     playGunshot3D(gDef.id, msg.ox, msg.oy, msg.oz, false, shooter._burstN);
-    netBroadcast({ t: 'fx', kind: 'tracer', from: [msg.ox, msg.oy, msg.oz], to: msg.end, w: gDef.snd, gunId: gDef.id, sn: shooter._burstN }, pid, true);
+    netBroadcast({ t: 'fx', kind: 'tracer', sid: shooter.id, from: [msg.ox, msg.oy, msg.oz], to: msg.end, w: gDef.snd, gunId: gDef.id, sn: shooter._burstN }, pid, true);
     if (msg.hitId) {
       const zone = (msg.zone === 'head' || msg.zone === 'legs') ? msg.zone : 'body';
       const dmg = gDef.dmg[zone] || gDef.dmg.body;
@@ -6733,7 +7103,7 @@ function handleClientMsg(msg) {
     renderLobby();
   } else if (msg.t === 'startMatch') {
     curMode = msg.mode;
-    initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId);
+    initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId, msg.weapons || null);
   } else if (msg.t === 'round') {
     applyClientRound(msg);
   } else if (msg.t === 'snap') {
@@ -6763,7 +7133,7 @@ function handleClientMsg(msg) {
     if (msg.gb !== undefined) garageBreached = !!msg.gb;
     if (msg.gc !== undefined) garageCdT = msg.gc;
     for (const row of msg.e) {
-      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE] = row;
+      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE, wE] = row;
       if (id === myId) {
         const wasAlive = hp > 0;
         if (hpE < hp || (shdE != null && shdE < shield)) { dmgVigT = 0.28; }
@@ -6784,6 +7154,10 @@ function handleClientMsg(msg) {
           a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE; a.noisy = noisyE ? 1 : 0;
           a.silent = silentE !== undefined ? !!silentE : !noisyE;
           if (concE != null) a.concuss = concE;
+          if (wE && GUNS[wE]) {
+            a.w = wE;
+            if (a._shownW !== wE) setActorHeldWeapon(a, wE);
+          }
           if (downE && !a.down) { a.down = 1; a.fallT = 0.001; }
           else if (!downE && a.down) { a.down = 0; a.fallT = 0; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0); a.g.visible = true; }
         }
@@ -6798,6 +7172,13 @@ function handleClientMsg(msg) {
     if (msg.kind === 'tracer') {
       addTracer(new T.Vector3(...msg.from), new T.Vector3(...msg.to));
       const gid = (msg.gunId && GUNS[msg.gunId]) ? msg.gunId : (['classic', 'vandal', 'operator', 'knife'][msg.w ?? 1] || 'vandal');
+      if (msg.sid) {
+        const shA = activeActors.find(q => q.id === msg.sid);
+        if (shA) {
+          if (shA._shownW !== gid && GUNS[gid]) setActorHeldWeapon(shA, gid);
+          if (gid !== 'knife') triggerActorMuzzleFlash(shA);
+        }
+      }
       playGunshot3D(gid, msg.from[0], msg.from[1], msg.from[2], false, msg.sn || 0);
     } else if (msg.kind === 'spark') spawnSparks(new T.Vector3(...msg.pt), msg.zone || (msg.hs ? 'head' : 'body'));
     else if (msg.kind === 'smoke') smoke(msg.x, msg.z);
@@ -9353,17 +9734,40 @@ function hostStartOnlineMatch() {
   renderLobby();
   attackTeam = Math.random() < 0.5 ? 0 : 1;
   const spawns = startRoundHost(true);
-  netBroadcast({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns, coreCarrierId });
+  const weapons = { [myId]: (W[cur] && W[cur].id) || 'classic' };
+  activeActors.forEach(a => { weapons[a.id] = a.w || a.gunId || 'classic'; });
+  netBroadcast({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns, weapons, coreCarrierId });
   radar(true);
 }
 
-function initMatchFromRoster(roster, atkT, spawns, ccId = '') {
+function initMatchFromRoster(roster, atkT, spawns, ccId = '', weapons = null) {
   menu = 0; score = [0, 0]; kills = 0; score.done = 0;
   bindRoster(roster);
   syncAbilityIcons();
   renderLobby();
-  applyClientRound({ score: [0, 0], attackTeam: atkT, spawns, dm: isFFA(), coreCarrierId: ccId });
+  applyClientRound({ score: [0, 0], attackTeam: atkT, spawns, weapons, dm: isFFA(), coreCarrierId: ccId });
   radar(true);
+}
+
+function runBotBuy(ent, roundIdx, k, isDM = false) {
+  if (!ent || !ent.isBot) return;
+  // Reset briefly to classic, then visibly swap to bought/equipped weapon for the round
+  ent.w = 'classic';
+  setActorHeldWeapon(ent, 'classic');
+  let pick = 'classic';
+  if (isDM) {
+    const dmGuns = ['vandal', 'spectre', 'marshal', 'operator', 'sheriff'];
+    pick = dmGuns[k % dmGuns.length];
+  } else if (roundIdx === 0 || roundIdx === 3) {
+    pick = (k % 3 === 0) ? 'classic' : 'sheriff';
+  } else {
+    const fullGuns = ['vandal', 'spectre', 'vandal', 'marshal', 'operator', 'sheriff'];
+    pick = fullGuns[(k + roundIdx) % fullGuns.length];
+  }
+  ent.gunId = pick;
+  ent.w = pick;
+  ent.eqAmmo = (GUNS[pick] && GUNS[pick].m) || 12;
+  setActorHeldWeapon(ent, pick);
 }
 
 function startRoundHost(skipBroadcast = false) {
@@ -9393,17 +9797,21 @@ function startRoundHost(skipBroadcast = false) {
   renderEqStrip();
 
   const spawns = {};
+  const weapons = {};
   if (m.ffa) {
     const allEnts = [myActor, ...activeActors];
     allEnts.forEach((ent, i) => {
       const sp = DM_SPAWNS[i % DM_SPAWNS.length], sy = getFloorY(sp[0], sp[1], 99), syaw = Math.random() * Math.PI * 2;
       spawns[ent.id] = [sp[0], sy, sp[1], syaw];
-      if (ent.isMe) { pos.set(sp[0], sy, sp[1]); yaw = syaw; }
+      if (ent.isMe) { pos.set(sp[0], sy, sp[1]); yaw = syaw; weapons[ent.id] = (W[cur] && W[cur].id) || 'vandal'; }
       else {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = syaw + Math.PI; ent.tyaw = syaw;
         ent.hp = 100; ent.down = 0; ent.fallT = 0; ent.respawnT = 0; ent.g.visible = true;
         ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null;
+        if (ent.isBot) runBotBuy(ent, n, i, true);
+        else setActorHeldWeapon(ent, ent.w || ent.gunId || 'vandal');
+        weapons[ent.id] = ent.w || 'vandal';
         go(ent, i % 3);
       }
     });
@@ -9420,19 +9828,22 @@ function startRoundHost(skipBroadcast = false) {
       const sp = isA ? atkPool[(ai++) % atkPool.length] : defPool[(di++) % defPool.length];
       const sy = getFloorY(sp[0], sp[1], 99), syaw = isA ? 0 : Math.PI;
       spawns[ent.id] = [sp[0], sy, sp[1], syaw];
-      if (ent.isMe) { pos.set(sp[0], sy, sp[1]); yaw = syaw; }
+      if (ent.isMe) { pos.set(sp[0], sy, sp[1]); yaw = syaw; weapons[ent.id] = (W[cur] && W[cur].id) || 'classic'; }
       else {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = isA ? Math.PI : 0; ent.tyaw = syaw;
         ent.hp = 100; ent.shield = (n >= 1 && ent.isBot) ? 25 : 0; ent.down = 0; ent.fallT = 0; ent.g.visible = true;
         ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent.holdT = 0;
         if (ent.isBot) {
-          ent.gunId = n === 0 ? 'sheriff' : (k % 3 === 2 ? 'marshal' : k % 2 ? 'vandal' : 'spectre');
-          ent.eqAmmo = GUNS[ent.gunId].m;
+          runBotBuy(ent, n, k, false);
           ent.eq = n >= 1 ? { smoke: k % 2 === 0 ? 1 : 0, flash: k % 2 === 1 ? 1 : 0, concuss: k % 4 === 3 ? 1 : 0, grenade: k % 3 === 1 ? 1 : 0 } : { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
         } else if (n === 0 || n === 3) {
-          ent.gunId = ''; ent.eqAmmo = 0; ent.eq = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+          ent.gunId = ''; ent.w = 'classic'; ent.eqAmmo = 0; ent.eq = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+          setActorHeldWeapon(ent, 'classic');
+        } else {
+          setActorHeldWeapon(ent, ent.w || ent.gunId || 'classic');
         }
+        weapons[ent.id] = ent.w || 'classic';
         if (ent.flashFx) ent.flashFx.visible = false;
         go(ent, isA ? (k % 3 === 0 ? siteIdx : (siteIdx + 1) % 3) : (k % 3));
       }
@@ -9445,7 +9856,7 @@ function startRoundHost(skipBroadcast = false) {
   vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = 0;
   if (myActor) { myActor.hp = 100; myActor.down = 0; }
   renderTopBar();
-  if (!skipBroadcast && NET.role === 'host') netBroadcast({ t: 'round', score, attackTeam, spawns, dm: m.ffa, coreCarrierId });
+  if (!skipBroadcast && NET.role === 'host') netBroadcast({ t: 'round', score, attackTeam, spawns, weapons, dm: m.ffa, coreCarrierId });
   return spawns;
 }
 
@@ -9476,9 +9887,11 @@ function applyClientRound(msg) {
     const sp = msg.spawns && msg.spawns[a.id];
     if (sp) { a.g.position.set(sp[0], sp[1], sp[2]); a.tx = sp[0]; a.ty = sp[1]; a.tz = sp[2]; a.tyaw = sp[3]; a.g.rotation.y = sp[3] + Math.PI; }
     a.hp = 100; a.down = 0; a.fallT = 0; a.concuss = 0; a.slowT = 0; a.reconT = 0; a.pingT = 0; a.g.visible = true; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0);
+    const rw = (msg.weapons && msg.weapons[a.id]) || ((n === 0 || n === 3) ? 'classic' : (a.w || a.gunId || 'classic'));
+    setActorHeldWeapon(a, rw);
   });
   barriers.forEach(b => b.visible = !m.ffa && curMode !== 't1v1');
-  renderEqStrip(); syncClientLoadout();
+  renderEqStrip(); syncClientLoadout(); if (typeof sendImmediateWeaponSync === 'function') sendImmediateWeaponSync();
   const coreNote = (!m.ffa && attack && coreCarrierId === myId) ? ' · YOU HAVE THE CORE' : '';
   showBanner(m.ffa ? 'DEATHMATCH · FIRST TO 20 KILLS' : ('30s BUY PHASE · ' + (attack ? 'ATTACK' : 'DEFEND') + coreNote), coreNote ? 'gold' : (m.ffa ? 'gold' : 'teal'), 3.2);
   renderTopBar();
@@ -10152,7 +10565,7 @@ function step(dt) {
     NET.inT -= dt;
     if (NET.inT <= 0) {
       NET.inT = 0.062;
-      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
+      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, w: (W[cur] && W[cur].id) || 'classic', moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
     }
     NET.pingT -= dt;
     if (NET.pingT <= 0) { NET.pingT = 2.5; netSendHost({ t: 'ping' }); }
@@ -10296,22 +10709,24 @@ function step(dt) {
           if (b.spot > 0.34 && b.gap <= 0) {
             b.gap = (0.44 + Math.random() * 0.18) * (bConc ? 1.82 : 1);
             const bGunId = (b.gunId && GUNS[b.gunId]) ? b.gunId : 'vandal';
+            if (b._shownW !== bGunId) setActorHeldWeapon(b, bGunId);
             const nowS = performance.now() * 0.001;
             b._burstN = (nowS - (b._lastShotT || 0) < 0.25) ? ((b._burstN || 0) + 1) : 1;
             b._lastShotT = nowS;
-            playGunshot3D(bGunId, g.x, g.y + CHAR_AIM_CHEST, g.z, false, b._burstN);
-            if (b === specBot && hp <= 0) { recoilKickZ = 0.055; recoilKickRot = 0.045; triggerMuzzleFlash('vandal'); }
-            V1.set(g.x, g.y + CHAR_AIM_CHEST, g.z);
+            getActorMuzzleWorldPos(b, V1);
+            if (bGunId !== 'knife') triggerActorMuzzleFlash(b);
+            playGunshot3D(bGunId, V1.x, V1.y, V1.z, false, b._burstN);
+            if (b === specBot && hp <= 0) { recoilKickZ = 0.055; recoilKickRot = 0.045; triggerMuzzleFlash(bGunId); }
             const spr = bConc ? 2.3 : 1.0;
             V2.set(tx + (Math.random() - 0.5) * 0.45 * spr, ty + (Math.random() - 0.5) * 0.3 * spr, tz + (Math.random() - 0.5) * 0.45 * spr);
             addTracer(V1, V2);
-            if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'tracer', from: [V1.x, V1.y, V1.z], to: [V2.x, V2.y, V2.z], w: (GUNS[bGunId]?.snd ?? 1), gunId: bGunId, sn: b._burstN });
+            if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'tracer', sid: b.id, from: [V1.x, V1.y, V1.z], to: [V2.x, V2.y, V2.z], w: (GUNS[bGunId]?.snd ?? 1), gunId: bGunId, sn: b._burstN });
             const baseHit = b.target.isMe ? Math.max(0.2, 0.66 - d * 0.01 - vel.length() * 0.045) : Math.max(0.18, 0.60 - d * 0.01);
             const hitChance = bConc ? baseHit * 0.52 : baseHit;
             if (Math.random() < hitChance) {
               const rZ = Math.random(), bZone = rZ < 0.10 ? 'head' : rZ < 0.78 ? 'body' : 'legs';
               const bDmg = bZone === 'head' ? 36 : bZone === 'body' ? 22 : 16;
-              applyHostDamage(b, b.target.id, bDmg, 'Rifle', bZone, V2);
+              applyHostDamage(b, b.target.id, bDmg, GUNS[bGunId]?.n || 'Rifle', bZone, V2);
             }
           }
           continue;
@@ -10427,9 +10842,9 @@ function step(dt) {
       NET.snapT -= dt;
       if (NET.snapT <= 0) {
         NET.snapT = 0.066;
-        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0]];
+        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0, (W[cur] && W[cur].id) || 'classic']];
         for (const a of activeActors) {
-          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0]);
+          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0, a.w || a.gunId || 'classic']);
         }
         netBroadcast({
           t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score,
@@ -10710,7 +11125,7 @@ function loop(now) {
       C.position.set(sb.g.position.x, sb.g.position.y + CHAR_EYE_STAND, sb.g.position.z);
       camYaw = sb.g.rotation.y + Math.PI; C.rotation.set(0, camYaw, 0); exitAds();
       $('specNote').textContent = `SPECTATING ${sb.name.toUpperCase()} · ${sb.hp} HP (TAP TO SWITCH)`;
-      if (!specGun) { specGun = true; const prev = cur; cur = 1; model(); cur = prev; }
+      if (!specGun || specGun !== (sb.w || sb.gunId || 'vandal')) { specGun = (sb.w || sb.gunId || 'vandal'); model(); }
     }
 
     const baseFov = ovlSettings.fov;

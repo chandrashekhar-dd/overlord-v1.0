@@ -730,6 +730,14 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
       </div>
     </div>
     <div class="st-row">
+      <div class="st-lbl"><span>Lighting</span><small id="stLightHint">Alpine Day · crisp sunlit morning shadows</small></div>
+      <div class="st-seg">
+        <button class="st-opt" data-light="day">DAY</button>
+        <button class="st-opt" data-light="golden">GOLDEN</button>
+        <button class="st-opt" data-light="twilight">TWILIGHT</button>
+      </div>
+    </div>
+    <div class="st-row">
       <div class="st-lbl"><span>Field of View</span><small>Vertical FOV (50°–70°) · live horizontal readout</small></div>
       <div class="st-fov">
         <input type="range" id="stFov" min="50" max="70" step="1" value="60" aria-label="Vertical FOV">
@@ -1209,7 +1217,8 @@ const ovlSettings = (() => {
     gyroSens: 1.0,
     gyroInvert: false,
     hudPreset: 'standard',
-    surfaceStyle: 'stylized'
+    surfaceStyle: 'stylized',
+    lightingPreset: 'day'
   };
   try {
     const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
@@ -1226,6 +1235,7 @@ const ovlSettings = (() => {
       if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
       if (raw.hudPreset === 'compact' || raw.hudPreset === 'standard' || raw.hudPreset === 'wide') def.hudPreset = raw.hudPreset;
       if (raw.surfaceStyle === 'stylized' || raw.surfaceStyle === 'photo') def.surfaceStyle = raw.surfaceStyle;
+      if (raw.lightingPreset === 'day' || raw.lightingPreset === 'golden' || raw.lightingPreset === 'twilight') def.lightingPreset = raw.lightingPreset;
     }
   } catch (_) {}
   return def;
@@ -1709,38 +1719,283 @@ R.outputEncoding = T.sRGBEncoding;
 R.toneMapping = T.ACESFilmicToneMapping;
 R.toneMappingExposure = 1.08;
 R.shadowMap.enabled = true;
+R.shadowMap.autoUpdate = false;
 R.shadowMap.type = T.PCFSoftShadowMap;
 R.autoClear = false;
 R.info.autoReset = false;
 document.body.prepend(R.domElement);
 
+// Pass D: Three Time-of-Day Lighting Presets (DAY | GOLDEN | TWILIGHT) + Cached PMREM EnvMaps
+const LIGHT_PRESETS = {
+  day: {
+    id: 'day',
+    label: 'DAY',
+    hint: 'Alpine Day · crisp sunlit morning shadows',
+    sunPos: [-54, 48, 36],
+    sunColor: 0xfff0d6,
+    sunInt: 1.35,
+    hemiSky: 0x9ec4eb,
+    hemiGround: 0x6f6152,
+    hemiInt: 0.72,
+    coolPos: [44, 26, -46],
+    coolColor: 0x8bb6e8,
+    coolInt: 0.28,
+    fogColor: 0xd6e6f5,
+    fogNear: 42,
+    fogFar: 235,
+    boFogColor: 0x1e2a38,
+    boFogNear: 22,
+    boFogFar: 135,
+    boSunMult: 0.52,
+    boHemiMult: 0.62,
+    boCoolMult: 0.60,
+    exposure: 1.08,
+    skyZenith: 0x4c82bd,
+    skyMid: 0x7eaed9,
+    skyHorizon: 0xd6e6f5,
+    skyGround: 0x6f6152,
+    sunGlow: 0xfff1d2,
+    duskBand: 0x4c82bd,
+    duskAmt: 0.0,
+    discScale: 1.0,
+    haloScale: 1.0,
+    envStops: ['#4c82bd', '#7fb0df', '#d6e6f5', '#9c9286', '#6f6152'],
+    envSunColor: 0xfff3d4,
+    envFillColor: 0xaed0f2,
+    envFillPos: [8, 5, -7],
+    envGroundColor: 0x6f6152,
+    mtnTint: 0xffffff,
+    dustColor: 0xfff0cc,
+    dustOpacity: 1.0,
+    glareColor: 0xfff4dc,
+    glareOp: 0.40,
+    glareScale: 56,
+    lanternGlow: 1.0,
+    lanternCoreColor: 0xffbf66,
+    portalCyan: 0x3cf0ff,
+    cyanDoorEmissive: 0.42,
+    interiorMult: 1.0,
+    visorEmissive: 0.82,
+    shadowBounds: { left: -64, right: 64, top: 58, bottom: -40, near: 8, far: 165, bias: -0.0005, normalBias: 0.04 }
+  },
+  golden: {
+    id: 'golden',
+    label: 'GOLDEN',
+    hint: 'Golden Hour · low sunset, long courtyard shadows',
+    sunPos: [-76, 23, 28],
+    sunColor: 0xffad60,
+    sunInt: 1.42,
+    hemiSky: 0xf2ab78,
+    hemiGround: 0x52424d,
+    hemiInt: 0.68,
+    coolPos: [56, 22, -36],
+    coolColor: 0x7c86b8,
+    coolInt: 0.34,
+    fogColor: 0xd8a682,
+    fogNear: 38,
+    fogFar: 220,
+    boFogColor: 0x211e2b,
+    boFogNear: 20,
+    boFogFar: 128,
+    boSunMult: 0.48,
+    boHemiMult: 0.58,
+    boCoolMult: 0.58,
+    exposure: 1.04,
+    skyZenith: 0x365582,
+    skyMid: 0x8c778f,
+    skyHorizon: 0xe8a36e,
+    skyGround: 0x52424d,
+    sunGlow: 0xffbc75,
+    duskBand: 0xf08c54,
+    duskAmt: 0.34,
+    discScale: 1.15,
+    haloScale: 1.35,
+    envStops: ['#365582', '#8c778f', '#e8a36e', '#7e6361', '#52424d'],
+    envSunColor: 0xffbc70,
+    envFillColor: 0x8fa0d4,
+    envFillPos: [9, 4, -6],
+    envGroundColor: 0x52424d,
+    mtnTint: 0xe8b294,
+    dustColor: 0xffc985,
+    dustOpacity: 1.18,
+    glareColor: 0xffbb73,
+    glareOp: 0.46,
+    glareScale: 68,
+    lanternGlow: 1.25,
+    lanternCoreColor: 0xffc873,
+    portalCyan: 0x45f2ff,
+    cyanDoorEmissive: 0.56,
+    interiorMult: 1.15,
+    visorEmissive: 0.92,
+    shadowBounds: { left: -64, right: 64, top: 42, bottom: -22, near: 18, far: 156, bias: -0.00055, normalBias: 0.055 }
+  },
+  twilight: {
+    id: 'twilight',
+    label: 'TWILIGHT',
+    hint: 'Alpine Twilight · moonlit indigo & glowing lanterns',
+    sunPos: [48, 44, -36],
+    sunColor: 0x9ab8f2,
+    sunInt: 0.68,
+    hemiSky: 0x5c7bb2,
+    hemiGround: 0x2c3346,
+    hemiInt: 0.66,
+    coolPos: [-48, 24, 34],
+    coolColor: 0x6d89c2,
+    coolInt: 0.30,
+    fogColor: 0x233352,
+    fogNear: 36,
+    fogFar: 205,
+    boFogColor: 0x0e1422,
+    boFogNear: 18,
+    boFogFar: 115,
+    boSunMult: 0.44,
+    boHemiMult: 0.54,
+    boCoolMult: 0.52,
+    exposure: 1.12,
+    skyZenith: 0x141f3a,
+    skyMid: 0x223254,
+    skyHorizon: 0x33486e,
+    skyGround: 0x222938,
+    sunGlow: 0xa6c4ff,
+    duskBand: 0x4f8e9a,
+    duskAmt: 0.28,
+    discScale: 0.78,
+    haloScale: 0.88,
+    envStops: ['#141f3a', '#223254', '#33486e', '#2c3448', '#222938'],
+    envSunColor: 0xa6c4ff,
+    envFillColor: 0x4e6e9e,
+    envFillPos: [-8, 5, 7],
+    envGroundColor: 0x2c3346,
+    mtnTint: 0x465b80,
+    dustColor: 0x9cb8ec,
+    dustOpacity: 0.72,
+    glareColor: 0x9ec0ff,
+    glareOp: 0.20,
+    glareScale: 44,
+    lanternGlow: 1.55,
+    lanternCoreColor: 0xffd280,
+    portalCyan: 0x5cffff,
+    cyanDoorEmissive: 0.92,
+    interiorMult: 1.38,
+    visorEmissive: 1.15,
+    shadowBounds: { left: -64, right: 64, top: 58, bottom: -40, near: 8, far: 165, bias: -0.0005, normalBias: 0.04 }
+  }
+};
+let activeLightPreset = (ovlSettings.lightingPreset && LIGHT_PRESETS[ovlSettings.lightingPreset]) ? ovlSettings.lightingPreset : 'day';
+let _activeLP = LIGHT_PRESETS[activeLightPreset];
+let BASE_HEMI = _activeLP.hemiInt, BASE_SUN = _activeLP.sunInt, BASE_COOL = _activeLP.coolInt;
+const DAY_FOG_COLOR = new T.Color(_activeLP.fogColor);
+const BO_FOG_COLOR = new T.Color(_activeLP.boFogColor);
+let DAY_FOG_NEAR = _activeLP.fogNear, DAY_FOG_FAR = _activeLP.fogFar;
+let BO_FOG_NEAR = _activeLP.boFogNear, BO_FOG_FAR = _activeLP.boFogFar;
+const _lpTmpCol = new T.Color();
+const _lpTmpCol2 = new T.Color();
+const _lpTmpSunDir = new T.Vector3();
+const envMapCache = Object.create(null);
+let mtnMat = null;
+let _gDoorShadowPending = false;
+let _boWasActive = false;
+
+function invalidateStaticShadows() {
+  if (typeof R !== 'undefined' && R && R.shadowMap && R.shadowMap.enabled) {
+    R.shadowMap.needsUpdate = true;
+  }
+}
+
+function getOrCreatePresetEnvMap(presetId) {
+  const key = LIGHT_PRESETS[presetId] ? presetId : 'day';
+  if (envMapCache[key]) return envMapCache[key].texture;
+  if (!T.PMREMGenerator || typeof R === 'undefined') return null;
+  const p = LIGHT_PRESETS[key];
+  let pmrem = null, envTex = null, envRT = null;
+  const disposables = [];
+  try {
+    pmrem = new T.PMREMGenerator(R);
+    pmrem.compileEquirectangularShader();
+
+    const ec = document.createElement('canvas'); ec.width = 128; ec.height = 64;
+    const eg = ec.getContext('2d');
+    const grd = eg.createLinearGradient(0, 0, 0, 64);
+    grd.addColorStop(0.00, p.envStops[0]);
+    grd.addColorStop(0.32, p.envStops[1]);
+    grd.addColorStop(0.50, p.envStops[2]);
+    grd.addColorStop(0.60, p.envStops[3]);
+    grd.addColorStop(1.00, p.envStops[4]);
+    eg.fillStyle = grd; eg.fillRect(0, 0, 128, 64);
+    envTex = new T.CanvasTexture(ec);
+    envTex.encoding = T.sRGBEncoding;
+
+    const envScene = new T.Scene();
+    const envSkyGeo = new T.SphereGeometry(16, 16, 10);
+    const envSkyMat = new T.MeshBasicMaterial({ map: envTex, side: T.BackSide });
+    envScene.add(new T.Mesh(envSkyGeo, envSkyMat));
+    disposables.push(envSkyGeo, envSkyMat);
+
+    // Sun / moon disc aligned to preset directional vector for crisp metal reflections
+    const sunVec = new T.Vector3(p.sunPos[0], p.sunPos[1], p.sunPos[2]).normalize();
+    const sunDiscGeo = new T.CircleGeometry(key === 'golden' ? 3.2 : (key === 'twilight' ? 1.8 : 2.6), 16);
+    const sunDiscMat = new T.MeshBasicMaterial({ color: p.envSunColor, side: T.DoubleSide });
+    const sunDisc = new T.Mesh(sunDiscGeo, sunDiscMat);
+    sunDisc.position.copy(sunVec).multiplyScalar(13.5);
+    sunDisc.lookAt(0, 0, 0);
+    envScene.add(sunDisc);
+    disposables.push(sunDiscGeo, sunDiscMat);
+
+    // Opposite sky bounce panel so shadowed metal stays readable
+    const fillGeo = new T.PlaneGeometry(10, 4);
+    const fillMat = new T.MeshBasicMaterial({ color: p.envFillColor, side: T.DoubleSide });
+    const fillPanel = new T.Mesh(fillGeo, fillMat);
+    fillPanel.position.set(p.envFillPos[0], p.envFillPos[1], p.envFillPos[2]);
+    fillPanel.lookAt(0, 0, 0);
+    envScene.add(fillPanel);
+    disposables.push(fillGeo, fillMat);
+
+    // Muted earth floor disc beneath origin
+    const gndGeo = new T.CircleGeometry(14, 16);
+    const gndMat = new T.MeshBasicMaterial({ color: p.envGroundColor, side: T.DoubleSide });
+    const gndDisc = new T.Mesh(gndGeo, gndMat);
+    gndDisc.position.set(0, -6, 0); gndDisc.rotation.x = -Math.PI / 2;
+    envScene.add(gndDisc);
+    disposables.push(gndGeo, gndMat);
+
+    envRT = pmrem.fromScene(envScene, 0.035);
+    envMapCache[key] = { rt: envRT, texture: envRT.texture };
+    return envRT.texture;
+  } catch (e) {
+    console.warn('PMREM skipped for preset ' + key + ':', e);
+    return null;
+  } finally {
+    for (let i = 0; i < disposables.length; i++) disposables[i].dispose();
+    if (envTex) envTex.dispose();
+    if (pmrem) pmrem.dispose();
+  }
+}
+
 const S = new T.Scene();
-const DAY_FOG_COLOR = new T.Color(0xd6e6f5);
-const BO_FOG_COLOR = new T.Color(0x1e2a38);
-const DAY_FOG_NEAR = 42, DAY_FOG_FAR = 235;
-const BO_FOG_NEAR = 22, BO_FOG_FAR = 135;
 S.fog = new T.Fog(DAY_FOG_COLOR.getHex(), DAY_FOG_NEAR, DAY_FOG_FAR);
 let _cachedEnvMap = null;
 const C = new T.PerspectiveCamera(ovlSettings.fov, 1, 0.05, 360);
 C.rotation.order = 'YXZ';
 S.add(C);
 
-const BASE_HEMI = 0.72, BASE_SUN = 1.35, BASE_COOL = 0.28;
-const hemiLight = new T.HemisphereLight(0x9ec4eb, 0x6f6152, BASE_HEMI);
+const hemiLight = new T.HemisphereLight(_activeLP.hemiSky, _activeLP.hemiGround, BASE_HEMI);
 S.add(hemiLight);
-const sun = new T.DirectionalLight(0xfff0d6, BASE_SUN);
-sun.position.set(-54, 48, 36);
+const sun = new T.DirectionalLight(_activeLP.sunColor, BASE_SUN);
+sun.position.set(_activeLP.sunPos[0], _activeLP.sunPos[1], _activeLP.sunPos[2]);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.near = 10; sun.shadow.camera.far = 190;
-sun.shadow.camera.left = -56; sun.shadow.camera.right = 56;
-sun.shadow.camera.top = 56; sun.shadow.camera.bottom = -56;
-sun.shadow.bias = -0.0005;
-sun.shadow.normalBias = 0.04;
+sun.shadow.camera.near = _activeLP.shadowBounds.near;
+sun.shadow.camera.far = _activeLP.shadowBounds.far;
+sun.shadow.camera.left = _activeLP.shadowBounds.left;
+sun.shadow.camera.right = _activeLP.shadowBounds.right;
+sun.shadow.camera.top = _activeLP.shadowBounds.top;
+sun.shadow.camera.bottom = _activeLP.shadowBounds.bottom;
+sun.shadow.bias = _activeLP.shadowBounds.bias;
+sun.shadow.normalBias = _activeLP.shadowBounds.normalBias;
 S.add(sun);
 
-const coolBounce = new T.DirectionalLight(0x8bb6e8, BASE_COOL);
-coolBounce.position.set(44, 26, -46);
+const coolBounce = new T.DirectionalLight(_activeLP.coolColor, BASE_COOL);
+coolBounce.position.set(_activeLP.coolPos[0], _activeLP.coolPos[1], _activeLP.coolPos[2]);
 S.add(coolBounce);
 
 // Second-pass viewmodel scene (rendered after clearDepth() so guns/hands NEVER clip walls or cover)
@@ -1748,12 +2003,12 @@ const vmScene = new T.Scene();
 const vmCam = new T.PerspectiveCamera(58, 1, 0.02, 8);
 vmCam.rotation.order = 'YXZ';
 vmScene.add(vmCam);
-const vmHemi = new T.HemisphereLight(0x9ec4eb, 0x6f6152, BASE_HEMI);
+const vmHemi = new T.HemisphereLight(_activeLP.hemiSky, _activeLP.hemiGround, BASE_HEMI);
 vmScene.add(vmHemi);
-const vmSun = new T.DirectionalLight(0xfff0d6, BASE_SUN);
+const vmSun = new T.DirectionalLight(_activeLP.sunColor, BASE_SUN);
 vmSun.position.copy(sun.position);
 vmScene.add(vmSun);
-const vmCool = new T.DirectionalLight(0x8bb6e8, BASE_COOL);
+const vmCool = new T.DirectionalLight(_activeLP.coolColor, BASE_COOL);
 vmCool.position.copy(coolBounce.position);
 vmScene.add(vmCool);
 // Single pooled short-range muzzle flash PointLight (HIGH quality only; disabled on 60 FPS / LOW / Auto-Downgrade)
@@ -1811,9 +2066,12 @@ function syncSettingsUi() {
     sm.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('act', b.dataset.gfx === gfxMode));
     sm.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('act', parseInt(b.dataset.fps, 10) === fpsCap));
     sm.querySelectorAll('[data-surf]').forEach(b => b.classList.toggle('act', b.dataset.surf === ovlSettings.surfaceStyle));
+    sm.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('act', b.dataset.light === activeLightPreset));
     sm.querySelectorAll('[data-gyro]').forEach(b => b.classList.toggle('act', b.dataset.gyro === ovlSettings.gyroMode));
     sm.querySelectorAll('[data-hudpreset]').forEach(b => b.classList.toggle('act', b.dataset.hudpreset === ovlSettings.hudPreset));
   }
+  const lth = $('stLightHint');
+  if (lth && LIGHT_PRESETS[activeLightPreset]) lth.textContent = LIGHT_PRESETS[activeLightPreset].hint;
   const sfh = $('stSurfHint');
   if (sfh) {
     if (ovlSettings.surfaceStyle === 'photo') {
@@ -1879,15 +2137,194 @@ function cycleGfxMode() {
   const next = gfxMode === 'high' ? 'balanced' : (gfxMode === 'balanced' ? 'low' : 'high');
   setGfxMode(next, false);
 }
+function applyLightingPreset(presetId, opts = {}) {
+  const key = LIGHT_PRESETS[presetId] ? presetId : 'day';
+  const p = LIGHT_PRESETS[key];
+  const persist = opts.persist !== false;
+  activeLightPreset = key;
+  _activeLP = p;
+  if (persist) {
+    ovlSettings.lightingPreset = key;
+    _saveOvlSettings();
+  }
+
+  // Refresh active lighting baselines (Blackout dims from & restores to these exact values)
+  BASE_SUN = p.sunInt;
+  BASE_HEMI = p.hemiInt;
+  BASE_COOL = p.coolInt;
+  DAY_FOG_COLOR.setHex(p.fogColor);
+  BO_FOG_COLOR.setHex(p.boFogColor);
+  DAY_FOG_NEAR = p.fogNear; DAY_FOG_FAR = p.fogFar;
+  BO_FOG_NEAR = p.boFogNear; BO_FOG_FAR = p.boFogFar;
+
+  // Update light vectors, colors & tight orthographic shadow bounds
+  sun.color.setHex(p.sunColor);
+  sun.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+  const sb = p.shadowBounds;
+  sun.shadow.camera.left = sb.left;
+  sun.shadow.camera.right = sb.right;
+  sun.shadow.camera.top = sb.top;
+  sun.shadow.camera.bottom = sb.bottom;
+  sun.shadow.camera.near = sb.near;
+  sun.shadow.camera.far = sb.far;
+  sun.shadow.bias = sb.bias;
+  sun.shadow.normalBias = sb.normalBias;
+  sun.shadow.camera.updateProjectionMatrix();
+
+  hemiLight.color.setHex(p.hemiSky);
+  hemiLight.groundColor.setHex(p.hemiGround);
+  coolBounce.color.setHex(p.coolColor);
+  coolBounce.position.set(p.coolPos[0], p.coolPos[1], p.coolPos[2]);
+
+  if (typeof vmSun !== 'undefined') {
+    vmSun.color.setHex(p.sunColor);
+    vmSun.position.copy(sun.position);
+    vmHemi.color.setHex(p.hemiSky);
+    vmHemi.groundColor.setHex(p.hemiGround);
+    vmCool.color.setHex(p.coolColor);
+    vmCool.position.copy(coolBounce.position);
+  }
+
+  R.toneMappingExposure = p.exposure;
+
+  // Update sky dome uniforms (preserves any active Blackout fade cleanly)
+  _lpTmpSunDir.copy(sun.position).normalize();
+  if (typeof skyUniforms !== 'undefined' && skyUniforms) {
+    skyUniforms.uSunDir.value.copy(_lpTmpSunDir);
+    skyUniforms.uZenith.value.setHex(p.skyZenith);
+    skyUniforms.uMidSky.value.setHex(p.skyMid);
+    skyUniforms.uHorizon.value.setHex(p.skyHorizon);
+    skyUniforms.uGround.value.setHex(p.skyGround);
+    skyUniforms.uSunGlow.value.setHex(p.sunGlow);
+    if (skyUniforms.uDuskBand) skyUniforms.uDuskBand.value.setHex(p.duskBand);
+    if (skyUniforms.uDuskAmt) skyUniforms.uDuskAmt.value = p.duskAmt;
+    if (skyUniforms.uDiscScale) skyUniforms.uDiscScale.value = p.discScale;
+    if (skyUniforms.uHaloScale) skyUniforms.uHaloScale.value = p.haloScale;
+  }
+
+  // Respect currently active Power Grid Blackout when switching presets mid-blackout
+  const boActive = (typeof blackoutT !== 'undefined') && blackoutT > 0;
+  const boU = (typeof skyUniforms !== 'undefined' && skyUniforms) ? skyUniforms.uBlackout.value : (boActive ? 1.0 : 0.0);
+
+  if (opts.immediate !== false || !boActive) {
+    sun.intensity = boActive ? BASE_SUN * p.boSunMult : BASE_SUN;
+    hemiLight.intensity = boActive ? BASE_HEMI * p.boHemiMult : BASE_HEMI;
+    coolBounce.intensity = boActive ? BASE_COOL * p.boCoolMult : BASE_COOL;
+    if (typeof vmSun !== 'undefined') {
+      vmSun.intensity = sun.intensity;
+      vmHemi.intensity = hemiLight.intensity;
+      vmCool.intensity = coolBounce.intensity;
+    }
+    if (S.fog) {
+      if (boActive) { S.fog.color.copy(BO_FOG_COLOR); S.fog.near = BO_FOG_NEAR; S.fog.far = BO_FOG_FAR; }
+      else { S.fog.color.copy(DAY_FOG_COLOR); S.fog.near = DAY_FOG_NEAR; S.fog.far = DAY_FOG_FAR; }
+    }
+  }
+
+  // Distant Himalayan mountain ridge ring shading/tint (dims cleanly during Blackout)
+  if (mtnMat) {
+    _lpTmpCol.setHex(p.mtnTint);
+    if (boU > 0.001) _lpTmpCol.multiplyScalar(1.0 - 0.62 * boU);
+    mtnMat.color.copy(_lpTmpCol);
+  }
+
+  // Pass A dust motes, sun/moon glare, and lanterns
+  if (typeof PASSA !== 'undefined') {
+    if (PASSA.dustMat && PASSA.dustMat.uniforms) {
+      if (PASSA.dustMat.uniforms.uColor) PASSA.dustMat.uniforms.uColor.value.setHex(p.dustColor);
+      if (PASSA.dustMat.uniforms.uOpacity) PASSA.dustMat.uniforms.uOpacity.value = p.dustOpacity;
+    }
+    PASSA.sunGlareBaseOp = p.glareOp;
+    if (PASSA.sunGlare) {
+      PASSA.sunGlare.position.copy(_lpTmpSunDir).multiplyScalar(178);
+      PASSA.sunGlare.scale.set(p.glareScale, p.glareScale, 1);
+    }
+    if (PASSA.sunGlareMat) {
+      PASSA.sunGlareMat.color.setHex(p.glareColor);
+      PASSA.sunGlareMat.opacity = p.glareOp * (1.0 - 0.86 * boU);
+    }
+    if (!boActive) {
+      PASSA.uLanternGlow.value = p.lanternGlow;
+      if (PASSA.lanternCoreMat) PASSA.lanternCoreMat.color.setHex(p.lanternCoreColor);
+    }
+  }
+
+  // Portal cyan strips, Garage blast doors & interior point lights
+  if (typeof portalCyanMat !== 'undefined' && typeof PORTAL_CYAN_DAY !== 'undefined') {
+    PORTAL_CYAN_DAY.setHex(p.portalCyan);
+    if (!boActive) portalCyanMat.color.copy(PORTAL_CYAN_DAY);
+  }
+  if (typeof MAT !== 'undefined' && MAT.cyanDoor && !boActive) {
+    MAT.cyanDoor.emissiveIntensity = p.cyanDoorEmissive;
+  }
+  if (typeof interiorLights !== 'undefined' && !boActive) {
+    for (let i = 0; i < interiorLights.length; i++) {
+      interiorLights[i].l.intensity = interiorLights[i].base * p.interiorMult;
+    }
+  }
+
+  // Slight visor emissive pop on Twilight so silhouettes read crisply
+  if (typeof M_AGENT !== 'undefined' && M_AGENT.visor) {
+    M_AGENT.visor.emissiveIntensity = p.visorEmissive;
+    if (typeof actorPool !== 'undefined') {
+      const vScale = p.visorEmissive / 0.82;
+      for (let i = 0; i < actorPool.length; i++) {
+        const a = actorPool[i];
+        if (a && a.visMeshes) {
+          for (let j = 0; j < a.visMeshes.length; j++) {
+            const vm = a.visMeshes[j];
+            if (vm && vm.material && vm.material.userData && vm.material.userData._isVisor) {
+              vm.material.emissiveIntensity = p.visorEmissive;
+            }
+          }
+        }
+        if (a && a.glbTeamMats) {
+          for (let j = 0; j < a.glbTeamMats.length; j++) {
+            const mt = a.glbTeamMats[j];
+            if (mt && mt.userData && mt.userData._isVisor && 'emissiveIntensity' in mt) {
+              const baseI = mt.userData._baseEmissiveIntensity != null ? mt.userData._baseEmissiveIntensity : 0.82;
+              mt.emissiveIntensity = baseI * vScale;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Lazy-generate & reuse cached PMREM envMap per preset (zero GPU leaks; null on LOW/Auto-Downgrade)
+  if (!opts.skipEnv) {
+    const useEnv = !autoDowngraded && gfxMode !== 'low';
+    if (useEnv) {
+      const env = getOrCreatePresetEnvMap(key);
+      _cachedEnvMap = env;
+      S.environment = env;
+    } else {
+      S.environment = null;
+    }
+    if (typeof vmScene !== 'undefined') vmScene.environment = S.environment;
+  }
+
+  // Re-bake cached static shadow map once for the new sun angle
+  invalidateStaticShadows();
+  syncSettingsUi();
+}
+
 function applyGfx() {
   const useShadows = highGfx && !autoDowngraded;
   const useBumps = useShadows; // disable bump/normal relief on balanced, low, and auto-downgrade
   const useEnv = !autoDowngraded && gfxMode !== 'low';
   R.setPixelRatio(Math.min(devicePixelRatio || 1, _getDprCap()));
   R.shadowMap.enabled = useShadows;
+  R.shadowMap.autoUpdate = false;
   sun.castShadow = useShadows;
-  R.shadowMap.needsUpdate = true;
-  if (_cachedEnvMap) S.environment = useEnv ? _cachedEnvMap : null;
+  if (useShadows) invalidateStaticShadows();
+  if (useEnv) {
+    const env = getOrCreatePresetEnvMap(activeLightPreset);
+    _cachedEnvMap = env;
+    S.environment = env;
+  } else {
+    S.environment = null;
+  }
   if (typeof vmScene !== 'undefined') vmScene.environment = S.environment;
   if (typeof vmMuzzleLight !== 'undefined') {
     vmMuzzleLight.visible = useShadows;
@@ -1950,6 +2387,9 @@ if ($('settingsModal')) {
   });
   $('settingsModal').querySelectorAll('[data-surf]').forEach(b => {
     b.onclick = () => { if (typeof setSurfaceStyle === 'function') setSurfaceStyle(b.dataset.surf); };
+  });
+  $('settingsModal').querySelectorAll('[data-light]').forEach(b => {
+    b.onclick = () => applyLightingPreset(b.dataset.light, { persist: true, immediate: true });
   });
   $('settingsModal').querySelectorAll('[data-gyro]').forEach(b => {
     b.onclick = () => setGyroMode(b.dataset.gyro);
@@ -2059,16 +2499,21 @@ $('fsBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); toggl
 let skyUniforms = null;
 (function buildSkyAndEnv() {
   const sunDir = sun.position.clone().normalize();
+  const ridgeSunDir = new T.Vector3(-54, 48, 36).normalize();
 
   // 1) Crisp alpine gradient sky dome (1 draw call, zero texture upload, locked to directional sun vector)
   skyUniforms = {
-    uSunDir:   { value: sunDir.clone() },
-    uZenith:   { value: new T.Color(0x4c82bd) },
-    uMidSky:   { value: new T.Color(0x7eaed9) },
-    uHorizon:  { value: new T.Color(0xd6e6f5) },
-    uGround:   { value: new T.Color(0x6f6152) },
-    uSunGlow:  { value: new T.Color(0xfff1d2) },
-    uBlackout: { value: 0.0 }
+    uSunDir:    { value: sunDir.clone() },
+    uZenith:    { value: new T.Color(_activeLP.skyZenith) },
+    uMidSky:    { value: new T.Color(_activeLP.skyMid) },
+    uHorizon:   { value: new T.Color(_activeLP.skyHorizon) },
+    uGround:    { value: new T.Color(_activeLP.skyGround) },
+    uSunGlow:   { value: new T.Color(_activeLP.sunGlow) },
+    uDuskBand:  { value: new T.Color(_activeLP.duskBand) },
+    uDuskAmt:   { value: _activeLP.duskAmt },
+    uDiscScale: { value: _activeLP.discScale },
+    uHaloScale: { value: _activeLP.haloScale },
+    uBlackout:  { value: 0.0 }
   };
   const skyDomeMat = new T.ShaderMaterial({
     uniforms: skyUniforms,
@@ -2083,8 +2528,8 @@ let skyUniforms = null;
       '}'
     ].join('\n'),
     fragmentShader: [
-      'uniform vec3 uSunDir, uZenith, uMidSky, uHorizon, uGround, uSunGlow;',
-      'uniform float uBlackout;',
+      'uniform vec3 uSunDir, uZenith, uMidSky, uHorizon, uGround, uSunGlow, uDuskBand;',
+      'uniform float uBlackout, uDuskAmt, uDiscScale, uHaloScale;',
       'varying vec3 vDir;',
       'void main() {',
       '  vec3 d = normalize(vDir);',
@@ -2093,9 +2538,12 @@ let skyUniforms = null;
       '  skyCol = mix(skyCol, uZenith, smoothstep(0.18, 0.85, h));',
       '  float gFade = smoothstep(0.0, 0.22, -d.y);',
       '  vec3 col = mix(skyCol, uGround * 0.85 + uHorizon * 0.15, gFade);',
+      '  float duskBand = exp(-pow((d.y - 0.11) / 0.11, 2.0)) * (1.0 - gFade);',
+      '  float duskWave = 0.78 + 0.22 * sin(atan(d.z, d.x) * 3.0 + 0.8);',
+      '  col = mix(col, uDuskBand, duskBand * duskWave * uDuskAmt * (1.0 - 0.78 * uBlackout));',
       '  float sd = max(dot(d, normalize(uSunDir)), 0.0001);',
-      '  float halo = pow(sd, 10.0) * 0.24 + pow(sd, 64.0) * 0.34;',
-      '  float disc = smoothstep(0.9985, 0.9994, sd) * 0.95;',
+      '  float halo = (pow(sd, 10.0) * 0.24 + pow(sd, 64.0) * 0.34) * uHaloScale;',
+      '  float disc = smoothstep(0.9985, 0.9994, sd) * 0.95 * uDiscScale;',
       '  col += uSunGlow * (halo * (1.0 - gFade) * (1.0 - 0.72 * uBlackout) + disc * (1.0 - 0.65 * uBlackout));',
       '  vec3 boSky = mix(vec3(0.11, 0.16, 0.23), vec3(0.05, 0.08, 0.14), smoothstep(0.0, 0.75, h));',
       '  col = mix(col, boSky, uBlackout * 0.78);',
@@ -2122,7 +2570,7 @@ let skyUniforms = null;
       // Ensure inward-facing normals point toward arena center
       const midX = (ax + bx + cx) / 3, midZ = (az + bz + cz) / 3;
       if (_n.x * (-midX) + _n.z * (-midZ) < 0) _n.negate();
-      const lit = Math.max(0, _n.dot(sunDir));
+      const lit = Math.max(0, _n.dot(ridgeSunDir));
       const shade = 0.66 + 0.34 * lit * isSunFade;
       const warmR = 1.0 + 0.06 * lit, warmB = 1.0 + 0.08 * (1.0 - lit);
       const emit = (v, c) => {
@@ -2175,75 +2623,20 @@ let skyUniforms = null;
     const mtnGeo = new T.BufferGeometry();
     mtnGeo.setAttribute('position', new T.Float32BufferAttribute(mPos, 3));
     mtnGeo.setAttribute('color', new T.Float32BufferAttribute(mCol, 3));
-    const mtnMat = new T.MeshBasicMaterial({ vertexColors: true, fog: true, side: T.DoubleSide });
+    mtnMat = new T.MeshBasicMaterial({ color: _activeLP.mtnTint, vertexColors: true, fog: true, side: T.DoubleSide });
     const mtnMesh = new T.Mesh(mtnGeo, mtnMat);
     mtnMesh.renderOrder = -1;
     S.add(mtnMesh);
   }
 
-  // 3) Lightweight procedural PMREMGenerator environment cubemap (zero external HDRIs, disposed right after bake)
-  if (T.PMREMGenerator) {
-    let pmrem = null, envTex = null, envRT = null;
-    const disposables = [];
-    try {
-      pmrem = new T.PMREMGenerator(R);
-      pmrem.compileEquirectangularShader();
-
-      const ec = document.createElement('canvas'); ec.width = 128; ec.height = 64;
-      const eg = ec.getContext('2d');
-      const grd = eg.createLinearGradient(0, 0, 0, 64);
-      grd.addColorStop(0.00, '#4c82bd'); // crisp alpine blue zenith
-      grd.addColorStop(0.32, '#7fb0df');
-      grd.addColorStop(0.50, '#d6e6f5'); // pale horizon haze
-      grd.addColorStop(0.60, '#9c9286');
-      grd.addColorStop(1.00, '#6f6152'); // muted earth floor
-      eg.fillStyle = grd; eg.fillRect(0, 0, 128, 64);
-      envTex = new T.CanvasTexture(ec);
-      envTex.encoding = T.sRGBEncoding;
-
-      const envScene = new T.Scene();
-      const envSkyGeo = new T.SphereGeometry(16, 16, 10);
-      const envSkyMat = new T.MeshBasicMaterial({ map: envTex, side: T.BackSide });
-      envScene.add(new T.Mesh(envSkyGeo, envSkyMat));
-      disposables.push(envSkyGeo, envSkyMat);
-
-      // Warm sun disc aligned to directional sun vector for crisp brushed-steel reflections
-      const sunDiscGeo = new T.CircleGeometry(2.6, 16);
-      const sunDiscMat = new T.MeshBasicMaterial({ color: 0xfff3d4, side: T.DoubleSide });
-      const sunDisc = new T.Mesh(sunDiscGeo, sunDiscMat);
-      sunDisc.position.copy(sunDir).multiplyScalar(13.5);
-      sunDisc.lookAt(0, 0, 0);
-      envScene.add(sunDisc);
-      disposables.push(sunDiscGeo, sunDiscMat);
-
-      // Subtle pale sky bounce panel opposite the sun so shadowed metal stays readable
-      const fillGeo = new T.PlaneGeometry(10, 4);
-      const fillMat = new T.MeshBasicMaterial({ color: 0xaed0f2, side: T.DoubleSide });
-      const fillPanel = new T.Mesh(fillGeo, fillMat);
-      fillPanel.position.set(8, 5, -7); fillPanel.lookAt(0, 0, 0);
-      envScene.add(fillPanel);
-      disposables.push(fillGeo, fillMat);
-
-      // Muted earth floor disc beneath origin
-      const gndGeo = new T.CircleGeometry(14, 16);
-      const gndMat = new T.MeshBasicMaterial({ color: 0x6f6152, side: T.DoubleSide });
-      const gndDisc = new T.Mesh(gndGeo, gndMat);
-      gndDisc.position.set(0, -6, 0); gndDisc.rotation.x = -Math.PI / 2;
-      envScene.add(gndDisc);
-      disposables.push(gndGeo, gndMat);
-
-      envRT = pmrem.fromScene(envScene, 0.035);
-      _cachedEnvMap = envRT.texture;
-      S.environment = (!autoDowngraded && gfxMode !== 'low') ? _cachedEnvMap : null;
-      if (typeof vmScene !== 'undefined') vmScene.environment = S.environment;
-    } catch (e) {
-      console.warn('PMREM skipped:', e);
-    } finally {
-      for (let i = 0; i < disposables.length; i++) disposables[i].dispose();
-      if (envTex) envTex.dispose();
-      if (pmrem) pmrem.dispose();
-    }
+  // 3) Lightweight cached procedural PMREMGenerator environment cubemap (lazy-baked once per preset, zero leaks)
+  if (!autoDowngraded && gfxMode !== 'low') {
+    _cachedEnvMap = getOrCreatePresetEnvMap(activeLightPreset);
+    S.environment = _cachedEnvMap;
+  } else {
+    S.environment = null;
   }
+  if (typeof vmScene !== 'undefined') vmScene.environment = S.environment;
 })();
 
 // Procedural Textures & Safe Map Texture Configuration (Three.js r128)
@@ -3079,9 +3472,9 @@ class GeoBatcher {
 
 const B = new GeoBatcher(), solids = [], rayCeils = [], floors = [];
 const PASS2_STATS = { plinths: 0, pilasters: 0, cornices: 0, rafters: 0, windows: 0, blastDoors: 0, crates: 0, grassHigh: 0, grassBal: 0 };
-const PORTAL_CYAN_DAY = new T.Color(0x3cf0ff);
+const PORTAL_CYAN_DAY = new T.Color(_activeLP.portalCyan);
 const PORTAL_CYAN_BO  = new T.Color(0x0d2830);
-const portalCyanMat = new T.MeshBasicMaterial({ color: 0x3cf0ff });
+const portalCyanMat = new T.MeshBasicMaterial({ color: _activeLP.portalCyan });
 const _cyanStripBuf = { pos: [], nor: [], uv: [] };
 function _pushRawBox(buf, x, y, z, w, h, d, tile = 2.0, ry = 0, rx = 0, rz = 0) {
   const geo = new T.BoxGeometry(w, h, d).toNonIndexed();
@@ -3451,8 +3844,8 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
     const grp = new T.Group();
     const core = new T.Mesh(gDoorCoreGeo, MAT.cyanDoor);
     const frame = new T.Mesh(gDoorFrameGeo, MAT.kingdomMetal);
-    core.castShadow = false; core.receiveShadow = true;
-    frame.castShadow = false; frame.receiveShadow = true;
+    core.castShadow = true; core.receiveShadow = true;
+    frame.castShadow = true; frame.receiveShadow = true;
     grp.add(core, frame);
     grp.position.set(lx, 1.66, lz);
     return grp;
@@ -4146,7 +4539,12 @@ if (_cyanStripBuf.pos.length) {
     dg.setAttribute('aSeed',    new T.Float32BufferAttribute(dSeed, 3));
     dg.setAttribute('aSize',    new T.Float32BufferAttribute(dSize, 1));
     PASSA.dustMat = new T.ShaderMaterial({
-      uniforms: { uTime: PASSA.uTime, uBlackout: PASSA.uBlackout },
+      uniforms: {
+        uTime: PASSA.uTime,
+        uBlackout: PASSA.uBlackout,
+        uColor: { value: new T.Color(_activeLP.dustColor) },
+        uOpacity: { value: _activeLP.dustOpacity }
+      },
       transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending,
       vertexShader: [
         'uniform float uTime;',
@@ -4165,15 +4563,16 @@ if (_cyanStripBuf.pos.length) {
         '}'
       ].join('\n'),
       fragmentShader: [
-        'uniform float uBlackout;',
+        'uniform float uBlackout, uOpacity;',
+        'uniform vec3 uColor;',
         'varying float vAlpha;',
         'void main() {',
         '  vec2 c = gl_PointCoord - 0.5;',
         '  float d = dot(c, c);',
         '  if (d > 0.25) discard;',
         '  float fall = pow(max(0.0, 1.0 - d * 4.0), 1.8);',
-        '  vec3 col = vec3(1.0, 0.94, 0.80) * mix(1.0, 0.25, uBlackout);',
-        '  gl_FragColor = vec4(col, fall * vAlpha * mix(1.0, 0.28, uBlackout));',
+        '  vec3 col = uColor * mix(1.0, 0.25, uBlackout);',
+        '  gl_FragColor = vec4(col, fall * vAlpha * uOpacity * mix(1.0, 0.28, uBlackout));',
         '}'
       ].join('\n')
     });
@@ -4182,7 +4581,7 @@ if (_cyanStripBuf.pos.length) {
     S.add(PASSA.dustPoints);
   }
 
-  // 5) Subtle alpine sun glare sprite along directional sun vector (1 DC, zero extra lights)
+  // 5) Subtle alpine sun glare / moon halo sprite along directional sun vector (1 DC, zero extra lights)
   {
     const scv = document.createElement('canvas'); scv.width = 256; scv.height = 256;
     const sg = scv.getContext('2d');
@@ -4199,14 +4598,16 @@ if (_cyanStripBuf.pos.length) {
     sg.fillStyle = sGrad; sg.fillRect(-120, -2.5, 240, 5);
     sg.rotate(Math.PI / 2); sg.fillRect(-84, -2.0, 168, 4);
     sg.restore();
+    PASSA.sunGlareBaseOp = _activeLP.glareOp;
     PASSA.sunGlareMat = new T.SpriteMaterial({
       map: new T.CanvasTexture(scv),
+      color: _activeLP.glareColor,
       transparent: true, opacity: PASSA.sunGlareBaseOp,
       blending: T.AdditiveBlending, depthWrite: false, depthTest: true, fog: false
     });
     PASSA.sunGlare = new T.Sprite(PASSA.sunGlareMat);
     PASSA.sunGlare.position.copy(sun.position).normalize().multiplyScalar(178);
-    PASSA.sunGlare.scale.set(56, 56, 1);
+    PASSA.sunGlare.scale.set(_activeLP.glareScale, _activeLP.glareScale, 1);
     PASSA.sunGlare.renderOrder = -1;
     S.add(PASSA.sunGlare);
   }
@@ -4804,18 +5205,18 @@ for (let i = 0; i < 10; i++) {
   const fbVisorMat = attachOutlineShader(M_AGENT.visor.clone(), outlineU);
   fbVisorMat.userData._isVisor = true;
   const fbRifleMat = attachOutlineShader(M_AGENT.rifle.clone(), outlineU);
-  const torso = new T.Mesh(GEO_A.torso, fbCoatMat); torso.position.set(0, 1.08, 0); torso.castShadow = true; rig.add(torso);
+  const torso = new T.Mesh(GEO_A.torso, fbCoatMat); torso.position.set(0, 1.08, 0); torso.castShadow = false; rig.add(torso);
   const vest = new T.Mesh(GEO_A.vest, fbVestMat); vest.position.set(0, 1.12, 0.01); rig.add(vest);
   const shL = new T.Mesh(GEO_A.shldr, fbAccentMat); shL.position.set(-0.31, 1.28, 0); rig.add(shL);
   const shR = new T.Mesh(GEO_A.shldr, fbAccentMat); shR.position.set(0.31, 1.28, 0); rig.add(shR);
-  const head = new T.Mesh(GEO_A.head, fbSkinMat); head.position.set(0, 1.56, 0); head.castShadow = true; rig.add(head);
+  const head = new T.Mesh(GEO_A.head, fbSkinMat); head.position.set(0, 1.56, 0); head.castShadow = false; rig.add(head);
   const visor = new T.Mesh(GEO_A.visor, fbVisorMat); visor.position.set(0, 1.58, 0.145); rig.add(visor);
   const hair = new T.Mesh(GEO_A.hair, fbAccentMat); hair.position.set(0, 1.69, -0.01); rig.add(hair);
   const corePack = new T.Mesh(GEO_A.corePack, M_AGENT.corePack); corePack.position.set(0, 1.12, -0.22); corePack.visible = false; rig.add(corePack);
   const legLPiv = new T.Group(); legLPiv.position.set(-0.13, 0.76, 0); rig.add(legLPiv);
-  const legL = new T.Mesh(GEO_A.leg, fbPantsMat); legL.position.set(0, -0.39, 0); legL.castShadow = true; legLPiv.add(legL);
+  const legL = new T.Mesh(GEO_A.leg, fbPantsMat); legL.position.set(0, -0.39, 0); legL.castShadow = false; legLPiv.add(legL);
   const legRPiv = new T.Group(); legRPiv.position.set(0.13, 0.76, 0); rig.add(legRPiv);
-  const legR = new T.Mesh(GEO_A.leg, fbPantsMat); legR.position.set(0, -0.39, 0); legR.castShadow = true; legRPiv.add(legR);
+  const legR = new T.Mesh(GEO_A.leg, fbPantsMat); legR.position.set(0, -0.39, 0); legR.castShadow = false; legRPiv.add(legR);
   // Legacy procedural rifle mesh (hidden once real 3P weapon mounts) + stray rfAcc kept hidden
   const rf = new T.Mesh(GEO_A.rifle, fbRifleMat); rf.position.set(0.08, 1.15, 0.40); rf.rotation.set(0, -0.14, 0); rf.visible = false; rig.add(rf);
   const rfAcc = new T.Mesh(GEO_A.rifleAcc, M_AGENT.rifleGlowE); rfAcc.position.set(0.08, 1.185, 0.40); rfAcc.rotation.set(0, -0.14, 0); rfAcc.visible = false; rig.add(rfAcc);
@@ -7258,7 +7659,7 @@ function syncActorGlbModel(a, isEnemy) {
   const teamMats = [];
   clone.traverse(obj => {
     if (!obj.isMesh) return;
-    obj.castShadow = true;
+    obj.castShadow = false;
     obj.receiveShadow = false;
     obj.frustumCulled = false;
     if (obj.material) {
@@ -8959,6 +9360,8 @@ function handleClientMsg(msg) {
       else fakeFootstepSound(msg.x, msg.z);
     } else if (msg.kind === 'blackout') {
       blackoutT = msg.dur || 10; blackoutTeam = msg.team ?? -1; blackoutById = msg.byId || ''; blackoutUsed = true; relayHP = 0;
+      _boWasActive = true;
+      invalidateStaticShadows();
       blackoutSound(true);
       const isEnemyScramble = isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam);
       showBanner(isEnemyScramble ? 'GRID OVERLOADED · RADAR SCRAMBLED (10s)' : 'POWER GRID OVERLOADED · 10s BLACKOUT', isEnemyScramble ? 'red' : 'gold', 2.8);
@@ -9993,6 +10396,7 @@ function footstepSound(vol, pan = 0) {
   src.start(t0); src.stop(t0 + 0.065);
 }
 function setGarageDoorState(closed, recalcFields = true) {
+  const changed = garageDoorClosed !== !!closed;
   garageDoorClosed = !!closed;
   const lx = closed ? MAP_GD.shutLX : MAP_GD.openLX;
   const rx = closed ? MAP_GD.shutRX : MAP_GD.openRX;
@@ -10001,11 +10405,17 @@ function setGarageDoorState(closed, recalcFields = true) {
   MAP_SYS.gDoorSolL.x1 = lx - hw; MAP_SYS.gDoorSolL.x2 = lx + hw; MAP_SYS.gDoorSolL.z1 = dz - hd; MAP_SYS.gDoorSolL.z2 = dz + hd;
   MAP_SYS.gDoorSolR.x1 = rx - hw; MAP_SYS.gDoorSolR.x2 = rx + hw; MAP_SYS.gDoorSolR.z1 = dz - hd; MAP_SYS.gDoorSolR.z2 = dz + hd;
   MAP_SYS.gLockMesh.visible = closed && garageLockHP > 0;
+  if (changed) {
+    _gDoorShadowPending = true;
+    invalidateStaticShadows();
+  }
   if (recalcFields && typeof updateFields === 'function') updateFields();
 }
 function triggerBlackoutHost(team, byId) {
   if (blackoutUsed || blackoutT > 0) return;
   blackoutUsed = true; blackoutT = 10.0; blackoutTeam = team; blackoutById = byId || ''; relayHP = 0;
+  _boWasActive = true;
+  invalidateStaticShadows();
   blackoutSound(true);
   const isEnemyScramble = isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam);
   showBanner(isEnemyScramble ? 'GRID OVERLOADED · RADAR SCRAMBLED (10s)' : 'POWER GRID OVERLOADED · 10s BLACKOUT', isEnemyScramble ? 'red' : 'gold', 2.8);
@@ -10046,26 +10456,34 @@ function damageDoorLockHost(dmg) {
 }
 function resetMapSystems() {
   blackoutT = 0; blackoutTeam = -1; blackoutById = ''; blackoutUsed = false; relayHP = 80; relayHoldT = 0;
+  _boWasActive = false;
   garageLockT = 0; garageLockHP = 60; garageBreached = false; garageCdT = 0; garageAnim = 0;
+  _gDoorShadowPending = false;
   soundRipples.length = 0;
   setGarageDoorState(false, false);
   MAP_SYS.gDoorL.position.set(MAP_GD.openLX, 1.66, MAP_GD.openZ);
   MAP_SYS.gDoorR.position.set(MAP_GD.openRX, 1.66, MAP_GD.openZ);
+  const lp = _activeLP;
   sun.intensity = BASE_SUN; hemiLight.intensity = BASE_HEMI; coolBounce.intensity = BASE_COOL;
   if (typeof vmSun !== 'undefined') { vmSun.intensity = BASE_SUN; vmHemi.intensity = BASE_HEMI; vmCool.intensity = BASE_COOL; }
   if (typeof vmMuzzleLight !== 'undefined') { vmMuzzleLight.intensity = 0; mLightT = 0; }
   if (S.fog) { S.fog.color.copy(DAY_FOG_COLOR); S.fog.near = DAY_FOG_NEAR; S.fog.far = DAY_FOG_FAR; }
   if (skyUniforms) skyUniforms.uBlackout.value = 0;
+  if (mtnMat) mtnMat.color.setHex(lp.mtnTint);
   if (typeof PASSA !== 'undefined') {
     PASSA.uBlackout.value = 0;
-    PASSA.uLanternGlow.value = 1.0;
-    if (PASSA.lanternCoreMat) PASSA.lanternCoreMat.color.setHex(0xffbf66);
-    if (PASSA.sunGlareMat) PASSA.sunGlareMat.opacity = PASSA.sunGlareBaseOp;
+    PASSA.uLanternGlow.value = lp.lanternGlow;
+    if (PASSA.lanternCoreMat) PASSA.lanternCoreMat.color.setHex(lp.lanternCoreColor);
+    if (PASSA.sunGlareMat) {
+      PASSA.sunGlareMat.color.setHex(lp.glareColor);
+      PASSA.sunGlareMat.opacity = lp.glareOp;
+    }
   }
   portalCyanMat.color.copy(PORTAL_CYAN_DAY);
-  MAT.cyanDoor.emissiveIntensity = 0.42;
-  interiorLights.forEach(o => { o.l.intensity = o.base; });
+  MAT.cyanDoor.emissiveIntensity = lp.cyanDoorEmissive;
+  interiorLights.forEach(o => { o.l.intensity = o.base * lp.interiorMult; });
   emergMat.opacity = 0; emergLights.forEach(l => { l.intensity = 0; });
+  invalidateStaticShadows();
 }
 
 function isArmedVisibleToMe() {
@@ -11938,16 +12356,21 @@ function step(dt) {
 
   if (slowT > 0) slowT = Math.max(0, slowT - dt);
   if (myReconT > 0) myReconT = Math.max(0, myReconT - dt);
-  // Phase 3: Power Grid Blackout lighting & emergency red strips
+  // Phase 3: Power Grid Blackout lighting & emergency red strips (preset-aware!)
   if (blackoutT > 0) {
     blackoutT = Math.max(0, blackoutT - dt);
     if (blackoutT <= 0) blackoutSound(false);
   }
   const boActive = blackoutT > 0;
+  if (boActive !== _boWasActive) {
+    _boWasActive = boActive;
+    invalidateStaticShadows();
+  }
+  const lp = _activeLP;
   const lk = Math.min(1, dt * 6);
-  sun.intensity += ((boActive ? BASE_SUN * 0.52 : BASE_SUN) - sun.intensity) * lk;
-  hemiLight.intensity += ((boActive ? BASE_HEMI * 0.62 : BASE_HEMI) - hemiLight.intensity) * lk;
-  coolBounce.intensity += ((boActive ? BASE_COOL * 0.60 : BASE_COOL) - coolBounce.intensity) * lk;
+  sun.intensity += ((boActive ? BASE_SUN * lp.boSunMult : BASE_SUN) - sun.intensity) * lk;
+  hemiLight.intensity += ((boActive ? BASE_HEMI * lp.boHemiMult : BASE_HEMI) - hemiLight.intensity) * lk;
+  coolBounce.intensity += ((boActive ? BASE_COOL * lp.boCoolMult : BASE_COOL) - coolBounce.intensity) * lk;
   vmSun.intensity = sun.intensity;
   vmHemi.intensity = hemiLight.intensity;
   vmCool.intensity = coolBounce.intensity;
@@ -11957,26 +12380,38 @@ function step(dt) {
     S.fog.far += ((boActive ? BO_FOG_FAR : DAY_FOG_FAR) - S.fog.far) * lk;
   }
   if (skyUniforms) skyUniforms.uBlackout.value += ((boActive ? 1.0 : 0.0) - skyUniforms.uBlackout.value) * lk;
+  const _boU = skyUniforms ? skyUniforms.uBlackout.value : (boActive ? 1.0 : 0.0);
+  if (mtnMat) {
+    _lpTmpCol.setHex(lp.mtnTint);
+    if (_boU > 0.001) _lpTmpCol.multiplyScalar(1.0 - 0.62 * _boU);
+    mtnMat.color.copy(_lpTmpCol);
+  }
   if (typeof PASSA !== 'undefined') {
-    PASSA.uBlackout.value = skyUniforms ? skyUniforms.uBlackout.value : (boActive ? 1.0 : 0.0);
-    const bo = PASSA.uBlackout.value;
-    if (PASSA.sunGlareMat) PASSA.sunGlareMat.opacity = PASSA.sunGlareBaseOp * (1.0 - 0.86 * bo);
+    PASSA.uBlackout.value = _boU;
+    if (PASSA.sunGlareMat) PASSA.sunGlareMat.opacity = PASSA.sunGlareBaseOp * (1.0 - 0.86 * _boU);
     if (boActive) {
       const flk = (Math.sin(time * 17.3) * Math.sin(time * 7.1) > -0.25) ? 0.36 : 0.14;
       PASSA.uLanternGlow.value += (flk - PASSA.uLanternGlow.value) * Math.min(1, dt * 14);
     } else {
-      PASSA.uLanternGlow.value += (1.0 - PASSA.uLanternGlow.value) * lk;
+      PASSA.uLanternGlow.value += (lp.lanternGlow - PASSA.uLanternGlow.value) * lk;
     }
     if (PASSA.lanternCoreMat) {
-      const g = PASSA.uLanternGlow.value;
-      PASSA.lanternCoreMat.color.setRGB(1.0 * (0.28 + 0.72 * g), 0.75 * (0.22 + 0.78 * g), 0.40 * (0.18 + 0.82 * g));
+      _lpTmpCol2.setHex(lp.lanternCoreColor);
+      const gn = Math.min(1.0, PASSA.uLanternGlow.value / Math.max(0.01, lp.lanternGlow));
+      const boost = boActive ? 1.0 : Math.min(1.18, 0.92 + 0.16 * lp.lanternGlow);
+      PASSA.lanternCoreMat.color.setRGB(
+        Math.min(1.0, _lpTmpCol2.r * (0.28 + 0.72 * gn) * boost),
+        Math.min(1.0, _lpTmpCol2.g * (0.22 + 0.78 * gn) * boost),
+        Math.min(1.0, _lpTmpCol2.b * (0.18 + 0.82 * gn) * boost)
+      );
     }
   }
   portalCyanMat.color.lerp(boActive ? PORTAL_CYAN_BO : PORTAL_CYAN_DAY, lk);
-  MAT.cyanDoor.emissiveIntensity += ((boActive ? 0.06 : 0.42) - MAT.cyanDoor.emissiveIntensity) * lk;
+  MAT.cyanDoor.emissiveIntensity += ((boActive ? 0.06 : lp.cyanDoorEmissive) - MAT.cyanDoor.emissiveIntensity) * lk;
   for (let i = 0; i < interiorLights.length; i++) {
     const il = interiorLights[i];
-    il.l.intensity += ((boActive ? il.base * 0.16 : il.base) - il.l.intensity) * lk;
+    const targetInt = boActive ? il.base * 0.16 : il.base * lp.interiorMult;
+    il.l.intensity += (targetInt - il.l.intensity) * lk;
   }
   if (boActive) {
     const pulse = 0.55 + 0.45 * Math.sin(time * 9.5);
@@ -12001,9 +12436,18 @@ function step(dt) {
       }
     }
   }
-  garageAnim += ((garageDoorClosed ? 1 : 0) - garageAnim) * Math.min(1, dt * 11);
-  MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
-  MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+  const _gDoorTarget = garageDoorClosed ? 1 : 0;
+  garageAnim += (_gDoorTarget - garageAnim) * Math.min(1, dt * 11);
+  if (_gDoorShadowPending && Math.abs(_gDoorTarget - garageAnim) < 0.015) {
+    garageAnim = _gDoorTarget;
+    _gDoorShadowPending = false;
+    MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+    MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+    invalidateStaticShadows();
+  } else {
+    MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+    MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+  }
   MAP_SYS.gLockMesh.visible = garageDoorClosed && garageLockHP > 0;
   if (MAP_SYS.gLockMesh.visible) MAP_SYS.gLockMat.color.setHex(garageLockHP <= 25 ? 0xff6b52 : 0x58ffe8);
   MAP_SYS.gSwitchLedMat.color.setHex(garageDoorClosed ? (Math.sin(time * 10) > 0 ? 0xff4b42 : 0x99201a) : (garageCdT > 0 ? 0xffb020 : 0x45ff9f));
@@ -12730,8 +13174,10 @@ function updatePerfAndAutoDg(rawDt, frameMs) {
       const acts = typeof activeActors !== 'undefined' ? activeActors.length : 0;
       const pooled = TRACER_MAX + DEBRIS_MAX + DUST_MAX + CASING_MAX + DECAL_MAX + RING_MAX + SMOKE_PUFF_MAX + SMOKE_POOL.length + projPool.length + lootPool.length;
       const capTag = `${fpsCap}${autoDowngraded ? '·A' : ''}`;
+      const lpTag = activeLightPreset.toUpperCase().slice(0, 3);
+      const shdTag = (R.shadowMap && R.shadowMap.enabled) ? 'S:C' : 'S:-';
       ph.textContent =
-        `FPS ${fpsVal} (${msVal}ms) [${capTag}]\n` +
+        `FPS ${fpsVal} (${msVal}ms) [${capTag}·${lpTag}·${shdTag}]\n` +
         `DC ${calls} · TRI ${tris.toLocaleString()}\n` +
         `TEX ${texs} · GEO ${geos} · OBJ ${objs} (A:${acts} P:${pooled})`;
     }
@@ -13046,12 +13492,14 @@ function loop(now) {
 }
 
 applyGfx();
+applyLightingPreset(activeLightPreset, { persist: false, immediate: true, skipEnv: true });
 LOADER.engineDone = true;
 LOADER.update('Building collision & navmesh…');
 updateFields();
 LOADER.navDone = true;
 equip(0); syncAbilityIcons(); btn.a.style.display = 'none';
 try { if (R.compile) { R.compile(S, C); R.compile(vmScene, vmCam); } } catch (_) {}
+invalidateStaticShadows();
 LOADER.shadersDone = true;
 LOADER.update('Loading textures & 3D assets…');
 if (urlRoomCode) { netTab = 'online'; joinCodeInput = urlRoomCode; NET.status = 'Invite detected (' + urlRoomCode + ') — pick your name, team & tap JOIN ROOM'; }

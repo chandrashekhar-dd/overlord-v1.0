@@ -104,7 +104,7 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .b.b-rld{right:86px;bottom:68px;width:44px;height:44px}
 .b.b-crch{right:72px;bottom:10px;width:42px;height:42px}
 .b.b-jmp{right:138px;bottom:68px;width:44px;height:44px}
-.b.b-walk{right:190px;bottom:68px;width:42px;height:42px}
+.b.b-walk{right:22px;bottom:150px;width:42px;height:42px}
 .b.b-ads{right:86px;bottom:120px;width:44px;height:44px}
 .b.b-dropgun{right:138px;bottom:120px;width:auto;min-width:74px;min-height:36px;height:38px;padding:0 10px;border-radius:19px;border-color:#ffb020aa;color:#ffd885;background:rgba(32,24,10,.88);white-space:nowrap}
 .b.b-obj,.b.b-sp{position:static;margin:0;width:auto;min-width:96px;min-height:36px;height:36px;padding:0 14px;border-radius:18px;pointer-events:auto;flex:none;white-space:nowrap}
@@ -196,7 +196,7 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
   .b.b-crch{right:66px;bottom:8px;width:40px;height:40px}
   .b.b-rld{right:82px;bottom:62px;width:42px;height:42px}
   .b.b-jmp{right:130px;bottom:62px;width:42px;height:42px}
-  .b.b-walk{right:178px;bottom:62px;width:40px;height:40px}
+  .b.b-walk{right:18px;bottom:140px;width:40px;height:40px}
   .b.b-ads{right:82px;bottom:112px;width:42px;height:42px}
   .b.b-dropgun{right:130px;bottom:112px;height:36px;min-height:36px;padding:0 9px}
   #buyBtn{padding:5px 12px;font-size:11px}
@@ -521,7 +521,7 @@ body.hud-preset-compact .b.b-fire{right:8px;bottom:62px;width:60px;height:60px}
 body.hud-preset-compact .b.b-crch{right:62px;bottom:6px;width:36px;height:36px}
 body.hud-preset-compact .b.b-rld{right:74px;bottom:58px;width:38px;height:38px}
 body.hud-preset-compact .b.b-jmp{right:118px;bottom:58px;width:38px;height:38px}
-body.hud-preset-compact .b.b-walk{right:162px;bottom:58px;width:36px;height:36px}
+body.hud-preset-compact .b.b-walk{right:16px;bottom:132px;width:36px;height:36px}
 body.hud-preset-compact .b.b-ads{right:74px;bottom:102px;width:38px;height:38px}
 body.hud-preset-compact .b.b-dropgun{right:118px;bottom:102px;height:32px;min-height:32px;padding:0 8px}
 body.hud-preset-compact #weapHub{right:calc(6px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));width:48px;height:48px}
@@ -534,7 +534,7 @@ body.hud-preset-wide .b.b-fire{right:20px;bottom:84px;width:74px;height:74px}
 body.hud-preset-wide .b.b-crch{right:86px;bottom:14px;width:46px;height:46px}
 body.hud-preset-wide .b.b-rld{right:104px;bottom:78px;width:48px;height:48px}
 body.hud-preset-wide .b.b-jmp{right:162px;bottom:78px;width:48px;height:48px}
-body.hud-preset-wide .b.b-walk{right:220px;bottom:78px;width:46px;height:46px}
+body.hud-preset-wide .b.b-walk{right:26px;bottom:168px;width:46px;height:46px}
 body.hud-preset-wide .b.b-ads{right:104px;bottom:136px;width:48px;height:48px}
 body.hud-preset-wide .b.b-dropgun{right:162px;bottom:136px;height:40px;min-height:40px;padding:0 12px}
 body.hud-preset-wide #weapHub{right:calc(18px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:62px;height:62px}
@@ -1894,6 +1894,7 @@ function applyGfx() {
     if (!useShadows) { vmMuzzleLight.intensity = 0; if (typeof mLightT !== 'undefined') mLightT = 0; }
   }
   if (typeof syncGrassQuality === 'function') syncGrassQuality();
+  if (typeof syncPassAQuality === 'function') syncPassAQuality();
   if (typeof MAT !== 'undefined') {
     const _gpuMaxAniso = (R.capabilities && R.capabilities.getMaxAnisotropy) ? R.capabilities.getMaxAnisotropy() : 1;
     const isStylizedMode = ovlSettings.surfaceStyle !== 'photo';
@@ -3123,7 +3124,7 @@ function frameWoodCrate(x, y, z, w, h, d, battenMat = 'woodBeam') {
     B.box('garageWood', x, y, z, w + 0.028, 0.072, d + 0.028, 1.8);
   }
 }
-function addSolid(x, y, z, w, h, d) { const s = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y1: y - h / 2, y2: y + h / 2 }; solids.push(s); return s; }
+function addSolid(x, y, z, w, h, d, foundation = false) { const s = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y1: y - h / 2, y2: y + h / 2 }; if (foundation) s.foundation = true; solids.push(s); return s; }
 function addFloor(x, z, w, d, y0, y1 = y0, axis = 'flat') { floors.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, y0, y1, axis }); }
 function solidBox(mat, x, y, z, w, h, d, tile = 2.4, ry = 0) {
   B.box(mat, x, y, z, w, h, d, tile, ry);
@@ -3134,7 +3135,7 @@ function solidBox(mat, x, y, z, w, h, d, tile = 2.4, ry = 0) {
 function cellFloorY(ch, r, c) {
   if (ch === 'T') return r === 9 ? 0.9 : r === 10 ? 2.1 : 3.0;
   if (ch === 'B' || ch === 'b') return 0.65;
-  if (ch === 'w') return 1.05;
+  if (ch === 'w') return r === 33 ? 0.0 : 1.05;
   if (ch === 'u') return 0.5;
   return 0.0;
 }
@@ -3157,7 +3158,11 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     B.box('stoneFloor', x, -0.16, z, CS, 0.3, CS, 3.2);
   } else {
     B.box(cellFloorMat(ch), x, fy - 0.15, z, CS + 0.01, 0.3, CS + 0.01, 3.2);
-    if (fy > 0.05) B.box('stoneBase', x, fy / 2 - 0.16, z, CS - 0.01, fy, CS - 0.01, 2.0);
+    if (fy > 0.05) {
+      B.box('stoneBase', x, fy / 2 - 0.16, z, CS - 0.01, fy, CS - 0.01, 2.0);
+      // Seal elevated floor foundations solidly from y=0..fy so players/bots never clip underneath
+      addSolid(x, fy / 2, z, CS, fy, CS, true);
+    }
     addFloor(x, z, CS + 0.08, CS + 0.08, fy);
   }
   if (INDOOR.has(ch)) {
@@ -3191,8 +3196,10 @@ function addStairRamp(x, z, w, d, yStart, yEnd, axis, steps, mat = 'stoneBase', 
 addStairRamp(wx(17.5), wz(19.3), CS * 2.0, CS * 1.25, 0.65, 0.0, 'z', 5, 'stoneBase', 'stoneFloor');
 addStairRamp(wx(13.6), wz(13.5), CS * 1.05, CS * 1.94, 0.0, 0.65, 'x', 3, 'stoneBase', 'stoneFloor');
 addStairRamp(wx(22.4), wz(13.5), CS * 1.05, CS * 1.94, 0.65, 0.0, 'x', 3, 'stoneBase', 'stoneFloor');
-addStairRamp(wx(19.0), wz(26.4), CS * 2.34, CS * 1.05, 0.0, 1.05, 'z', 4, 'stoneBase', 'stoneFloor');
-addStairRamp(wx(20.0), wz(32.6), CS * 2.34, CS * 1.05, 1.05, 0.0, 'z', 4, 'stoneBase', 'stoneFloor');
+// Mid Window North full-width steps (clears Mid crate at z<=11.14, flush with r=27 edge at z=13.20, 0.21m/step)
+addStairRamp(wx(19.0), wz(26.05), CS * 4.92, 2.0, 0.0, 1.05, 'z', 5, 'stoneBase', 'stoneFloor');
+// Mid Window South steps seated cleanly inside ground-level r=33 (z=26.40..28.60, zero buried treads!)
+addStairRamp(wx(20.0), wz(33.0), CS * 2.94, CS * 1.0, 1.05, 0.0, 'z', 5, 'stoneBase', 'stoneFloor');
 
 // Fixed A Tower Interior Wooden Staircase (rows 8.5..10.5, zero conflicting floor blocks, crisp cedar handrails!)
 addStairRamp(wx(29.5), wz(9.55), CS * 1.94, CS * 2.08, 0.0, 3.0, 'z', 11, 'woodFloor', 'woodBeam');
@@ -3631,14 +3638,12 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   B.cyl('hay',          wx(12.55), 0.55, wz(29.1), 0.12, 0.05, 1.1,  7, -0.1, 0, -0.08);
   // Flagstone path along left side of Mid Doors + scattered straw accents
   B.box('stoneFloor', wx(10.65), 0.02, wz(25.8), 2.1, 0.04, 11.2, 2.6);
-  // Overhanging gnarled pine tree + hanging lantern on West wall of Mid Doors [image_db940b, image_5de236]
+  // Overhanging gnarled pine tree on West wall of Mid Doors (hanging lantern moved to Pass A Blackout-reactive system)
   B.cyl('woodBeam', wx(9.1), 3.6, wz(23.6), 0.28, 0.42, 3.6, 7, 0.15, 0, -0.65);
   B.ico('leafGreen', wx(9.6), 5.3, wz(23.8), 1.45, 1.4, 0.72, 1.3);
   B.ico('leafGreen', wx(8.7), 5.8, wz(24.6), 1.35, 1.3, 0.75, 1.2);
   B.ico('leafGreen', wx(10.3), 5.1, wz(23.2), 1.05, 1.2, 0.65, 1.1);
-  B.box('cable',     wx(10.1), 4.0, wz(23.6), 0.04, 1.2, 0.04, 1.0); // lantern chain
-  B.box('woodBeam',  wx(10.1), 3.4, wz(23.6), 0.34, 0.42, 0.34, 1.0); // hanging lantern
-  B.box('glowWarm',  wx(10.1), 3.36, wz(23.6), 0.24, 0.26, 0.24, 1.0);
+  B.box('cable',     wx(10.1), 4.15, wz(23.6), 0.04, 1.15, 0.04, 1.0); // lantern chain
 
   // 11) Mid Window Roof Bright Yellow Solar Panels [image_db940b foreground]
   B.box('roofTile',   wx(19.0), 4.85, wz(28.2), CS * 4.8, 0.28, CS * 2.5, 2.4, 0, -0.22, 0);
@@ -3654,9 +3659,87 @@ function radianiteCrate(x, y, z, w, h, d, tarpMat = null, ry = 0) {
   if (tarpMat) { B.box(tarpMat, x, y + h * 0.72, z, w + 0.16, h * 0.64, d + 0.16, 2.4, ry); B.box(tarpMat, x, y + h * 0.5, z + d * 0.46, w * 0.68, h * 0.78, 0.14, 2.0, ry); }
 }
 function powerCable(x1, z1, x2, z2, y = 0.05) { const dx = x2 - x1, dz = z2 - z1; B.box('cable', (x1 + x2) / 2, y, (z1 + z2) / 2, 0.11, 0.07, Math.hypot(dx, dz), 1.0, Math.atan2(dx, dz)); }
-function prayerFlags(r1, c1, y1, r2, c2, y2, count = 8) {
-  const x1 = wx(c1), z1 = wz(r1), x2 = wx(c2), z2 = wz(r2), mats = ['flagRed','flagBlue','flagGold','flagWhite'], ang = Math.atan2(x2 - x1, z2 - z1);
-  for (let i = 1; i < count; i++) { const t = i / count; B.plane(mats[i % 4], x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * 0.75, z1 + (z2 - z1) * t, 0.46, 0.56, 0, ang, (i % 2 ? 0.08 : -0.08)); }
+// Pass A shared state (100% visual-only — never added to solids, GRID, or raycastEnv)
+const PASSA = {
+  uTime: { value: 0 },
+  uBlackout: { value: 0 },
+  uLanternGlow: { value: 1.0 },
+  flagsMesh: null,
+  decalsMesh: null,
+  lanternCoreMesh: null,
+  lanternCoreMat: null,
+  lanternHaloMesh: null,
+  lanternHaloMat: null,
+  dustPoints: null,
+  dustMat: null,
+  sunGlare: null,
+  sunGlareMat: null,
+  sunGlareBaseOp: 0.40,
+  lanternCount: 0,
+  flagCount: 0,
+  decalCount: 0,
+  dustCount: 0
+};
+const _paFlagBuf = { pos: [], col: [], sway: [], dir: [] };
+const _paFlagColors = [0xb84332, 0xd4a243, 0x4f7f9e, 0xe6dfd0, 0x6d8c68];
+const _paTmpCol = new T.Color();
+function prayerFlags(r1, c1, y1, r2, c2, y2, count = 10) {
+  const x1 = wx(c1), z1 = wz(r1), x2 = wx(c2), z2 = wz(r2);
+  const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz) || 1;
+  const tx = dx / len, tz = dz / len;
+  const nx = -tz, nz = tx; // horizontal perpendicular normal for wind billow
+  const sag = 0.40;
+  // Thin dark cord segments batched into GeoBatcher 'cable' (0 extra draw calls)
+  const cordSegs = Math.max(4, Math.min(8, Math.ceil(len / 2.2)));
+  for (let s = 0; s < cordSegs; s++) {
+    const t0 = s / cordSegs, t1 = (s + 1) / cordSegs;
+    const ax = x1 + dx * t0, az = z1 + dz * t0, ay = y1 + (y2 - y1) * t0 - Math.sin(t0 * Math.PI) * sag;
+    const bx = x1 + dx * t1, bz = z1 + dz * t1, by = y1 + (y2 - y1) * t1 - Math.sin(t1 * Math.PI) * sag;
+    const sx = bx - ax, sy = by - ay, sz = bz - az;
+    const sl = Math.hypot(sx, sy, sz) || 0.01;
+    const yawC = Math.atan2(sx, sz);
+    const pitchC = -Math.atan2(sy, Math.hypot(sx, sz) || 0.001);
+    B.box('cable', (ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5, 0.032, 0.032, sl + 0.02, 1.0, yawC, pitchC, 0);
+  }
+  const pushV = (vx, vy, vz, r, g, b, sw) => {
+    _paFlagBuf.pos.push(vx, vy, vz);
+    _paFlagBuf.col.push(r, g, b);
+    _paFlagBuf.sway.push(sw);
+    _paFlagBuf.dir.push(nx, nz);
+  };
+  for (let i = 1; i < count; i++) {
+    const t = i / count;
+    const cx = x1 + dx * t, cz = z1 + dz * t;
+    const cy = y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * sag - 0.01;
+    const hw = 0.21 + (i % 2) * 0.025;
+    const ph = 0.44 + (i % 3) * 0.03;
+    _paTmpCol.setHex(_paFlagColors[(i + PASSA.flagCount) % _paFlagColors.length]);
+    const cr = _paTmpCol.r, cg = _paTmpCol.g, cb = _paTmpCol.b;
+    const lx = cx - tx * hw, lz = cz - tz * hw;
+    const rx = cx + tx * hw, rz = cz + tz * hw;
+    if (i % 2 === 0) {
+      // Triangular Bhutanese prayer pennant (top cord anchored, bottom tip flutters)
+      pushV(lx, cy, lz, cr * 0.90, cg * 0.90, cb * 0.90, 0.0);
+      pushV(rx, cy, rz, cr * 0.90, cg * 0.90, cb * 0.90, 0.0);
+      pushV(cx, cy - ph, cz, cr, cg, cb, 1.0);
+    } else {
+      // Notched rectangular cloth banner (2 tris + swallowtail notch tip)
+      const my = cy - ph * 0.78;
+      pushV(lx, cy, lz, cr * 0.90, cg * 0.90, cb * 0.90, 0.0);
+      pushV(rx, cy, rz, cr * 0.90, cg * 0.90, cb * 0.90, 0.0);
+      pushV(lx, my, lz, cr, cg, cb, 0.78);
+      pushV(rx, cy, rz, cr * 0.90, cg * 0.90, cb * 0.90, 0.0);
+      pushV(rx, my, rz, cr, cg, cb, 0.78);
+      pushV(lx, my, lz, cr, cg, cb, 0.78);
+      pushV(lx, my, lz, cr, cg, cb, 0.78);
+      pushV(cx, cy - ph * 0.54, cz, cr * 0.96, cg * 0.96, cb * 0.96, 0.55);
+      pushV(lx * 0.8 + cx * 0.2, cy - ph, lz * 0.8 + cz * 0.2, cr, cg, cb, 1.0);
+      pushV(cx, cy - ph * 0.54, cz, cr * 0.96, cg * 0.96, cb * 0.96, 0.55);
+      pushV(rx, my, rz, cr, cg, cb, 0.78);
+      pushV(rx * 0.8 + cx * 0.2, cy - ph, rz * 0.8 + cz * 0.2, cr, cg, cb, 1.0);
+    }
+    PASSA.flagCount++;
+  }
 }
 function stringLights(r1, c1, y1, r2, c2, y2, count = 7) { const x1 = wx(c1), z1 = wz(r1), x2 = wx(c2), z2 = wz(r2); for (let i = 1; i < count; i++) { const t = i / count; B.ico('glowWarm', x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * 0.55, z1 + (z2 - z1) * t, 0.1); } }
 function tree(r, c, leafMat = 'leafGreen', scale = 1.0, baseY = 0) {
@@ -3665,13 +3748,32 @@ function tree(r, c, leafMat = 'leafGreen', scale = 1.0, baseY = 0) {
   B.ico(leafMat, x + 0.9 * scale, baseY + 2.8 * scale, z - 0.5 * scale, 1.2 * scale, 1.2, 0.75, 1.1);
   B.ico(leafMat, x - 0.8 * scale, baseY + 2.9 * scale, z + 0.6 * scale, 1.15 * scale, 1.2, 0.75, 1.1);
 }
-function siteCrest(letter, x, y, z, ry = 0, flatFloor = false) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(42,36,30,0.48)'; g.beginPath(); g.arc(128, 128, 108, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = 'rgba(236,214,162,0.82)'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 94, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'rgba(255,244,218,0.92)'; g.font = 'bold 124px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, 128, 138);
-  const p = new T.Mesh(new T.PlaneGeometry(flatFloor ? 3.2 : 2.1, flatFloor ? 3.2 : 2.1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false }));
-  p.position.set(x, y, z); if (flatFloor) p.rotation.x = -Math.PI / 2; else p.rotation.y = ry; S.add(p);
+// Unified 4x2 stencil decal atlas (1 draw call for ALL A/B/C medallions, arrows & courtyard markings)
+const _paDecalBuf = { pos: [], nor: [], uv: [] };
+const _DECAL_TILE = { A: [0,0], B: [1,0], C: [2,0], RING: [3,0], ARW_A: [0,1], ARW_C: [1,1], ARW_B: [2,1], MID: [3,1] };
+function _pushDecalQuad(tileKey, x, y, z, w, h, ry = 0, flatFloor = false) {
+  const [tx, ty] = _DECAL_TILE[tileKey] || _DECAL_TILE.A;
+  const u0 = tx * 0.25 + 0.004, u1 = (tx + 1) * 0.25 - 0.004;
+  // Canvas row 0 is top (V=1..0.5); row 1 is bottom (V=0.5..0)
+  const v1 = 1.0 - ty * 0.5 - 0.004, v0 = 1.0 - (ty + 1) * 0.5 + 0.004;
+  const g = new T.PlaneGeometry(w, h).toNonIndexed();
+  const uv = g.attributes.uv;
+  // Standard PlaneGeometry non-indexed quad vertices: (0,1,3, 1,2,3) -> map UVs cleanly
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+  }
+  const q = new T.Quaternion().setFromEuler(flatFloor ? new T.Euler(-Math.PI / 2, ry, 0, 'YXZ') : new T.Euler(0, ry, 0, 'YXZ'));
+  const m = new T.Matrix4().compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1));
+  g.applyMatrix4(m);
+  const p = g.attributes.position.array, n = g.attributes.normal.array, ua = uv.array;
+  for (let i = 0; i < p.length; i++) { _paDecalBuf.pos.push(p[i]); _paDecalBuf.nor.push(n[i]); }
+  for (let i = 0; i < ua.length; i++) _paDecalBuf.uv.push(ua[i]);
+  g.dispose();
+  PASSA.decalCount++;
+}
+function siteCrest(letter, x, y, z, ry = 0, flatFloor = false, sz = null) {
+  const s = sz || (flatFloor ? 3.1 : 2.1);
+  _pushDecalQuad(letter, x, y, z, s, s, ry, flatFloor);
 }
 
 // Site Landmarks
@@ -3684,23 +3786,32 @@ function siteCrest(letter, x, y, z, ry = 0, flatFloor = false) {
   B.box('kingdomMetal', bx, 6.6, bz - 3.6, 15.0, 0.6, 0.65, 2.4); B.box('kingdomMetal', bx, 6.6, bz + 3.6, 15.0, 0.6, 0.65, 2.4);
   solidBox('woodCrate', wx(17.5), by + 0.9, wz(11.0), 2.1, 1.8, 1.8, 1.8); B.cyl('gold', wx(17.5), by + 0.9, wz(11.0) + 0.94, 0.55, 0.55, 0.1, 16, Math.PI / 2);
   solidBox('woodCrate', wx(14.6), by + 1.0, wz(17.3), 1.9, 2.0, 1.9, 1.9); solidBox('woodCrate', wx(20.6), by + 0.85, wz(17.3), 1.7, 1.7, 1.7, 1.7);
-  siteCrest('B', wx(17.5), 5.3, wz(18.6) + 0.55, 0, false); siteCrest('B', bx, by + 0.09, wz(17.5), 0, true); }
+  siteCrest('B', wx(17.5), 5.3, wz(18.6) + 0.55, 0, false); siteCrest('B', bx, by + 0.092, wz(17.5), 0, true); }
 solidBox('woodCrate', wx(19.3), 0.78, wz(19.9), 1.6, 1.56, 1.5, 1.6);
 solidBox('woodCrate', wx(16.6), 0.75, wz(25.2), 1.6, 1.5, 1.6, 1.6);
-prayerFlags(20.5, 15.5, 5.4, 21.5, 21.5, 5.6, 9); prayerFlags(22.5, 15.5, 5.1, 25.0, 21.5, 5.3, 9); prayerFlags(24.5, 15.8, 5.0, 20.5, 20.8, 5.4, 8);
+// Pass A: High Bhutanese prayer flag garlands (all bottom pennant tips strictly > 4.2m!)
+prayerFlags(20.5, 16.2, 5.55, 21.5, 21.5, 5.75, 10); // Mid Courtyard N
+prayerFlags(22.5, 15.8, 5.35, 24.8, 21.7, 5.55, 11); // Mid Courtyard S
+prayerFlags(24.5, 16.0, 5.25, 20.8, 21.3, 5.65, 9);  // Mid Courtyard diagonal
+prayerFlags(14.2, 28.0, 5.60, 16.2, 34.2, 5.85, 11); // A Site N
+prayerFlags(17.2, 28.2, 5.50, 19.0, 34.2, 5.80, 11); // A Site S
+prayerFlags(21.2, 4.6,  5.25, 22.6, 7.4,  5.35, 7);  // C Long N
+prayerFlags(26.2, 4.6,  5.20, 27.4, 7.4,  5.30, 7);  // C Long S
+prayerFlags(34.4, 12.4, 5.35, 34.4, 19.6, 5.55, 11); // Attacker Spawn N
+prayerFlags(37.4, 12.4, 5.45, 37.4, 21.6, 5.65, 12); // Attacker Spawn S
 { radianiteCrate(wx(5.6), 0, wz(14.8), 2.5, 2.25, 4.2, 'tarp', 0); radianiteCrate(wx(7.5), 0, wz(15.6), 1.45, 1.4, 1.45);
   radianiteCrate(wx(6.4), 0, wz(11.3), 2.0, 2.15, 2.0); radianiteCrate(wx(6.3), 0, wz(18.8), 2.0, 2.15, 2.0);
   powerCable(wx(5.6), wz(16.9), wx(4.5), wz(18.0)); powerCable(wx(6.3), wz(18.8), wx(4.8), wz(17.5)); powerCable(wx(6.4), wz(11.3), wx(4.5), wz(12.2));
-  const px = wx(3.8), pz = wz(11.6); solidBox('kingdomMetal', px, 0.55, pz, 4.2, 1.1, 4.8, 2.2); addFloor(px, pz, 4.3, 4.9, 1.1);
+  const px = wx(3.8), pz = wz(11.6); solidBox('kingdomMetal', px, 0.55, pz, 4.2, 1.1, 4.8, 2.2).foundation = true; addFloor(px, pz, 4.3, 4.9, 1.1);
   addStairRamp(px + 2.5, pz + 1.0, 1.4, 2.2, 1.1, 0.0, 'x', 4, 'kingdomMetal');
   for (let i = 0; i < 3; i++) B.cyl('woodBeam', wx(8.35), 0.3 + i * 0.45, wz(13.5), 0.26, 0.26, 3.2, 8, Math.PI / 2);
-  addSolid(wx(8.35), 0.7, wz(13.5), 0.8, 1.4, 3.2); siteCrest('C', wx(5.2), 0.04, wz(17.1), 0, true); }
+  addSolid(wx(8.35), 0.7, wz(13.5), 0.8, 1.4, 3.2); siteCrest('C', wx(5.2), 0.024, wz(17.1), 0, true); }
 // Garage interior cabinet & string lights built above in Garage section
 B.box('woodBeam', wx(7.5), 1.9, wz(23.55), 2.5, 2.8, 0.22, 2.0); B.cyl('gold', wx(7.1), 1.6, wz(23.7), 0.12, 0.12, 0.08, 10, Math.PI / 2); B.cyl('gold', wx(7.9), 1.6, wz(23.7), 0.12, 0.12, 0.08, 10, Math.PI / 2);
 solidBox('hay', wx(8.3), 0.5, wz(28.5), 1.6, 1.0, 1.0, 1.4); solidBox('stoneBase', wx(8.4), 0.9, wz(27.3), 1.3, 1.8, 1.3, 1.4); solidBox('woodCrate', wx(8.4), 2.4, wz(27.3), 1.3, 1.2, 1.3, 1.3);
 { radianiteCrate(wx(31.5), 0, wz(16.6), 2.4, 2.25, 4.0, 'tarpBrown', 0); solidBox('kingdomMetal', wx(32.5), 0.55, wz(16.2), 1.1, 1.1, 1.8, 1.4);
   solidBox('woodCrate', wx(29.2), 1.45, wz(14.5), 2.1, 2.9, 2.1, 1.6); solidBox('woodCrate', wx(33.5), 0.95, wz(14.4), 1.8, 1.9, 1.8, 1.8);
-  siteCrest('A', wx(31.5), 0.04, wz(18.6), 0, true); solidBox('woodCrate', wx(26.6), 1.35, wz(25.6), 1.7, 2.7, 2.2, 1.6); stringLights(25.5, 24.4, 3.6, 27.5, 26.6, 3.6, 6);
+  siteCrest('A', wx(31.5), 0.024, wz(18.6), 0, true); solidBox('woodCrate', wx(26.6), 1.35, wz(25.6), 1.7, 2.7, 2.2, 1.6); stringLights(25.5, 24.4, 3.6, 27.5, 26.6, 3.6, 6);
   solidBox('stoneBase', wx(28.4), 0.4, wz(31.2), 2.2, 0.8, 6.8, 2.0); solidBox('stoneBase', wx(29.1), 0.9, wz(31.2), 1.4, 0.8, 6.4, 2.0);
   B.box('leafGreen', wx(28.9), 1.35, wz(31.2), 1.2, 0.25, 6.0, 2.0); tree(30.2, 29.3, 'leafGreen', 1.35, 1.2); stringLights(29.4, 24.4, 4.2, 31.6, 28.4, 4.5, 7); }
 { const sx = wx(17.0), sz = wz(36.55); B.box('redTimber', sx, 1.95, sz, 2.2, 3.9, 0.28, 2.0);
@@ -3711,15 +3822,41 @@ solidBox('hay', wx(8.3), 0.5, wz(28.5), 1.6, 1.0, 1.0, 1.4); solidBox('stoneBase
   B.box('plaster', wx(17.0), 11.0, wz(31.5), 11.0, 9.0, 7.0, 3.0); B.box('redTimber', wx(17.0), 15.8, wz(31.5), 13.0, 0.6, 8.8, 2.4);
   B.box('roofTile', wx(17.0), 17.0, wz(31.5), 13.8, 1.8, 9.4, 2.6); B.box('plaster', wx(17.0), 20.0, wz(31.5), 7.2, 4.5, 5.2, 2.6);
   B.box('roofTile', wx(17.0), 22.8, wz(31.5), 9.4, 1.6, 7.2, 2.4); B.cyl('kingdomMetal', wx(17.6), 6.2, wz(35.3), 1.15, 0.25, 0.55, 12, 0.7, 0.3); }
-// === MAP DEPTH & LAND-GRASS POLISH (3D grass tufts, stone curbs, courtyard lanterns) ===
+// Pass A: Additional wall stencils, directional arrows & weathered courtyard markings (all offset 0.022m, zero z-fighting!)
+_pushDecalQuad('A',     wx(34.5) - 0.022, 2.75, wz(16.5), 1.9, 1.9, -Math.PI / 2, false); // A Site east wall
+_pushDecalQuad('A',     wx(33.0), 2.65, wz(14.5) + 0.022, 1.7, 1.7, 0, false);             // A Site north wall
+_pushDecalQuad('C',     wx(2.5) + 0.022,  2.75, wz(14.5), 1.9, 1.9,  Math.PI / 2, false); // C Site west wall
+_pushDecalQuad('C',     wx(5.5), 2.85, wz(9.5) + 0.022,   1.8, 1.8, 0, false);             // C Site north wall
+_pushDecalQuad('ARW_C', wx(15.8), 2.55, wz(36.5) + 0.022, 1.5, 1.5, 0, false);             // Atk Spawn -> C left
+_pushDecalQuad('ARW_A', wx(18.2), 2.55, wz(36.5) + 0.022, 1.5, 1.5, 0, false);             // Atk Spawn -> A right
+_pushDecalQuad('ARW_B', wx(21.5) - 0.022, 2.65, wz(23.5), 1.5, 1.5, -Math.PI / 2, false);  // Mid Courtyard -> B
+_pushDecalQuad('ARW_A', wx(23.5) + 0.022, 2.55, wz(31.5), 1.5, 1.5,  Math.PI / 2, false);  // A Garden -> A
+_pushDecalQuad('C',     wx(17.8), 2.65, wz(5.5) - 0.022,  1.5, 1.5, Math.PI, false);       // Def Spawn -> C divider
+_pushDecalQuad('A',     wx(21.2), 2.65, wz(5.5) - 0.022,  1.5, 1.5, Math.PI, false);       // Def Spawn -> A divider
+_pushDecalQuad('RING',  wx(18.2), 0.022, wz(22.6), 3.4, 3.4, 0, true);                     // Mid Courtyard emblem
+_pushDecalQuad('MID',   wx(18.2), 0.022, wz(24.9), 2.0, 2.0, 0, true);                     // Mid Courtyard callout
+_pushDecalQuad('RING',  wx(17.0), 0.022, wz(37.9), 3.2, 3.2, 0, true);                     // Attacker Spawn ring
+_pushDecalQuad('RING',  wx(19.5), 0.022, wz(4.2),  3.2, 3.2, 0, true);                     // Defender Spawn ring
+// === MAP DEPTH & LAND-GRASS POLISH (3D grass tufts, stone curbs, 14 Himalayan lanterns) ===
 function grassTuft(x, z, y = 0, s = 1) {
   B.ico('leafGreen', x, y + 0.12 * s, z, 0.22 * s, 1.35, 0.65, 1.15);
   B.ico('leafVine',  x + 0.18 * s, y + 0.09 * s, z + 0.1 * s, 0.16 * s, 1.2, 0.55, 1.1);
 }
-function wallLantern(x, y, z) {
-  B.box('woodBeam', x, y + 0.22, z, 0.14, 0.16, 0.14, 1.0);
-  B.box('glowWarm', x, y, z, 0.22, 0.28, 0.22, 1.0);
-  B.box('roofTile', x, y + 0.18, z, 0.34, 0.08, 0.34, 1.0);
+const _paLanterns = [];
+const _paLanternCoreBuf = { pos: [], nor: [], uv: [] };
+function addLantern(x, y, z, scale = 1.0) {
+  // Low-poly Himalayan lantern housing batched into GeoBatcher (0 extra draw calls)
+  B.box('cable',    x, y + 0.34 * scale, z, 0.04 * scale, 0.28 * scale, 0.04 * scale, 1.0);
+  B.box('woodBeam', x, y + 0.20 * scale, z, 0.14 * scale, 0.10 * scale, 0.14 * scale, 1.0);
+  B.box('roofTile', x, y + 0.15 * scale, z, 0.36 * scale, 0.07 * scale, 0.36 * scale, 1.0);
+  B.box('woodBeam', x, y - 0.16 * scale, z, 0.28 * scale, 0.06 * scale, 0.28 * scale, 1.0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    B.box('woodBeam', x + sx * 0.11 * scale, y, z + sz * 0.11 * scale, 0.045 * scale, 0.28 * scale, 0.045 * scale, 1.0);
+  }
+  // Warm amber emissive core (merged into 1 dedicated mesh for smooth Blackout dimming/flicker)
+  _pushRawBox(_paLanternCoreBuf, x, y - 0.01 * scale, z, 0.19 * scale, 0.24 * scale, 0.19 * scale, 1.0);
+  _paLanterns.push({ x, y: y - 0.01 * scale, z, r: 1.55 * scale, phase: _paLanterns.length * 1.73 });
+  PASSA.lanternCount++;
 }
 [
   [37.2, 13.4, 1.1], [37.5, 20.5, 1.0], [34.4, 13.8, 1.2], [34.3, 21.2, 1.1],
@@ -3728,12 +3865,21 @@ function wallLantern(x, y, z) {
   [24.4, 33.6, 1.1], [21.6, 33.4, 1.0], [25.2, 31.2, 1.1], [5.4, 15.4, 1.0],
   [5.4, 23.4, 1.1],  [7.4, 10.6, 1.0],  [7.4, 27.6, 1.1]
 ].forEach(([r, c, sc]) => grassTuft(wx(c), wz(r), 0, sc));
-wallLantern(wx(33.4), 3.4, wz(17.5));
-wallLantern(wx(28.5), 3.4, wz(16.2));
-wallLantern(wx(33.5), 3.2, wz(22.5));
-wallLantern(wx(19.6), 3.4, wz(21.2));
-wallLantern(wx(3.2),  3.4, wz(15.2));
-wallLantern(wx(19.5), 3.5, wz(5.2));
+// 14 Himalayan lanterns in shaded/interior zones (zero extra PointLights!)
+addLantern(wx(14.5), 3.45, wz(15.2), 1.05); // B Site west
+addLantern(wx(21.5), 3.45, wz(15.2), 1.05); // B Site east
+addLantern(wx(17.5), 3.85, wz(12.2), 1.00); // B Site back
+addLantern(wx(9.8),  3.25, wz(18.2), 1.00); // Garage north-west
+addLantern(wx(12.2), 3.25, wz(20.6), 1.00); // Garage east
+addLantern(wx(11.0), 3.40, wz(22.1), 0.98); // Garage south door
+addLantern(wx(29.8), 5.05, wz(11.8), 1.00); // A Tower interior
+addLantern(wx(24.5), 3.35, wz(13.8), 1.00); // A Short / A Link
+addLantern(wx(17.5), 3.45, wz(28.0), 1.00); // Mid Window north
+addLantern(wx(21.4), 3.45, wz(31.2), 1.00); // Mid Window south
+addLantern(wx(10.6), 3.35, wz(11.6), 1.00); // C Link
+addLantern(wx(24.5), 2.95, wz(21.8), 0.95); // A Sewer
+addLantern(wx(10.1), 3.36, wz(23.6), 1.05); // Mid Doors hanging lantern
+addLantern(wx(33.4), 3.40, wz(17.5), 1.00); // A Site shaded east wall
 B.box('stoneBase', wx(32.0), 0.05, wz(18.55), CS * 2.9, 0.10, 0.24, 2.0);
 B.box('stoneBase', wx(17.5), 0.05, wz(20.15), CS * 2.2, 0.10, 0.24, 2.0);
 B.box('stoneBase', wx(5.5),  0.05, wz(19.65), CS * 2.2, 0.10, 0.24, 2.0);
@@ -3747,6 +3893,328 @@ if (_cyanStripBuf.pos.length) {
   S.add(portalCyanMesh);
   _cyanStripBuf.pos.length = 0; _cyanStripBuf.nor.length = 0; _cyanStripBuf.uv.length = 0;
 }
+
+// Pass A: Build merged visual-only meshes (prayer flags, decals, lantern cores/halos, dust motes, sun glare)
+(function buildPassA() {
+  // 1) Wind-swaying Bhutanese prayer flags (1 draw call, GPU vertex ripple, DoubleSide)
+  if (_paFlagBuf.pos.length) {
+    const fg = new T.BufferGeometry();
+    fg.setAttribute('position', new T.Float32BufferAttribute(_paFlagBuf.pos, 3));
+    fg.setAttribute('aColor',   new T.Float32BufferAttribute(_paFlagBuf.col, 3));
+    fg.setAttribute('aSway',    new T.Float32BufferAttribute(_paFlagBuf.sway, 1));
+    fg.setAttribute('aDir',     new T.Float32BufferAttribute(_paFlagBuf.dir, 2));
+    const fm = new T.ShaderMaterial({
+      uniforms: { uTime: PASSA.uTime, uBlackout: PASSA.uBlackout },
+      side: T.DoubleSide,
+      vertexShader: [
+        'uniform float uTime;',
+        'attribute vec3 aColor;',
+        'attribute float aSway;',
+        'attribute vec2 aDir;',
+        'varying vec3 vCol;',
+        'void main() {',
+        '  vCol = aColor;',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  float wave = sin(uTime * 2.4 + wp.x * 0.7 + wp.z * 0.7) * 0.14',
+        '             + sin(uTime * 4.3 + wp.x * 1.3 - wp.z * 0.9) * 0.045;',
+        '  vec3 p = position;',
+        '  p.x += wave * aSway * aDir.x;',
+        '  p.z += wave * aSway * aDir.y;',
+        '  p.y += abs(wave) * aSway * 0.12;',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uBlackout;',
+        'varying vec3 vCol;',
+        'void main() {',
+        '  vec3 c = vCol * mix(1.0, 0.36, uBlackout);',
+        '  gl_FragColor = vec4(c, 1.0);',
+        '}'
+      ].join('\n')
+    });
+    PASSA.flagsMesh = new T.Mesh(fg, fm);
+    PASSA.flagsMesh.castShadow = false;
+    PASSA.flagsMesh.receiveShadow = false;
+    PASSA.flagsMesh.frustumCulled = false;
+    S.add(PASSA.flagsMesh);
+    _paFlagBuf.pos.length = 0; _paFlagBuf.col.length = 0; _paFlagBuf.sway.length = 0; _paFlagBuf.dir.length = 0;
+  }
+
+  // 2) Painted A/B/C site stencils & directional callout decals (1 draw call, weathered 1024x512 atlas, zero z-fighting)
+  if (_paDecalBuf.pos.length) {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, 1024, 512);
+    const drawSiteMedallion = (tx, ty, ch, accent) => {
+      const ox = tx * 256 + 128, oy = ty * 256 + 128;
+      g.save();
+      g.fillStyle = 'rgba(34, 30, 26, 0.44)';
+      g.beginPath(); g.arc(ox, oy, 104, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = accent; g.lineWidth = 10;
+      g.beginPath(); g.arc(ox, oy, 92, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(242, 228, 196, 0.72)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(ox, oy, 78, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = 'rgba(248, 238, 214, 0.94)';
+      g.font = '900 124px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(ch, ox, oy + 8);
+      g.restore();
+    };
+    const drawArrow = (tx, ty, label, dir, accent) => {
+      const ox = tx * 256, oy = ty * 256;
+      g.save();
+      g.fillStyle = 'rgba(30, 26, 22, 0.56)';
+      g.fillRect(ox + 14, oy + 46, 228, 164);
+      g.strokeStyle = accent; g.lineWidth = 7;
+      g.strokeRect(ox + 14, oy + 46, 228, 164);
+      g.fillStyle = 'rgba(248, 238, 214, 0.94)';
+      g.font = '900 84px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (dir === 'right') {
+        g.fillText(label, ox + 92, oy + 132);
+        g.fillStyle = accent;
+        g.beginPath(); g.moveTo(ox + 150, oy + 92); g.lineTo(ox + 216, oy + 128); g.lineTo(ox + 150, oy + 164); g.closePath(); g.fill();
+      } else if (dir === 'left') {
+        g.fillText(label, ox + 164, oy + 132);
+        g.fillStyle = accent;
+        g.beginPath(); g.moveTo(ox + 106, oy + 92); g.lineTo(ox + 40, oy + 128); g.lineTo(ox + 106, oy + 164); g.closePath(); g.fill();
+      } else {
+        g.fillText(label, ox + 98, oy + 134);
+        g.fillStyle = accent;
+        g.beginPath(); g.moveTo(ox + 178, oy + 84); g.lineTo(ox + 214, oy + 126); g.lineTo(ox + 190, oy + 126); g.lineTo(ox + 190, oy + 168); g.lineTo(ox + 166, oy + 168); g.lineTo(ox + 166, oy + 126); g.lineTo(ox + 142, oy + 126); g.closePath(); g.fill();
+      }
+      g.restore();
+    };
+    drawSiteMedallion(0, 0, 'A', 'rgba(218, 122, 86, 0.88)');
+    drawSiteMedallion(1, 0, 'B', 'rgba(222, 186, 98, 0.88)');
+    drawSiteMedallion(2, 0, 'C', 'rgba(104, 168, 184, 0.88)');
+    // Tile (3,0): understated weathered courtyard compass ring
+    {
+      const ox = 3 * 256 + 128, oy = 128;
+      g.save();
+      g.strokeStyle = 'rgba(232, 214, 178, 0.68)'; g.lineWidth = 8;
+      g.beginPath(); g.arc(ox, oy, 98, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([20, 14]); g.lineWidth = 5;
+      g.beginPath(); g.arc(ox, oy, 74, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(196, 134, 86, 0.62)'; g.lineWidth = 6;
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI * 0.5;
+        g.beginPath(); g.moveTo(ox + Math.cos(a) * 32, oy + Math.sin(a) * 32); g.lineTo(ox + Math.cos(a) * 108, oy + Math.sin(a) * 108); g.stroke();
+      }
+      g.fillStyle = 'rgba(236, 218, 184, 0.52)';
+      g.beginPath(); g.arc(ox, oy, 18, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    drawArrow(0, 1, 'A', 'right', 'rgba(218, 122, 86, 0.90)');
+    drawArrow(1, 1, 'C', 'left',  'rgba(104, 168, 184, 0.90)');
+    drawArrow(2, 1, 'B', 'up',    'rgba(222, 186, 98, 0.90)');
+    // Tile (3,1): subtle weathered MID stencil bar
+    {
+      const ox = 3 * 256, oy = 256;
+      g.save();
+      g.strokeStyle = 'rgba(236, 218, 184, 0.72)'; g.lineWidth = 6;
+      g.strokeRect(ox + 18, oy + 62, 220, 132);
+      g.fillStyle = 'rgba(244, 232, 206, 0.86)';
+      g.font = '900 72px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('MID', ox + 128, oy + 132);
+      g.restore();
+    }
+    // Subtle deterministic weathered paint wear flecks
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    let ws = 9137;
+    const wRnd = () => { ws = (ws * 16807) % 2147483647; return (ws - 1) / 2147483646; };
+    for (let i = 0; i < 650; i++) {
+      g.fillStyle = `rgba(0,0,0,${(0.18 + wRnd() * 0.42).toFixed(2)})`;
+      const wxp = wRnd() * 1024, wyp = wRnd() * 512, rs = 1.5 + wRnd() * 4.5;
+      g.fillRect(wxp, wyp, rs, rs * (0.6 + wRnd() * 0.8));
+    }
+    g.restore();
+
+    const dTex = new T.CanvasTexture(cv);
+    dTex.encoding = T.sRGBEncoding;
+    dTex.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy ? R.capabilities.getMaxAnisotropy() : 1);
+    const dMat = new T.MeshLambertMaterial({
+      map: dTex, transparent: true, opacity: 0.80,
+      depthTest: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4
+    });
+    PASSA.decalsMesh = new T.Mesh(_buildRawGeo(_paDecalBuf), dMat);
+    PASSA.decalsMesh.castShadow = false;
+    PASSA.decalsMesh.receiveShadow = false;
+    PASSA.decalsMesh.renderOrder = 1;
+    S.add(PASSA.decalsMesh);
+    _paDecalBuf.pos.length = 0; _paDecalBuf.nor.length = 0; _paDecalBuf.uv.length = 0;
+  }
+
+  // 3) Lantern emissive cores (1 DC) + soft radial-gradient additive glow billboard halos (1 DC, zero PointLights)
+  if (_paLanternCoreBuf.pos.length) {
+    PASSA.lanternCoreMat = new T.MeshBasicMaterial({ color: 0xffbf66 });
+    PASSA.lanternCoreMesh = new T.Mesh(_buildRawGeo(_paLanternCoreBuf), PASSA.lanternCoreMat);
+    PASSA.lanternCoreMesh.castShadow = false;
+    PASSA.lanternCoreMesh.receiveShadow = false;
+    S.add(PASSA.lanternCoreMesh);
+    _paLanternCoreBuf.pos.length = 0; _paLanternCoreBuf.nor.length = 0; _paLanternCoreBuf.uv.length = 0;
+
+    // Soft amber radial glow texture shared across all 14 lanterns
+    const hcv = document.createElement('canvas'); hcv.width = 128; hcv.height = 128;
+    const hg = hcv.getContext('2d');
+    const grad = hg.createRadialGradient(64, 64, 2, 64, 64, 62);
+    grad.addColorStop(0.0, 'rgba(255, 224, 152, 0.92)');
+    grad.addColorStop(0.28, 'rgba(255, 178, 86, 0.44)');
+    grad.addColorStop(0.65, 'rgba(240, 128, 42, 0.12)');
+    grad.addColorStop(1.0, 'rgba(240, 120, 36, 0.0)');
+    hg.fillStyle = grad; hg.fillRect(0, 0, 128, 128);
+    const haloTex = new T.CanvasTexture(hcv);
+
+    // Camera-facing billboard quads in 1 draw call (zero per-frame JS work, zero gl_PointSize limits!)
+    const hPos = [], hCorner = [], hUv = [], hPhase = [], hRad = [];
+    const quad = [[-1,-1,0,0],[1,-1,1,0],[-1,1,0,1], [1,-1,1,0],[1,1,1,1],[-1,1,0,1]];
+    for (let i = 0; i < _paLanterns.length; i++) {
+      const ln = _paLanterns[i];
+      for (let v = 0; v < 6; v++) {
+        hPos.push(ln.x, ln.y, ln.z);
+        hCorner.push(quad[v][0], quad[v][1]);
+        hUv.push(quad[v][2], quad[v][3]);
+        hPhase.push(ln.phase);
+        hRad.push(ln.r);
+      }
+    }
+    const hGeo = new T.BufferGeometry();
+    hGeo.setAttribute('position', new T.Float32BufferAttribute(hPos, 3));
+    hGeo.setAttribute('aCorner',  new T.Float32BufferAttribute(hCorner, 2));
+    hGeo.setAttribute('uv',       new T.Float32BufferAttribute(hUv, 2));
+    hGeo.setAttribute('aPhase',   new T.Float32BufferAttribute(hPhase, 1));
+    hGeo.setAttribute('aRad',     new T.Float32BufferAttribute(hRad, 1));
+    PASSA.lanternHaloMat = new T.ShaderMaterial({
+      uniforms: { uMap: { value: haloTex }, uTime: PASSA.uTime, uGlow: PASSA.uLanternGlow, uBlackout: PASSA.uBlackout },
+      transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending,
+      vertexShader: [
+        'uniform float uTime, uBlackout;',
+        'attribute vec2 aCorner;',
+        'attribute float aPhase, aRad;',
+        'varying vec2 vUv;',
+        'varying float vFlicker;',
+        'void main() {',
+        '  vUv = uv;',
+        '  float calm = 0.94 + 0.06 * sin(uTime * 3.1 + aPhase);',
+        '  float spark = 0.45 + 0.55 * step(0.18, fract(sin(floor(uTime * 11.0 + aPhase) * 78.233) * 43758.5));',
+        '  vFlicker = mix(calm, spark * 0.38, uBlackout);',
+        '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+        '  mv.xy += aCorner * aRad;',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D uMap;',
+        'uniform float uGlow;',
+        'varying vec2 vUv;',
+        'varying float vFlicker;',
+        'void main() {',
+        '  vec4 t = texture2D(uMap, vUv);',
+        '  gl_FragColor = vec4(t.rgb * uGlow * vFlicker, t.a * 0.56 * uGlow * vFlicker);',
+        '}'
+      ].join('\n')
+    });
+    PASSA.lanternHaloMesh = new T.Mesh(hGeo, PASSA.lanternHaloMat);
+    PASSA.lanternHaloMesh.frustumCulled = false;
+    PASSA.lanternHaloMesh.renderOrder = 2;
+    S.add(PASSA.lanternHaloMesh);
+  }
+
+  // 4) Sunlit courtyard dust motes (108 particles, 1 DC, GPU-animated, hidden on LOW / Auto-Downgrade)
+  {
+    const zones = [
+      { cx: wx(18.5), cz: wz(23.2), rx: 4.6, rz: 4.8, y0: 0.9, y1: 4.6, n: 40 }, // Mid Courtyard
+      { cx: wx(31.2), cz: wz(16.8), rx: 5.0, rz: 5.0, y0: 0.9, y1: 4.8, n: 36 }, // A Site
+      { cx: wx(5.6),  cz: wz(14.8), rx: 4.6, rz: 6.2, y0: 0.9, y1: 4.6, n: 32 }  // C Site
+    ];
+    const dPos = [], dSeed = [], dSize = [];
+    let ds = 31337;
+    const dRnd = () => { ds = (ds * 16807) % 2147483647; return (ds - 1) / 2147483646; };
+    for (const z0 of zones) {
+      for (let i = 0; i < z0.n; i++) {
+        dPos.push(z0.cx + (dRnd() - 0.5) * 2 * z0.rx, z0.y0 + dRnd() * (z0.y1 - z0.y0), z0.cz + (dRnd() - 0.5) * 2 * z0.rz);
+        dSeed.push(dRnd() * 6.283, 0.25 + dRnd() * 0.45, dRnd() * 6.283);
+        dSize.push(22 + dRnd() * 20);
+        PASSA.dustCount++;
+      }
+    }
+    const dg = new T.BufferGeometry();
+    dg.setAttribute('position', new T.Float32BufferAttribute(dPos, 3));
+    dg.setAttribute('aSeed',    new T.Float32BufferAttribute(dSeed, 3));
+    dg.setAttribute('aSize',    new T.Float32BufferAttribute(dSize, 1));
+    PASSA.dustMat = new T.ShaderMaterial({
+      uniforms: { uTime: PASSA.uTime, uBlackout: PASSA.uBlackout },
+      transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending,
+      vertexShader: [
+        'uniform float uTime;',
+        'attribute vec3 aSeed;',
+        'attribute float aSize;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  vec3 p = position;',
+        '  p.x += sin(uTime * aSeed.y + aSeed.x) * 0.42;',
+        '  p.y += sin(uTime * (aSeed.y * 0.7) + aSeed.z) * 0.28;',
+        '  p.z += cos(uTime * (aSeed.y * 0.85) + aSeed.x) * 0.36;',
+        '  vAlpha = 0.28 + 0.26 * sin(uTime * 1.4 + aSeed.z);',
+        '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+        '  gl_PointSize = clamp(aSize / max(1.0, -mv.z), 1.4, 4.6);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uBlackout;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  vec2 c = gl_PointCoord - 0.5;',
+        '  float d = dot(c, c);',
+        '  if (d > 0.25) discard;',
+        '  float fall = pow(max(0.0, 1.0 - d * 4.0), 1.8);',
+        '  vec3 col = vec3(1.0, 0.94, 0.80) * mix(1.0, 0.25, uBlackout);',
+        '  gl_FragColor = vec4(col, fall * vAlpha * mix(1.0, 0.28, uBlackout));',
+        '}'
+      ].join('\n')
+    });
+    PASSA.dustPoints = new T.Points(dg, PASSA.dustMat);
+    PASSA.dustPoints.frustumCulled = false;
+    S.add(PASSA.dustPoints);
+  }
+
+  // 5) Subtle alpine sun glare sprite along directional sun vector (1 DC, zero extra lights)
+  {
+    const scv = document.createElement('canvas'); scv.width = 256; scv.height = 256;
+    const sg = scv.getContext('2d');
+    const rg = sg.createRadialGradient(128, 128, 4, 128, 128, 124);
+    rg.addColorStop(0.0,  'rgba(255, 250, 232, 0.95)');
+    rg.addColorStop(0.14, 'rgba(255, 236, 188, 0.52)');
+    rg.addColorStop(0.42, 'rgba(255, 212, 146, 0.16)');
+    rg.addColorStop(1.0,  'rgba(255, 200, 128, 0.0)');
+    sg.fillStyle = rg; sg.fillRect(0, 0, 256, 256);
+    // Subtle crisp 4-point alpine lens streak
+    sg.save(); sg.translate(128, 128); sg.rotate(0.28);
+    const sGrad = sg.createLinearGradient(-120, 0, 120, 0);
+    sGrad.addColorStop(0, 'rgba(255,244,210,0)'); sGrad.addColorStop(0.5, 'rgba(255,244,210,0.34)'); sGrad.addColorStop(1, 'rgba(255,244,210,0)');
+    sg.fillStyle = sGrad; sg.fillRect(-120, -2.5, 240, 5);
+    sg.rotate(Math.PI / 2); sg.fillRect(-84, -2.0, 168, 4);
+    sg.restore();
+    PASSA.sunGlareMat = new T.SpriteMaterial({
+      map: new T.CanvasTexture(scv),
+      transparent: true, opacity: PASSA.sunGlareBaseOp,
+      blending: T.AdditiveBlending, depthWrite: false, depthTest: true, fog: false
+    });
+    PASSA.sunGlare = new T.Sprite(PASSA.sunGlareMat);
+    PASSA.sunGlare.position.copy(sun.position).normalize().multiplyScalar(178);
+    PASSA.sunGlare.scale.set(56, 56, 1);
+    PASSA.sunGlare.renderOrder = -1;
+    S.add(PASSA.sunGlare);
+  }
+})();
+
+function syncPassAQuality() {
+  const showDust = !autoDowngraded && gfxMode !== 'low';
+  if (PASSA.dustPoints) PASSA.dustPoints.visible = showDust;
+}
+syncPassAQuality();
 
 // =========================================================================
 // 2. FAST COLLISION, RAMP FLOOR HEIGHTS & ANALYTICAL RAYCASTING
@@ -3818,28 +4286,58 @@ function movePlayerSwept(px, pz, footY, dx, dz) {
   }
   return depenetrateSolidXZ(x, z, fy, RAD, 0.52);
 }
-function navFree(x, z) {
+function navFree(x, z, footY = null) {
   if (x <= -HALF_W + 1 || x >= HALF_W - 1 || z <= -HALF_D + 1 || z >= HALF_D - 1) return false;
   if (cell(Math.floor(z / CS + ROWS / 2), Math.floor(x / CS + COLS / 2)) === '#') return false;
   for (let i = 0; i < solids.length; i++) {
     const s = solids[i];
+    if (s.foundation) {
+      if (footY === null || footY + STEP_H >= s.y2 || footY + PLAYER_H <= s.y1) continue;
+    }
     if (x > s.x1 - RAD && x < s.x2 + RAD && z > s.z1 - RAD && z < s.z2 + RAD) return false;
   }
   return true;
+}
+function groundActorY(a, dt = 0.016, snap = false) {
+  const g = a.g.position;
+  // Anti-bury safeguard: if (x, z) falls inside a sealed elevated floor foundation, snap cleanly to its top
+  let snapTop = -999;
+  for (let i = 0; i < solids.length; i++) {
+    const s = solids[i];
+    if (!s.foundation) continue;
+    if (g.x >= s.x1 && g.x <= s.x2 && g.z >= s.z1 && g.z <= s.z2 && g.y < s.y2 - 0.08 && g.y >= s.y1 - 0.2) {
+      if (s.y2 > snapTop) snapTop = s.y2;
+    }
+  }
+  if (snapTop > -900) {
+    g.y = snapTop;
+    a.y = snapTop;
+    return snapTop;
+  }
+  const fy = getFloorY(g.x, g.z, g.y);
+  if (snap || (fy > g.y + 0.02 && fy - g.y <= STEP_H)) {
+    g.y = fy;
+  } else {
+    g.y += (fy - g.y) * Math.min(1, dt * 16);
+  }
+  a.y = g.y;
+  return g.y;
 }
 function moveNavSwept(px, pz, footY, dx, dz) {
   const dist = Math.hypot(dx, dz);
   const steps = Math.max(1, Math.ceil(dist / 0.16));
   const sx = dx / steps, sz = dz / steps;
-  let x = px, z = pz;
+  let x = px, z = pz, fy = footY;
   for (let i = 0; i < steps; i++) {
     const nx = x + sx, nz = z + sz;
-    if (navFree(nx, nz)) { x = nx; z = nz; }
-    else if (navFree(nx, z)) x = nx;
-    else if (navFree(x, nz)) z = nz;
+    if (navFree(nx, nz, fy)) { x = nx; z = nz; }
+    else if (navFree(nx, z, fy)) x = nx;
+    else if (navFree(x, nz, fy)) z = nz;
     else break;
+    const gY = getFloorY(x, z, fy);
+    if (gY > fy && gY <= fy + STEP_H) fy = gY;
   }
-  return depenetrateSolidXZ(x, z, footY, RAD, 1.02);
+  return depenetrateSolidXZ(x, z, fy, RAD, 1.02);
 }
 function rayAABB(ox, oy, oz, invX, invY, invZ, b, maxD) {
   let t1 = (b.x1 - ox) * invX, t2 = (b.x2 - ox) * invX, tmin = t1 < t2 ? t1 : t2, tmax = t1 > t2 ? t1 : t2;
@@ -8360,6 +8858,12 @@ function resetMapSystems() {
   if (typeof vmMuzzleLight !== 'undefined') { vmMuzzleLight.intensity = 0; mLightT = 0; }
   if (S.fog) { S.fog.color.copy(DAY_FOG_COLOR); S.fog.near = DAY_FOG_NEAR; S.fog.far = DAY_FOG_FAR; }
   if (skyUniforms) skyUniforms.uBlackout.value = 0;
+  if (typeof PASSA !== 'undefined') {
+    PASSA.uBlackout.value = 0;
+    PASSA.uLanternGlow.value = 1.0;
+    if (PASSA.lanternCoreMat) PASSA.lanternCoreMat.color.setHex(0xffbf66);
+    if (PASSA.sunGlareMat) PASSA.sunGlareMat.opacity = PASSA.sunGlareBaseOp;
+  }
   portalCyanMat.color.copy(PORTAL_CYAN_DAY);
   MAT.cyanDoor.emissiveIntensity = 0.42;
   interiorLights.forEach(o => { o.l.intensity = o.base; });
@@ -9651,9 +10155,15 @@ function field(s) {
   const q = [[Math.floor(s[0] + HALF_W), Math.floor(s[1] + HALF_D)]]; f[id(s[0], s[1])] = 0;
   for (let h = 0; h < q.length; h++) {
     const [i, j] = q[h], d = f[i + MAP_W * j] + 1;
+    const curY = getFloorY(i - HALF_W + 0.5, j - HALF_D + 0.5, 99);
     for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
       const n = a + MAP_W * b;
-      if (a < 0 || a >= MAP_W || b < 0 || b >= MAP_D || f[n] <= d || !navFree(a - HALF_W + 0.5, b - HALF_D + 0.5)) continue;
+      if (a < 0 || a >= MAP_W || b < 0 || b >= MAP_D || f[n] <= d) continue;
+      const nx = a - HALF_W + 0.5, nz = b - HALF_D + 0.5;
+      if (!navFree(nx, nz)) continue;
+      const nY = getFloorY(nx, nz, 99);
+      // BFS expands from goal outward: bot walks neighbor -> current, so block climbs > STEP_H
+      if (curY - nY > STEP_H + 0.04) continue;
       f[n] = d; q.push([a, b]);
     }
   }
@@ -10240,6 +10750,21 @@ function step(dt) {
     S.fog.far += ((boActive ? BO_FOG_FAR : DAY_FOG_FAR) - S.fog.far) * lk;
   }
   if (skyUniforms) skyUniforms.uBlackout.value += ((boActive ? 1.0 : 0.0) - skyUniforms.uBlackout.value) * lk;
+  if (typeof PASSA !== 'undefined') {
+    PASSA.uBlackout.value = skyUniforms ? skyUniforms.uBlackout.value : (boActive ? 1.0 : 0.0);
+    const bo = PASSA.uBlackout.value;
+    if (PASSA.sunGlareMat) PASSA.sunGlareMat.opacity = PASSA.sunGlareBaseOp * (1.0 - 0.86 * bo);
+    if (boActive) {
+      const flk = (Math.sin(time * 17.3) * Math.sin(time * 7.1) > -0.25) ? 0.36 : 0.14;
+      PASSA.uLanternGlow.value += (flk - PASSA.uLanternGlow.value) * Math.min(1, dt * 14);
+    } else {
+      PASSA.uLanternGlow.value += (1.0 - PASSA.uLanternGlow.value) * lk;
+    }
+    if (PASSA.lanternCoreMat) {
+      const g = PASSA.uLanternGlow.value;
+      PASSA.lanternCoreMat.color.setRGB(1.0 * (0.28 + 0.72 * g), 0.75 * (0.22 + 0.78 * g), 0.40 * (0.18 + 0.82 * g));
+    }
+  }
   portalCyanMat.color.lerp(boActive ? PORTAL_CYAN_BO : PORTAL_CYAN_DAY, lk);
   MAT.cyanDoor.emissiveIntensity += ((boActive ? 0.06 : 0.42) - MAT.cyanDoor.emissiveIntensity) * lk;
   for (let i = 0; i < interiorLights.length; i++) {
@@ -10682,6 +11207,9 @@ function step(dt) {
           rush = !anyAtkNear;
         }
 
+        // Anti-bury & vertical grounding safeguard on every physics substep (even while holding/idle)
+        groundActorY(b, dt);
+
         if (b.sees && !rush) {
           const tx = b.target.isMe ? pos.x : b.target.g.position.x;
           const ty = (b.target.isMe ? pos.y : b.target.g.position.y) + CHAR_AIM_CHEST;
@@ -10695,9 +11223,9 @@ function step(dt) {
           if (b.strafeT <= 0) { b.strafeDir = -b.strafeDir; b.strafeT = 0.45 + Math.random() * 0.55; }
           const stSpd = (b.gap > 0.14 ? 2.15 : 0.45) * (bConc ? 0.6 : 1) * bSlow * dt;
           const sx = (-dzT / d) * b.strafeDir * stSpd, sz = (dxT / d) * b.strafeDir * stSpd;
-          if (navFree(g.x + sx, g.z + sz)) {
+          if (navFree(g.x + sx, g.z + sz, g.y)) {
             const [nsx, nsz] = moveNavSwept(g.x, g.z, g.y, sx, sz);
-            g.x = nsx; g.z = nsz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
+            g.x = nsx; g.z = nsz; groundActorY(b, dt);
             const strafeRate = b.gap > 0.14 ? 2.15 : 0.45;
             b.moving = strafeRate > 0.6 ? 1 : 0;
             b.silent = strafeRate < 1.8;
@@ -10749,7 +11277,7 @@ function step(dt) {
           const dmx = dx / l * m, dmz = dz / l * m;
           const [nx, nz] = moveNavSwept(g.x, g.z, g.y, dmx, dmz);
           if (Math.hypot(nx - g.x, nz - g.z) > 1e-4) {
-            g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
+            g.x = nx; g.z = nz; groundActorY(b, dt);
             b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
             b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
             b.moving = 1; b.noisy = baseSp > 3.0 ? 1 : 0; b.silent = !b.noisy;
@@ -10774,7 +11302,7 @@ function step(dt) {
           const dmx = dx / l * m, dmz = dz / l * m;
           const [nx, nz] = moveNavSwept(g.x, g.z, g.y, dmx, dmz);
           if (Math.hypot(nx - g.x, nz - g.z) > 1e-4) {
-            g.x = nx; g.z = nz; g.y += (getFloorY(g.x, g.z, g.y) - g.y) * Math.min(1, dt * 14);
+            g.x = nx; g.z = nz; groundActorY(b, dt);
             b.g.rotation.y = Math.atan2(dx, dz); b.stride += dt * baseSp * 2.7;
             b.legL.rotation.x = Math.sin(b.stride) * 0.62; b.legR.rotation.x = -Math.sin(b.stride) * 0.62;
             b.moving = 1; b.noisy = baseSp > 3.0 ? 1 : 0; b.silent = !b.noisy;
@@ -11060,6 +11588,7 @@ function loop(now) {
     last = now;
     _lastRenderTs = now;
     time += rawDt;
+    if (typeof PASSA !== 'undefined') PASSA.uTime.value = time;
 
     // Gentle live 3D camera pan over Haven while in Lobby Menu!
     if (menu) {

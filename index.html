@@ -4714,20 +4714,20 @@ const coreDropBase = new T.Mesh(new T.CylinderGeometry(0.32, 0.36, 0.14, 8), cor
 const coreDropRing = new T.Mesh(new T.RingGeometry(0.45, 0.58, 20), coreRingMat); coreDropRing.rotation.x = -Math.PI / 2; coreDropRing.position.set(0, 0.04, 0); coreDropMesh.add(coreDropRing);
 const coreDropBeam = new T.Mesh(new T.CylinderGeometry(0.06, 0.18, 3.2, 8, 1, true), new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.24, side: T.DoubleSide, depthWrite: false })); coreDropBeam.position.set(0, 1.65, 0); coreDropMesh.add(coreDropBeam);
 
-// Humanoid Agent Materials & Shared Geometries
+// Humanoid Agent Materials & Shared Geometries (Pass C: Style 3 matte cloth vs satin-metal armor + glowing visor)
 const M_AGENT = {
-  allyCoat: new T.MeshLambertMaterial({ color: 0x2a6f8f, emissive: 0x06202c }),
-  allyAccent: new T.MeshLambertMaterial({ color: 0x54f0d4, emissive: 0x0a3832 }),
-  enCoat: new T.MeshLambertMaterial({ color: 0xc43832, emissive: 0x420b09 }),
-  enAccent: new T.MeshLambertMaterial({ color: 0xffb84d, emissive: 0x4a2406 }),
+  allyCoat: new T.MeshStandardMaterial({ color: 0x2d6475, emissive: 0x051c24, emissiveIntensity: 0.24, roughness: 0.86, metalness: 0.04, envMapIntensity: 0.35 }),
+  allyAccent: new T.MeshStandardMaterial({ color: 0xbad6de, emissive: 0x0a3238, emissiveIntensity: 0.22, roughness: 0.38, metalness: 0.56, envMapIntensity: 1.05 }),
+  enCoat: new T.MeshStandardMaterial({ color: 0x6f2d2b, emissive: 0x240706, emissiveIntensity: 0.22, roughness: 0.86, metalness: 0.04, envMapIntensity: 0.35 }),
+  enAccent: new T.MeshStandardMaterial({ color: 0x9c3a32, emissive: 0x2e0b08, emissiveIntensity: 0.22, roughness: 0.38, metalness: 0.56, envMapIntensity: 1.05 }),
   reconCoat: new T.MeshBasicMaterial({ color: 0x00ffff, depthTest: false, transparent: true, opacity: 0.92 }),
   reconAccent: new T.MeshBasicMaterial({ color: 0xffe27a, depthTest: false, transparent: true, opacity: 0.98 }),
-  vest: new T.MeshLambertMaterial({ color: 0x252c36 }),
-  pants: new T.MeshLambertMaterial({ color: 0x1e242c }),
-  skin: new T.MeshLambertMaterial({ color: 0xe6b595 }),
-  visor: new T.MeshLambertMaterial({ color: 0x141b24, emissive: 0x0a2832 }),
-  hair: new T.MeshLambertMaterial({ color: 0x21242b }),
-  rifle: new T.MeshLambertMaterial({ color: 0x20262e }),
+  vest: new T.MeshStandardMaterial({ color: 0x283038, roughness: 0.40, metalness: 0.52, envMapIntensity: 1.05 }),
+  pants: new T.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.88, metalness: 0.04, envMapIntensity: 0.35 }),
+  skin: new T.MeshStandardMaterial({ color: 0xd9aa8c, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.25 }),
+  visor: new T.MeshStandardMaterial({ color: 0x161214, emissive: 0xff4d4d, emissiveIntensity: 0.82, roughness: 0.16, metalness: 0.80, envMapIntensity: 1.20 }),
+  hair: new T.MeshStandardMaterial({ color: 0x21242b, roughness: 0.88, metalness: 0.04, envMapIntensity: 0.30 }),
+  rifle: new T.MeshStandardMaterial({ color: 0x232931, roughness: 0.38, metalness: 0.58, envMapIntensity: 1.05 }),
   rifleGlowE: new T.MeshBasicMaterial({ color: 0xff5a4d }),
   rifleGlowA: new T.MeshBasicMaterial({ color: 0x54ffe4 }),
   corePack: new T.MeshBasicMaterial({ color: 0xffd24c })
@@ -4784,6 +4784,8 @@ const CHAR_EYE_CROUCH = 1.12;
 const CHAR_AIM_CHEST = 1.16;
 const CHAR_HEAD_Y = 1.64;
 const hitInvisMat = new T.MeshBasicMaterial({ visible: false });
+const _noopRaycast = () => {};
+const _meshRaycast = T.Mesh.prototype.raycast;
 const flashCoreGeo = new T.SphereGeometry(0.2, 10, 8), flashHaloGeo = new T.SphereGeometry(0.42, 12, 10), flashRayGeo = new T.BoxGeometry(0.75, 0.07, 0.07);
 const flashCoreMat = new T.MeshBasicMaterial({ color: 0xfff566 }), flashHaloMat = new T.MeshBasicMaterial({ color: 0xffcc00, transparent: true, opacity: 0.45, depthWrite: false });
 const BOT_NAMES = ['Kairo', 'Vex', 'Sora', 'Nyx', 'Raze', 'Viper', 'Omen', 'Jett', 'Reyna', 'Cypher'];
@@ -4800,6 +4802,7 @@ for (let i = 0; i < 10; i++) {
   const fbPantsMat = attachOutlineShader(M_AGENT.pants.clone(), outlineU);
   const fbSkinMat = attachOutlineShader(M_AGENT.skin.clone(), outlineU);
   const fbVisorMat = attachOutlineShader(M_AGENT.visor.clone(), outlineU);
+  fbVisorMat.userData._isVisor = true;
   const fbRifleMat = attachOutlineShader(M_AGENT.rifle.clone(), outlineU);
   const torso = new T.Mesh(GEO_A.torso, fbCoatMat); torso.position.set(0, 1.08, 0); torso.castShadow = true; rig.add(torso);
   const vest = new T.Mesh(GEO_A.vest, fbVestMat); vest.position.set(0, 1.12, 0.01); rig.add(vest);
@@ -4842,14 +4845,18 @@ for (let i = 0; i < 10; i++) {
 
   const a = {
     slot: i, active: false, id: '', name: 'Bot', isBot: true, isMe: false, team: 1,
-    g, rig, legL: legLPiv, legR: legRPiv, armL, armR, fitArmFn: _fitArm, flashFx: fg, corePack, parts: [hbHead, hbBody, hbLegs],
+    g, rig, legL: legLPiv, legR: legRPiv, armL, armR, fitArmFn: _fitArm, flashFx: fg, corePack,
+    hbHead, hbBody, hbLegs, parts: [hbHead, hbBody, hbLegs],
     coatMeshes: [torso, armL, armR], accentMeshes: [shL, shR, hair], rf, rfAcc,
-    fbCoatMat, fbAccentMat, outlineU, outlineCheckT: i * 0.007, outlineOn: false, inLOS: false,
+    fbCoatMat, fbAccentMat, fbVisorMat, outlineU, outlineCheckT: i * 0.007, outlineOn: false, inLOS: false,
     visMeshes: [torso, vest, shL, shR, head, visor, hair, legL, legR, armL, armR, rf, rfAcc],
-    hp: 100, shield: 0, down: 0, fallT: 0, respawnT: 0, stride: Math.random() * 6, _lastStepIdx: undefined,
-    silent: false, noisy: 0,
-    glbMesh: null, glbKind: '', glbTeamRing: null, glbTeamMats: null,
-    armBones: null, weaponSocket: null, weaponSocketInvScale: 1,
+    hp: 100, shield: 0, down: 0, fallT: 0, elimPulseT: 0, respawnT: 0, stride: Math.random() * 6, _lastStepIdx: undefined,
+    silent: false, noisy: 0, crouch: 0, _crouchVis: 0, _lastCrouchHb: 0,
+    _flinch: 0, _flinchHead: 0, _flinchDir: 1, _leanVis: 0, _spdVis: 0, _bobVis: 0,
+    _prevX: 0, _prevZ: 0, _vxS: 0, _vzS: 0,
+    _fallPitchTarget: -1.48, _fallRoll: 0.18, _fallDirX: 0, _fallDirZ: -1,
+    glbMesh: null, glbKind: '', _glbTeamEnemy: null, glbTeamRing: null, glbTeamMats: null,
+    armBones: null, weaponSocket: null, weaponSocketInvScale: 1, visorSocket: null,
     tpWeaponRoot, tpWeaponModel: null, tpWeaponIsGlb: false, tpMuzzlePos: new T.Vector3(0, 0.04, 0.45), tpMuzzleFlash: null, tpFlashT: 0,
     w: 'classic', _shownW: '',
     mixer: null, animActions: null, animState: '',
@@ -4880,31 +4887,46 @@ function styleActor(a) {
   if (a.fbCoatMat) {
     a.fbCoatMat.color.copy(coatSrc.color);
     a.fbCoatMat.emissive.copy(coatSrc.emissive);
+    if ('emissiveIntensity' in a.fbCoatMat) a.fbCoatMat.emissiveIntensity = coatSrc.emissiveIntensity;
     a.fbCoatMat.depthTest = !(isEnemy && scanOn);
     a.coatMeshes.forEach(m => m.material = a.fbCoatMat);
   } else a.coatMeshes.forEach(m => m.material = coatSrc);
   if (a.fbAccentMat) {
     a.fbAccentMat.color.copy(accSrc.color);
     a.fbAccentMat.emissive.copy(accSrc.emissive);
+    if ('emissiveIntensity' in a.fbAccentMat) a.fbAccentMat.emissiveIntensity = accSrc.emissiveIntensity;
     a.fbAccentMat.depthTest = !(isEnemy && scanOn);
     a.accentMeshes.forEach(m => m.material = a.fbAccentMat);
   } else a.accentMeshes.forEach(m => m.material = accSrc);
-  if (!isEnemy) { a.inLOS = false; if (a.outlineU) { a.outlineOn = false; a.outlineU.value = 0; } }
+  if (a.fbVisorMat) {
+    a.fbVisorMat.color.setHex(isEnemy ? 0x240c0c : 0x0c2832);
+    a.fbVisorMat.emissive.setHex(isEnemy ? 0xff4d4d : 0x66f0ff);
+    a.fbVisorMat.emissiveIntensity = isEnemy ? 0.80 : 0.88;
+    a.fbVisorMat.userData._baseEmissiveHex = isEnemy ? 0xff4d4d : 0x66f0ff;
+    a.fbVisorMat.userData._baseEmissiveIntensity = isEnemy ? 0.80 : 0.88;
+  }
+  if (!isEnemy || a.down) { a.inLOS = false; if (a.outlineU) { a.outlineOn = false; a.outlineU.value = 0; } }
   if (a.rfAcc) a.rfAcc.visible = false;
   if (a.rf) a.rf.visible = false;
   if (a.glbTeamRing) {
-    a.glbTeamRing.visible = !isEnemy;
+    a.glbTeamRing.visible = !isEnemy && !a.down;
     if (a.glbTeamRing.material && a.glbTeamRing.material.color) a.glbTeamRing.material.color.copy(glow.color);
   }
   if (a.glbTeamMats) {
-    const rimHex = isEnemy ? 0x3b0b08 : 0x062d2a;
     a.glbTeamMats.forEach(mt => {
-      if (mt && mt.emissive) {
+      if (!mt || !mt.emissive) return;
+      if (mt.userData && mt.userData._isVisor) {
+        const vHex = mt.userData._baseEmissiveHex != null ? mt.userData._baseEmissiveHex : (isEnemy ? 0xff4d4d : 0x66f0ff);
+        mt.emissive.setHex(vHex);
+        if ('emissiveIntensity' in mt) mt.emissiveIntensity = mt.userData._baseEmissiveIntensity != null ? mt.userData._baseEmissiveIntensity : (isEnemy ? 0.78 : 0.88);
+      } else {
+        const rimHex = (mt.userData && mt.userData._baseEmissiveHex != null) ? mt.userData._baseEmissiveHex : (isEnemy ? 0x260606 : 0x052028);
         mt.emissive.setHex(rimHex);
-        if ('emissiveIntensity' in mt) mt.emissiveIntensity = isEnemy ? 0.34 : 0.28;
+        if ('emissiveIntensity' in mt) mt.emissiveIntensity = (mt.userData && mt.userData._baseEmissiveIntensity != null) ? mt.userData._baseEmissiveIntensity : (isEnemy ? 0.20 : 0.22);
       }
     });
   }
+  if (a.down && a.tpMuzzleFlash) { a.tpMuzzleFlash.visible = false; a.tpFlashT = 0; }
   if (typeof setActorHeldWeapon === 'function' && a.active) {
     setActorHeldWeapon(a, a.w || a.gunId || 'classic', false);
   }
@@ -5717,7 +5739,7 @@ function syncClientLoadout() {
 function sendImmediateWeaponSync() {
   if (NET.role !== 'client' || menu || hp <= 0) return;
   const eqW = (typeof W !== 'undefined' && W[cur] && W[cur].id) ? W[cur].id : 'classic';
-  netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, w: eqW, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
+  netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch: (crouch || keys.KeyC) ? 1 : 0, cur, w: eqW, moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
 }
 function renderEqStrip() {
   const el = $('eqStrip'); if (!el) return;
@@ -6814,6 +6836,7 @@ function _findActorArmBones(root) {
   };
   const bones = {
     chest:  pick('Chest', 'Spine2', 'mixamorigSpine2', 'spine.002'),
+    head:   pick('Head', 'mixamorigHead', 'head'),
     shR:    pick('Shoulder.R', 'ShoulderR', 'RightShoulder', 'mixamorigRightShoulder', 'shoulder.R'),
     uArmR:  pick('UpperArm.R', 'UpperArmR', 'RightArm', 'mixamorigRightArm', 'upper_arm.R'),
     lArmR:  pick('LowerArm.R', 'LowerArmR', 'RightForeArm', 'mixamorigRightForeArm', 'forearm.R'),
@@ -6824,6 +6847,356 @@ function _findActorArmBones(root) {
     wristL: pick('Wrist.L', 'WristL', 'LeftHand', 'mixamorigLeftHand', 'hand.L')
   };
   return (bones.uArmR && bones.lArmR && bones.wristR) ? bones : null;
+}
+
+// =========================================================================
+// PASS C: CONTACT SHADOWS (1 DRAW CALL), PBR ARMOR/VISOR & COMBAT MOTION
+// =========================================================================
+const _pcMat4 = new T.Matrix4();
+const _pcPos = new T.Vector3();
+const _pcQuat = new T.Quaternion();
+const _pcScl = new T.Vector3();
+const _pcTmpQ = new T.Quaternion();
+const _pcEul = new T.Euler(0, 0, 0, 'YXZ');
+const _pcVisorScale = new T.Vector3(CHAR_SCALE, CHAR_SCALE, CHAR_SCALE);
+const _pcWS1 = new T.Vector3();
+const _pcWS2 = new T.Vector3();
+const _pcHeadOffRig = new T.Vector3(0, 0.134, -0.014);
+const _pcZeroMat = new T.Matrix4().makeScale(0, 0, 0);
+const PC_FALL_DUR = 0.48;
+const PC_SETTLE_DUR = 1.80;
+const PC_DEATH_TOTAL = PC_FALL_DUR + PC_SETTLE_DUR; // 2.28s total collapse + brief grounded settle
+
+// 1) Grounded Soft Radial Foot Contact Shadows (1 InstancedMesh, 10 slots, ALL quality tiers)
+function _makeContactShadowTex() {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  const cx = cv.getContext('2d');
+  cx.clearRect(0, 0, 128, 128);
+  const g = cx.createRadialGradient(64, 64, 6, 64, 64, 62);
+  g.addColorStop(0.00, 'rgba(12, 16, 22, 0.64)');
+  g.addColorStop(0.32, 'rgba(12, 16, 22, 0.44)');
+  g.addColorStop(0.64, 'rgba(12, 16, 22, 0.18)');
+  g.addColorStop(0.88, 'rgba(12, 16, 22, 0.04)');
+  g.addColorStop(1.00, 'rgba(12, 16, 22, 0.00)');
+  cx.fillStyle = g;
+  cx.fillRect(0, 0, 128, 128);
+  const tx = new T.CanvasTexture(cv);
+  tx.needsUpdate = true;
+  return tx;
+}
+const _contactShadowTex = _makeContactShadowTex();
+const _contactShadowGeo = new T.PlaneGeometry(1.18, 1.02);
+_contactShadowGeo.rotateX(-Math.PI / 2);
+const _csAlphaArr = new Float32Array(10);
+_csAlphaArr.fill(1.0);
+const _csAlphaAttr = new T.InstancedBufferAttribute(_csAlphaArr, 1);
+_contactShadowGeo.setAttribute('aCSAlpha', _csAlphaAttr);
+const _contactShadowMat = new T.MeshBasicMaterial({
+  map: _contactShadowTex,
+  transparent: true,
+  opacity: 1.0,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -4
+});
+_contactShadowMat.customProgramCacheKey = () => 'ovl_cs_alpha_v1';
+_contactShadowMat.onBeforeCompile = shader => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float aCSAlpha;\nvarying float vCSAlpha;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCSAlpha = aCSAlpha;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vCSAlpha;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vCSAlpha;');
+};
+const _contactShadowInst = new T.InstancedMesh(_contactShadowGeo, _contactShadowMat, 10);
+for (let i = 0; i < 10; i++) _contactShadowInst.setMatrixAt(i, _pcZeroMat);
+_contactShadowInst.instanceMatrix.needsUpdate = true;
+_contactShadowInst.frustumCulled = false;
+_contactShadowInst.renderOrder = 1;
+_contactShadowInst.visible = false;
+S.add(_contactShadowInst);
+
+// 2) Ally Curved Glowing Visor Strip (1 InstancedMesh, 10 slots, <= 1 draw call; enemy.glb uses its native Visor mesh)
+const _visorBarGeo = new T.CylinderGeometry(0.120, 0.120, 0.036, 10, 1, true, -0.96, 1.92);
+const _visorBarMat = new T.MeshStandardMaterial({
+  color: 0x0b2a34,
+  emissive: 0x66f0ff,
+  emissiveIntensity: 0.90,
+  roughness: 0.16,
+  metalness: 0.72,
+  envMapIntensity: 1.15,
+  side: T.DoubleSide
+});
+const _visorBarInst = new T.InstancedMesh(_visorBarGeo, _visorBarMat, 10);
+for (let i = 0; i < 10; i++) _visorBarInst.setMatrixAt(i, _pcZeroMat);
+_visorBarInst.instanceMatrix.needsUpdate = true;
+_visorBarInst.frustumCulled = false;
+_visorBarInst.renderOrder = 2;
+_visorBarInst.visible = false;
+S.add(_visorBarInst);
+
+// 3) Calibrate GLB PBR materials for Style 3 matte-cloth vs satin-metal armor contrast + visor glow
+function calibrateActorGlbMaterial(mt, slotKey, isEnemy) {
+  if (!mt || !mt.isMaterial) return;
+  if (mt.map) mt.map.encoding = T.sRGBEncoding;
+  const n = String(mt.name || '').toLowerCase();
+  mt.userData = mt.userData || {};
+  mt.userData._isVisor = false;
+  let baseEmHex = isEnemy ? 0x260606 : 0x052028;
+  let baseEmInt = isEnemy ? 0.20 : 0.22;
+
+  if (slotKey === 'enemy' || n.includes('swat') || n === 'visor' || n === 'skin') {
+    if (n.includes('visor')) {
+      mt.userData._isVisor = true;
+      if (mt.color) mt.color.setHex(isEnemy ? 0x240c0c : 0x0b2630);
+      baseEmHex = isEnemy ? 0xff4d4d : 0x66f0ff;
+      baseEmInt = isEnemy ? 0.78 : 0.88;
+      if ('roughness' in mt) mt.roughness = 0.16;
+      if ('metalness' in mt) mt.metalness = 0.82;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 1.25;
+    } else if (n === 'skin') {
+      if ('roughness' in mt) mt.roughness = 0.86;
+      if ('metalness' in mt) mt.metalness = 0.02;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 0.25;
+      baseEmHex = 0x160c08; baseEmInt = 0.08;
+    } else if (n.includes('black')) {
+      // Undersuit / cloth / boots / gloves: clean matte tactical finish
+      if (mt.color) mt.color.setHex(0x242225);
+      if ('roughness' in mt) mt.roughness = 0.88;
+      if ('metalness' in mt) mt.metalness = 0.04;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 0.35;
+    } else {
+      // Chest, shoulder, helmet & shin armor plates: crisp satin/metallic finish
+      if (mt.color) mt.color.setHex(isEnemy ? 0x622f2f : 0x2e6474);
+      if ('roughness' in mt) mt.roughness = 0.36;
+      if ('metalness' in mt) mt.metalness = 0.58;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 1.05;
+    }
+  } else {
+    // ally.glb (SpaceSuit)
+    if (n.includes('maindark')) {
+      // Undersuit / cloth / boots / gloves: clean matte tactical finish
+      if (mt.color) mt.color.setHex(0x243038);
+      if ('roughness' in mt) mt.roughness = 0.86;
+      if ('metalness' in mt) mt.metalness = 0.04;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 0.35;
+    } else if (n === 'grey') {
+      // Helmet dark shell / inner trim
+      if (mt.color) mt.color.setHex(0x2a353d);
+      if ('roughness' in mt) mt.roughness = 0.84;
+      if ('metalness' in mt) mt.metalness = 0.04;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 0.35;
+    } else if (n.includes('light_accent')) {
+      // Shoulder/chest/helmet trim: unmistakable cool teal-cyan for Allies (muted crimson if enemy fallback)
+      if (mt.color) mt.color.setHex(isEnemy ? 0x9b3632 : 0x3ba8bc);
+      if ('roughness' in mt) mt.roughness = 0.34;
+      if ('metalness' in mt) mt.metalness = 0.62;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 1.05;
+    } else if (n.includes('light')) {
+      // Light armor plates: crisp cool slate-white for Allies
+      if (mt.color) mt.color.setHex(isEnemy ? 0x7c6e6c : 0xcbdde3);
+      if ('roughness' in mt) mt.roughness = 0.36;
+      if ('metalness' in mt) mt.metalness = 0.48;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 1.05;
+    } else {
+      // SciFi_Main chest/shoulder/shin armor plates
+      if (mt.color) mt.color.setHex(isEnemy ? 0x592b2b : 0x2e6474);
+      if ('roughness' in mt) mt.roughness = 0.38;
+      if ('metalness' in mt) mt.metalness = 0.56;
+      if ('envMapIntensity' in mt) mt.envMapIntensity = 1.05;
+    }
+  }
+  if (mt.emissive) {
+    mt.emissive.setHex(baseEmHex);
+    if ('emissiveIntensity' in mt) mt.emissiveIntensity = baseEmInt;
+  }
+  mt.userData._baseEmissiveHex = baseEmHex;
+  mt.userData._baseEmissiveIntensity = baseEmInt;
+  mt.depthTest = true;
+}
+
+function syncActorHitboxes(a, crouchOn) {
+  const c = crouchOn ? 1 : 0;
+  if (a._lastCrouchHb === c || !a.hbHead || !a.hbBody || !a.hbLegs) return;
+  a._lastCrouchHb = c;
+  if (c) {
+    // Contiguous crouched silhouette: legs [0..0.58], body [0.58..1.14], head [1.14..1.46]
+    a.hbLegs.position.y = 0.29; a.hbLegs.scale.y = 0.69;
+    a.hbBody.position.y = 0.86; a.hbBody.scale.y = 0.875;
+    a.hbHead.position.y = 1.30; a.hbHead.scale.y = 1.0;
+  } else {
+    // Contiguous standing silhouette: legs [0..0.84], body [0.84..1.48], head [1.48..1.80]
+    a.hbLegs.position.y = 0.42; a.hbLegs.scale.y = 1.0;
+    a.hbBody.position.y = 1.16; a.hbBody.scale.y = 1.0;
+    a.hbHead.position.y = 1.64; a.hbHead.scale.y = 1.0;
+  }
+}
+
+function triggerActorFlinch(a, isHS) {
+  if (!a || a.down) return;
+  a._flinch = isHS ? 1.0 : Math.min(1.0, (a._flinch || 0) + 0.78);
+  if (isHS) a._flinchHead = 1.0;
+  a._flinchDir = (Math.random() < 0.5 ? -1 : 1);
+}
+
+function setActorHitboxesEnabled(a, enabled) {
+  const fn = enabled ? _meshRaycast : _noopRaycast;
+  if (a.hbHead) { a.hbHead.visible = enabled; a.hbHead.raycast = fn; }
+  if (a.hbBody) { a.hbBody.visible = enabled; a.hbBody.raycast = fn; }
+  if (a.hbLegs) { a.hbLegs.visible = enabled; a.hbLegs.raycast = fn; }
+}
+
+function markActorDead(a, shotFromX, shotFromZ, isHS) {
+  if (!a) return;
+  a.hp = 0; a.shield = 0; a.down = 1; a.fallT = 0.001;
+  a.tpFlashT = 0;
+  a._flinch = 0; a._flinchHead = 0; a._leanVis = 0; a._bobVis = 0;
+  // INSTANT hitbox, outline, ground ring, and FX disable so corpses never block bullets or distract aim
+  setActorHitboxesEnabled(a, false);
+  a.inLOS = false; a.outlineOn = false;
+  if (a.outlineU) a.outlineU.value = 0;
+  if (a.glbTeamRing) a.glbTeamRing.visible = false;
+  if (a.tpMuzzleFlash) a.tpMuzzleFlash.visible = false;
+  if (a.flashFx) a.flashFx.visible = false;
+  if (a.corePack) a.corePack.visible = false;
+  // Compute fall direction away from the killing shot in actor-local space
+  const ry = a.g.rotation.y;
+  let dx = 0, dz = -1;
+  if (Number.isFinite(shotFromX) && Number.isFinite(shotFromZ)) {
+    const rx = a.g.position.x - shotFromX, rz = a.g.position.z - shotFromZ;
+    const len = Math.hypot(rx, rz);
+    if (len > 0.01) { dx = rx / len; dz = rz / len; }
+  } else {
+    dx = -Math.sin(ry); dz = -Math.cos(ry);
+  }
+  const fDot = dx * Math.sin(ry) + dz * Math.cos(ry); // +1 = shot pushed actor forward, -1 = backward
+  const sDot = -dx * Math.cos(ry) + dz * Math.sin(ry); // +1 = actor right
+  a._fallPitchTarget = (fDot > 0.35 ? 1.44 : -1.48) * (isHS ? 1.03 : 1.0);
+  const sideBias = sDot * 0.34;
+  a._fallRoll = Math.max(-0.46, Math.min(0.46, sideBias + (Math.random() - 0.5) * 0.24));
+  a._fallDirX = dx;
+  a._fallDirZ = dz;
+  // Stop any conflicting death clip so procedural directional collapse owns the fall cleanly
+  if (a.mixer && a.animActions && a.animActions.idle && a.animState === 'death') {
+    a.animActions.death.stop();
+    a.animActions.idle.reset().play();
+    a.animState = 'idle';
+  }
+}
+
+function resetActorAlive(a) {
+  if (!a) return;
+  a.hp = 100; a.down = 0; a.fallT = 0; a.elimPulseT = 0; a.respawnT = 0;
+  a.crouch = 0; a._crouchVis = 0; a._lastCrouchHb = -1;
+  a._flinch = 0; a._flinchHead = 0; a._leanVis = 0; a._spdVis = 0; a._bobVis = 0;
+  a._vxS = 0; a._vzS = 0; a._prevX = a.g.position.x; a._prevZ = a.g.position.z;
+  a.tpFlashT = 0;
+  a.inLOS = false; a.outlineOn = false;
+  if (a.outlineU) a.outlineU.value = 0;
+  setActorHitboxesEnabled(a, true);
+  syncActorHitboxes(a, 0);
+  a.rig.rotation.set(0, 0, 0);
+  a.rig.position.set(0, 0, 0);
+  a.rig.scale.setScalar(CHAR_SCALE);
+  a.legL.rotation.x = 0; a.legR.rotation.x = 0;
+  if (a.tpMuzzleFlash) a.tpMuzzleFlash.visible = false;
+  if (a.flashFx) a.flashFx.visible = false;
+  if (a.glbMesh) { a.glbMesh.position.y = 0; a.glbMesh.rotation.z = 0; }
+  if (a.mixer && a.animActions && a.animActions.idle) {
+    if (a.animActions.death) a.animActions.death.stop();
+    if (a.animActions.run) a.animActions.run.stop();
+    if (a.animActions.walk) a.animActions.walk.stop();
+    a.animActions.idle.reset().setEffectiveWeight(1).play();
+    a.animState = 'idle';
+    a.mixer.update(0);
+  }
+  const isEn = isFFA() || a.team !== myTeam;
+  if (a.glbTeamRing) a.glbTeamRing.visible = !isEn && a.active;
+  if (a.fbCoatMat && a.fbCoatMat.emissive) {
+    const coatSrc = isEn ? M_AGENT.enCoat : M_AGENT.allyCoat;
+    a.fbCoatMat.emissive.copy(coatSrc.emissive);
+    if ('emissiveIntensity' in a.fbCoatMat) a.fbCoatMat.emissiveIntensity = coatSrc.emissiveIntensity;
+  }
+  if (a.glbTeamMats) {
+    for (let mi = 0; mi < a.glbTeamMats.length; mi++) {
+      const mt = a.glbTeamMats[mi];
+      if (!mt || !mt.emissive) continue;
+      if (mt.userData && mt.userData._baseEmissiveHex != null) mt.emissive.setHex(mt.userData._baseEmissiveHex);
+      if ('emissiveIntensity' in mt) mt.emissiveIntensity = (mt.userData && mt.userData._baseEmissiveIntensity != null) ? mt.userData._baseEmissiveIntensity : 0.22;
+    }
+  }
+}
+
+function hidePassCPools() {
+  _contactShadowInst.visible = false;
+  _visorBarInst.visible = false;
+}
+
+function updatePassCVisuals() {
+  if (menu) { hidePassCPools(); return; }
+  let csCount = 0, vbCount = 0;
+  for (let i = 0; i < 10; i++) {
+    const a = actorPool[i];
+    if (!a || !a.active || !a.g.visible || (a.down && a.fallT <= 0)) {
+      _contactShadowInst.setMatrixAt(i, _pcZeroMat);
+      _visorBarInst.setMatrixAt(i, _pcZeroMat);
+      _csAlphaArr[i] = 0;
+      continue;
+    }
+    const ax = a.g.position.x, ay = a.g.position.y, az = a.g.position.z;
+    const groundY = getFloorY(ax, az, ay);
+    const heightAboveGround = Math.max(0, ay - groundY);
+    let sx = 0.86, sz = 0.78, alpha = 1.0, offX = 0, offZ = 0, rotY = a.g.rotation.y;
+
+    if (a.down && a.fallT > 0) {
+      const fallP = Math.min(1, a.fallT / PC_FALL_DUR);
+      const easeF = fallP * (2 - fallP);
+      // Elongate shadow slightly along fallen torso direction and fade smoothly during end of settle
+      sx = 0.86 + 0.08 * easeF;
+      sz = 0.78 + 0.82 * easeF;
+      offX = (a._fallDirX || 0) * 0.42 * easeF;
+      offZ = (a._fallDirZ || 0) * 0.42 * easeF;
+      rotY = Math.atan2(a._fallDirX || 0, a._fallDirZ || -1);
+      const fadeOut = a.fallT > (PC_DEATH_TOTAL - 0.45) ? Math.max(0, 1 - (a.fallT - (PC_DEATH_TOTAL - 0.45)) / 0.45) : 1.0;
+      alpha = 0.88 * fadeOut;
+      sx *= (0.55 + 0.45 * fadeOut);
+      sz *= (0.55 + 0.45 * fadeOut);
+    } else {
+      const jScale = Math.max(0.45, 1.0 - heightAboveGround * 0.35);
+      const cBoost = 1.0 + 0.08 * (a._crouchVis || 0);
+      sx = 0.86 * jScale * cBoost;
+      sz = 0.78 * jScale * cBoost;
+      alpha = Math.max(0.28, 1.0 - heightAboveGround * 0.28);
+    }
+    _pcPos.set(ax + offX, groundY + 0.022, az + offZ);
+    _pcEul.set(0, rotY, 0);
+    _pcQuat.setFromEuler(_pcEul);
+    _pcScl.set(sx, 1, sz);
+    _pcMat4.compose(_pcPos, _pcQuat, _pcScl);
+    _contactShadowInst.setMatrixAt(i, _pcMat4);
+    _csAlphaArr[i] = alpha;
+    csCount++;
+
+    // Ally curved visor strip (1 single draw call for all visible ally.glb actors; enemy.glb uses native Visor mesh)
+    const isEnemy = isFFA() || a.team !== myTeam;
+    if (a.visorSocket && a.glbKind === 'ally' && !isEnemy) {
+      a.g.updateMatrixWorld(true);
+      a.visorSocket.matrixWorld.decompose(_pcPos, _pcQuat, _pcScl);
+      const cV = a._crouchVis || 0;
+      _pcScl.set(CHAR_SCALE * (1 + 0.05 * cV), CHAR_SCALE * (1 - 0.24 * cV), CHAR_SCALE * (1 + 0.05 * cV));
+      _pcMat4.compose(_pcPos, _pcQuat, _pcScl);
+      _visorBarInst.setMatrixAt(i, _pcMat4);
+      vbCount++;
+    } else {
+      _visorBarInst.setMatrixAt(i, _pcZeroMat);
+    }
+  }
+  _contactShadowInst.instanceMatrix.needsUpdate = true;
+  _csAlphaAttr.needsUpdate = true;
+  _contactShadowInst.visible = csCount > 0;
+  _visorBarInst.instanceMatrix.needsUpdate = true;
+  _visorBarInst.visible = vbCount > 0;
 }
 
 function _aimBoneLocalY(bone, rigQ, dirRig) {
@@ -6863,7 +7236,11 @@ function syncActorGlbModel(a, isEnemy) {
   const pick = getAgentTemplateFor(isEnemy);
   if (!pick) return;
   if (a.glbMesh && a.glbKind === pick.key) {
-    if (a.glbTeamRing) a.glbTeamRing.visible = !isEnemy;
+    if (a._glbTeamEnemy !== isEnemy && a.glbTeamMats) {
+      a._glbTeamEnemy = isEnemy;
+      a.glbTeamMats.forEach(mt => calibrateActorGlbMaterial(mt, pick.key, isEnemy));
+    }
+    if (a.glbTeamRing) a.glbTeamRing.visible = !isEnemy && !a.down;
     return;
   }
   // Detach tpWeaponRoot safely before replacing old glbMesh so we never destroy it
@@ -6873,6 +7250,7 @@ function syncActorGlbModel(a, isEnemy) {
     a.tpWeaponRoot.rotation.set(0, 0, 0);
   }
   a.weaponSocket = null;
+  a.visorSocket = null;
   a.armBones = null;
   if (a.glbMesh) { a.rig.remove(a.glbMesh); a.glbMesh = null; }
   if (a.mixer) { try { a.mixer.stopAllAction(); } catch (_) {} a.mixer = null; a.animActions = null; a.animState = ''; }
@@ -6888,8 +7266,7 @@ function syncActorGlbModel(a, isEnemy) {
       const clonedArr = srcArr.map(mt => {
         if (!mt || !mt.clone) return mt;
         const c = mt.clone();
-        if ('envMapIntensity' in c) c.envMapIntensity = 1.1;
-        c.depthTest = true;
+        calibrateActorGlbMaterial(c, pick.key, isEnemy);
         if (typeof attachOutlineShader === 'function' && a.outlineU) attachOutlineShader(c, a.outlineU);
         teamMats.push(c);
         return c;
@@ -6900,11 +7277,12 @@ function syncActorGlbModel(a, isEnemy) {
   a.rig.add(clone);
   a.glbMesh = clone;
   a.glbKind = pick.key;
+  a._glbTeamEnemy = isEnemy;
   a.glbTeamMats = teamMats;
   setupActorAnimations(a, clone, pick.data.animations);
   // Hide all fallback procedural limbs/boxes (including rf & rfAcc) while keeping hitboxes, corePack, flashFx & real 3P weapon intact
   a.visMeshes.forEach(m => { m.visible = false; });
-  // Locate arm/hand bones & mount dedicated weaponSocket on right-hand bone with exact scale compensation
+  // Locate arm/hand/chest/head bones & mount dedicated weaponSocket on right-hand bone with exact scale compensation
   const armBones = _findActorArmBones(clone);
   a.armBones = armBones;
   if (armBones && armBones.wristR) {
@@ -6923,6 +7301,20 @@ function syncActorGlbModel(a, isEnemy) {
     a.tpWeaponRoot.rotation.set(0, 0, 0);
     ws.add(a.tpWeaponRoot);
   }
+  // Mount visorSocket anchor on ally.glb Head bone (drives single InstancedMesh visor strip; enemy.glb uses native Visor mesh)
+  if (pick.key === 'ally' && armBones && armBones.head) {
+    a.rig.updateMatrixWorld(true);
+    armBones.head.getWorldPosition(_pcWS1);
+    a.rig.worldToLocal(_pcWS1);
+    _pcWS1.add(_pcHeadOffRig);
+    a.rig.localToWorld(_pcWS1);
+    armBones.head.worldToLocal(_pcWS1);
+    const vs = new T.Group();
+    vs.name = 'visorSocket';
+    vs.position.copy(_pcWS1);
+    armBones.head.add(vs);
+    a.visorSocket = vs;
+  }
   const glow = isEnemy ? M_AGENT.rifleGlowE : M_AGENT.rifleGlowA;
   if (!a.glbTeamRing) {
     const rMat = glow.clone(); rMat.transparent = true; rMat.opacity = 0.85; rMat.depthWrite = false; rMat.polygonOffset = true; rMat.polygonOffsetFactor = -2;
@@ -6933,8 +7325,8 @@ function syncActorGlbModel(a, isEnemy) {
     a.rig.add(ring);
     a.glbTeamRing = ring;
   } else if (a.glbTeamRing.material && a.glbTeamRing.material.color) a.glbTeamRing.material.color.copy(glow.color);
-  // Keep clean ground ring under teammates only; enemies use the LOS crimson outline
-  a.glbTeamRing.visible = !isEnemy;
+  // Keep clean ground ring under living teammates only; enemies use the LOS crimson outline
+  a.glbTeamRing.visible = !isEnemy && !a.down;
   if (a.active) setActorHeldWeapon(a, a.w || a.gunId || 'classic', true);
 }
 
@@ -6947,30 +7339,82 @@ function updateActorAnim(a, dt) {
     a.tpFlashT -= dt;
     if (a.tpFlashT <= 0 && a.tpMuzzleFlash) { a.tpFlashT = 0; a.tpMuzzleFlash.visible = false; }
   }
+  if (a.down) {
+    if (a.tpMuzzleFlash && a.tpMuzzleFlash.visible) { a.tpMuzzleFlash.visible = false; a.tpFlashT = 0; }
+    return;
+  }
+  // Smooth framerate-independent crouch height compression & hitbox synchronization
+  const cTarget = a.crouch ? 1 : 0;
+  a._crouchVis += (cTarget - (a._crouchVis || 0)) * (1 - Math.exp(-13 * dt));
+  if (Math.abs(a._crouchVis - cTarget) < 0.002) a._crouchVis = cTarget;
+  const cV = a._crouchVis;
+  syncActorHitboxes(a, cTarget);
+  a.rig.scale.set(CHAR_SCALE * (1 + 0.05 * cV), CHAR_SCALE * (1 - 0.24 * cV), CHAR_SCALE * (1 + 0.05 * cV));
+
+  // Framerate-independent hit-flinch decay (~140ms crisp snap)
+  if (a._flinch > 0) { a._flinch *= Math.exp(-16 * dt); if (a._flinch < 0.005) a._flinch = 0; }
+  if (a._flinchHead > 0) { a._flinchHead *= Math.exp(-14 * dt); if (a._flinchHead < 0.005) a._flinchHead = 0; }
+
+  // Estimate smoothed actor-local velocity for subtle strafe bank (±4.3° max) & stride bob
+  if (dt > 0.0001) {
+    const dx = a.g.position.x - (a._prevX || 0), dz = a.g.position.z - (a._prevZ || 0);
+    if (Math.hypot(dx, dz) < 1.5) {
+      const ivx = dx / dt, ivz = dz / dt;
+      const kv = 1 - Math.exp(-12 * dt);
+      a._vxS += (ivx - a._vxS) * kv;
+      a._vzS += (ivz - a._vzS) * kv;
+    } else {
+      a._vxS = 0; a._vzS = 0;
+    }
+    a._prevX = a.g.position.x; a._prevZ = a.g.position.z;
+  }
+  const hSpd = Math.hypot(a._vxS, a._vzS);
+  const spdNorm = Math.min(1, hSpd / 4.2);
+  a._spdVis += (spdNorm - a._spdVis) * (1 - Math.exp(-10 * dt));
+  const ry = a.g.rotation.y;
+  const rightSpd = -a._vxS * Math.cos(ry) + a._vzS * Math.sin(ry);
+  const leanTarget = (a.moving || hSpd > 0.35) ? Math.max(-0.075, Math.min(0.075, rightSpd * 0.017)) : 0;
+  a._leanVis += (leanTarget - a._leanVis) * (1 - Math.exp(-11 * dt));
+  if (Math.abs(a._leanVis) < 0.0005 && leanTarget === 0) a._leanVis = 0;
+  const bobTarget = (a.mixer && a.animActions) ? (Math.abs(Math.sin(a.stride)) * 0.016 * a._spdVis) : (Math.abs(Math.sin(a.stride)) * 0.042 * a._spdVis);
+  a._bobVis += (bobTarget - a._bobVis) * (1 - Math.exp(-16 * dt));
+
+  // Apply subtle grounded rig motion (lean + crouch posture + stride bob + body flinch)
+  a.rig.position.y = a._bobVis;
+  a.rig.rotation.x = 0.065 * cV - 0.065 * a._flinch;
+  a.rig.rotation.z = a._leanVis + a._flinchDir * 0.032 * a._flinch;
+
   if (!a.glbMesh) return;
   if (a.mixer && a.animActions) {
-    const want = a.down ? 'death' : ((a.moving || (!a.isBot && a.noisy)) ? (a.silent ? 'walk' : 'run') : 'idle');
+    const want = (a.moving || (!a.isBot && a.noisy)) ? (a.silent ? 'walk' : 'run') : 'idle';
     if (want !== a.animState && a.animActions[want]) {
       const prev = a.animActions[a.animState];
       const next = a.animActions[want];
       next.reset();
-      if (want === 'death') { next.setLoop(T.LoopOnce, 1); next.clampWhenFinished = true; }
       next.fadeIn(0.14).play();
       if (prev && prev !== next) prev.fadeOut(0.14);
       a.animState = want;
     }
     a.mixer.update(dt);
-  } else if (!a.down) {
-    // No embedded animations: gentle procedural bob/tilt while moving
-    const activeMov = a.moving || a.noisy;
-    a.glbMesh.position.y = activeMov ? Math.abs(Math.sin(a.stride)) * 0.045 : 0;
-    a.glbMesh.rotation.z = activeMov ? Math.sin(a.stride) * 0.032 : a.glbMesh.rotation.z * 0.85;
-  } else {
-    a.glbMesh.position.y = 0;
-    a.glbMesh.rotation.z = 0;
   }
-  // Apply tactical weapon-holding pose after mixer update so walking legs animate freely while arms hold the gun up
-  if (!a.down && a.armBones) applyActorArmPose(a);
+  // Additive upper-torso & head hit-flinch (applied post-mixer, BEFORE arm weapon pose so hands never drop the gun)
+  const b = a.armBones;
+  if (b && (a._flinch > 0 || a._flinchHead > 0)) {
+    if (b.chest && a._flinch > 0) {
+      _pcEul.set(-0.12 * a._flinch, a._flinchDir * 0.09 * a._flinch, 0);
+      _pcTmpQ.setFromEuler(_pcEul);
+      b.chest.quaternion.multiply(_pcTmpQ);
+    }
+    if (b.head && (a._flinchHead > 0 || a._flinch > 0)) {
+      const hk = Math.max(a._flinchHead, a._flinch * 0.35);
+      _pcEul.set(-0.28 * hk, a._flinchDir * 0.16 * hk, 0);
+      _pcTmpQ.setFromEuler(_pcEul);
+      b.head.quaternion.multiply(_pcTmpQ);
+    }
+    a.rig.updateMatrixWorld(true);
+  }
+  // Apply tactical weapon-holding pose after mixer & flinch so walking legs animate freely while arms hold the gun up
+  if (b) applyActorArmPose(a);
 }
 
 (function loadOptionalGlbAssets() {
@@ -8242,6 +8686,7 @@ function handleHostMsg(pid, msg) {
       const fy = getFloorY(dx, dz, refY + 0.5);
       const dy = Math.max(fy - 0.1, Math.min(fy + 4.5, msg.y));
       a.tx = dx; a.ty = dy; a.tz = dz; a.tyaw = msg.yaw; a.moving = msg.moving ? 1 : 0;
+      a.crouch = msg.crouch ? 1 : 0;
       a.silent = msg.silent !== undefined ? !!msg.silent : !msg.noisy;
       a.noisy = msg.noisy ? 1 : (!a.silent && a.moving ? 1 : 0);
       a.g.position.set(dx, dy, dz); a.g.rotation.y = msg.yaw + Math.PI;
@@ -8390,7 +8835,7 @@ function handleClientMsg(msg) {
     if (msg.gb !== undefined) garageBreached = !!msg.gb;
     if (msg.gc !== undefined) garageCdT = msg.gc;
     for (const row of msg.e) {
-      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE, wE] = row;
+      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE, wE, crouchE] = row;
       if (id === myId) {
         const wasAlive = hp > 0;
         if (hpE < hp || (shdE != null && shdE < shield)) {
@@ -8409,19 +8854,24 @@ function handleClientMsg(msg) {
       } else {
         const a = activeActors.find(q => q.id === id);
         if (a) {
+          const prevHp = a.hp, prevShd = a.shield || 0;
           const [sx, sz] = depenetrateSolidXZ(x, z, Number.isFinite(y) ? y : a.g.position.y, RAD, 0.52);
           const sfy = getFloorY(sx, sz, (Number.isFinite(y) ? y : a.g.position.y) + 0.5);
           const sy = Number.isFinite(y) ? Math.max(sfy - 0.1, Math.min(sfy + 4.5, y)) : sfy;
           a.tx = sx; a.ty = sy; a.tz = sz; a.tyaw = yawE; a.hp = hpE; if (shdE != null) a.shield = shdE;
           a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE; a.noisy = noisyE ? 1 : 0;
           a.silent = silentE !== undefined ? !!silentE : !noisyE;
+          if (crouchE !== undefined) a.crouch = crouchE ? 1 : 0;
           if (concE != null) a.concuss = concE;
           if (wE && GUNS[wE]) {
             a.w = wE;
             if (a._shownW !== wE) setActorHeldWeapon(a, wE);
           }
-          if (downE && !a.down) { a.down = 1; a.fallT = 0.001; spawnEliminationVfx(a, false); }
-          else if (!downE && a.down) { a.down = 0; a.fallT = 0; a.elimPulseT = 0; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0); a.g.visible = true; }
+          if (!downE && !a.down && (hpE < prevHp || (shdE != null && shdE < prevShd))) {
+            triggerActorFlinch(a, (prevHp - hpE) >= 60);
+          }
+          if (downE && !a.down) { markActorDead(a, NaN, NaN, false); spawnEliminationVfx(a, false); }
+          else if (!downE && a.down) { resetActorAlive(a); a.g.visible = true; }
         }
       }
     }
@@ -10932,7 +11382,7 @@ function pickFarthestDMSpawn(excludeId) {
 }
 
 function bindRoster(roster) {
-  actorPool.forEach(a => { a.active = false; a.g.visible = false; a.down = 0; a.fallT = 0; a.kills = 0; a.hp = 100; });
+  actorPool.forEach(a => { a.active = false; resetActorAlive(a); a.g.visible = false; a.kills = 0; });
   activeActors = [];
   let poolIdx = 0;
   for (const r of roster) {
@@ -10942,8 +11392,7 @@ function bindRoster(roster) {
     } else if (poolIdx < actorPool.length) {
       const a = actorPool[poolIdx++];
       a.active = true; a.id = r.id; a.name = r.name; a.team = r.team; a.isBot = !!r.isBot; a.isMe = false;
-      a.hp = 100; a.down = 0; a.fallT = 0; a.kills = 0; a.respawnT = 0;
-      a.g.visible = true; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0);
+      a.kills = 0; resetActorAlive(a); a.g.visible = true;
       styleActor(a);
       activeActors.push(a);
     }
@@ -11060,8 +11509,8 @@ function startRoundHost(skipBroadcast = false) {
       else {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = syaw + Math.PI; ent.tyaw = syaw;
-        ent.hp = 100; ent.down = 0; ent.fallT = 0; ent.respawnT = 0; ent.g.visible = true;
-        ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null;
+        resetActorAlive(ent); ent.g.visible = true;
+        ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null;
         if (ent.isBot) runBotBuy(ent, n, i, true);
         else setActorHeldWeapon(ent, ent.w || ent.gunId || 'vandal');
         weapons[ent.id] = ent.w || 'vandal';
@@ -11085,8 +11534,8 @@ function startRoundHost(skipBroadcast = false) {
       else {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = isA ? Math.PI : 0; ent.tyaw = syaw;
-        ent.hp = 100; ent.shield = (n >= 1 && ent.isBot) ? 25 : 0; ent.down = 0; ent.fallT = 0; ent.g.visible = true;
-        ent.rig.rotation.set(0, 0, 0); ent.rig.position.set(0, 0, 0); ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent.holdT = 0;
+        resetActorAlive(ent); ent.shield = (n >= 1 && ent.isBot) ? 25 : 0; ent.g.visible = true;
+        ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent.holdT = 0;
         if (ent.isBot) {
           runBotBuy(ent, n, k, false);
           ent.eq = n >= 1 ? { smoke: k % 2 === 0 ? 1 : 0, flash: k % 2 === 1 ? 1 : 0, concuss: k % 4 === 3 ? 1 : 0, grenade: k % 3 === 1 ? 1 : 0 } : { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
@@ -11139,7 +11588,7 @@ function applyClientRound(msg) {
   activeActors.forEach(a => {
     const sp = msg.spawns && msg.spawns[a.id];
     if (sp) { a.g.position.set(sp[0], sp[1], sp[2]); a.tx = sp[0]; a.ty = sp[1]; a.tz = sp[2]; a.tyaw = sp[3]; a.g.rotation.y = sp[3] + Math.PI; }
-    a.hp = 100; a.down = 0; a.fallT = 0; a.concuss = 0; a.slowT = 0; a.reconT = 0; a.pingT = 0; a.g.visible = true; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0);
+    resetActorAlive(a); a.concuss = 0; a.slowT = 0; a.reconT = 0; a.pingT = 0; a.g.visible = true;
     const rw = (msg.weapons && msg.weapons[a.id]) || ((n === 0 || n === 3) ? 'classic' : (a.w || a.gunId || 'classic'));
     setActorHeldWeapon(a, rw);
   });
@@ -11193,6 +11642,8 @@ function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
   menu = 1; boardOpen = false; buyOpen = false; exitAds(); if (typeof closeHudEditor === 'function') closeHudEditor(false); closeCrosshairEditor(); closeSettings(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
   clearFxPools(); clearAllDeployables(); resetCoreState(); resetMapSystems();
+  actorPool.forEach(a => { resetActorAlive(a); a.g.visible = false; });
+  hidePassCPools();
   feed.length = 0; renderFeed();
   flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
   $('eqStrip').style.display = 'none'; $('pickupBtn').style.display = 'none';
@@ -11271,8 +11722,14 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
   const [vhp, vshd] = splitShieldDamage(victim.hp, victim.shield || 0, dmg);
   victim.hp = vhp; victim.shield = vshd;
   if (victim.hp <= 0) {
-    victim.hp = 0; victim.shield = 0; victim.down = 1; victim.fallT = 0.001;
+    const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : NaN);
+    const sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : NaN);
+    markActorDead(victim, sx, sz, isHS);
     spawnEliminationVfx(victim, isHS);
+  } else {
+    triggerActorFlinch(victim, isHS);
+  }
+  if (victim.hp <= 0) {
     if (!isFFA()) {
       dropDeathLootHost(victim.g.position.x, victim.g.position.y, victim.g.position.z, victim.gunId, victim.eqAmmo, victim.eq);
       victim.eq = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
@@ -11400,13 +11857,16 @@ function shoot() {
   if (cur < 3) addTracer(muzzle, endPt, false, w.id);
 
   if (NET.role === 'client') {
-    if (h) spawnSparks(endPt, (hitRelay || hitGLock || hitDep) ? 'metal' : zone);
+    if (h) {
+      spawnSparks(endPt, (hitRelay || hitGLock || hitDep) ? 'metal' : zone);
+      if (hitId && h.object && h.object.userData && h.object.userData.t) triggerActorFlinch(h.object.userData.t, zone === 'head');
+    }
     if (hitDep) netSendHost({ t: 'depHit', id: hitDep.id, dmg: dmgOut });
     else if (hitRelay) netSendHost({ t: 'relayHit', dmg: dmgOut });
     else if (hitGLock) netSendHost({ t: 'doorLockHit', dmg: dmgOut });
     netSendHost({ t: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, dx: V1.x, dy: V1.y, dz: V1.z, w: cur, gunId: w.id, hitId, zone, head: zone === 'head', end: [endPt.x, endPt.y, endPt.z] });
   } else {
-    if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur, gunId: w.id, sn: shot + 1 }, null, true);
+    if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', sid: myId, from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur, gunId: w.id, sn: shot + 1 }, null, true);
     if (hitId) applyHostDamage(myActor, hitId, dmgOut, w.n, zone, endPt);
     else if (hitDep) { spawnSparks(endPt, 'metal'); damageDeployableHost(myActor, hitDep.id, dmgOut); }
     else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
@@ -11670,7 +12130,18 @@ function step(dt) {
   // Animate falling eliminated actors, GLB AnimationMixer & smooth network interpolation for remote humans/clients
   for (const a of activeActors) {
     if (a.down && a.fallT > 0) {
-      a.fallT += dt; const p = Math.min(1, a.fallT / 0.34);
+      a.fallT += dt;
+      const u = Math.min(1, a.fallT / PC_FALL_DUR);
+      const ease = u < 0.72 ? (u / 0.72) * (u / 0.72) : (1.0 - Math.sin(((u - 0.72) / 0.28) * Math.PI) * 0.085);
+      // Unwind any crouch compression smoothly so fallen bodies read at natural 1.80m proportions
+      if (a._crouchVis > 0.001) {
+        a._crouchVis *= Math.exp(-9 * dt);
+        if (a._crouchVis < 0.002) a._crouchVis = 0;
+        const cV = a._crouchVis;
+        a.rig.scale.set(CHAR_SCALE * (1 + 0.05 * cV), CHAR_SCALE * (1 - 0.24 * cV), CHAR_SCALE * (1 + 0.05 * cV));
+      } else {
+        a.rig.scale.setScalar(CHAR_SCALE);
+      }
       if (a.elimPulseT > 0) {
         a.elimPulseT = Math.max(0, a.elimPulseT - dt);
         const pf = a.elimPulseT / 0.22;
@@ -11680,24 +12151,36 @@ function step(dt) {
         if (a.glbTeamMats) {
           for (let mi = 0; mi < a.glbTeamMats.length; mi++) {
             const mt = a.glbTeamMats[mi];
-            if (mt && 'emissiveIntensity' in mt) mt.emissiveIntensity = (isFFA() || a.team !== myTeam ? 0.34 : 0.28) + pf * 1.4;
+            if (mt && !(mt.userData && mt.userData._isVisor) && 'emissiveIntensity' in mt) {
+              const baseI = (mt.userData && mt.userData._baseEmissiveIntensity != null) ? mt.userData._baseEmissiveIntensity : 0.20;
+              mt.emissiveIntensity = baseI + pf * 1.4;
+            }
           }
         }
         if (a.elimPulseT <= 0) {
           const isEn = isFFA() || a.team !== myTeam;
-          if (a.fbCoatMat && a.fbCoatMat.emissive) a.fbCoatMat.emissive.copy((isEn ? M_AGENT.enCoat : M_AGENT.allyCoat).emissive);
+          if (a.fbCoatMat && a.fbCoatMat.emissive) {
+            const coatSrc = isEn ? M_AGENT.enCoat : M_AGENT.allyCoat;
+            a.fbCoatMat.emissive.copy(coatSrc.emissive);
+            if ('emissiveIntensity' in a.fbCoatMat) a.fbCoatMat.emissiveIntensity = coatSrc.emissiveIntensity;
+          }
           if (a.glbTeamMats) {
             for (let mi = 0; mi < a.glbTeamMats.length; mi++) {
               const mt = a.glbTeamMats[mi];
-              if (mt && 'emissiveIntensity' in mt) mt.emissiveIntensity = isEn ? 0.34 : 0.28;
+              if (mt && 'emissiveIntensity' in mt) {
+                mt.emissiveIntensity = (mt.userData && mt.userData._baseEmissiveIntensity != null) ? mt.userData._baseEmissiveIntensity : (isEn ? 0.20 : 0.22);
+              }
             }
           }
         }
       }
-      if (!(a.glbMesh && a.animActions && a.animActions.death)) {
-        a.rig.rotation.x = -p * 1.48; a.rig.position.y = p * 0.22;
-      }
-      if (a.fallT > 3.2) { a.g.visible = false; a.fallT = 0; }
+      // Procedural directional fall tilted away from killing shot onto getFloorY plane (weapon stays attached)
+      const fy = getFloorY(a.g.position.x, a.g.position.z, a.g.position.y);
+      const sinkP = a.fallT > (PC_DEATH_TOTAL - 0.45) ? Math.min(1, (a.fallT - (PC_DEATH_TOTAL - 0.45)) / 0.45) : 0;
+      a.rig.rotation.x = (a._fallPitchTarget || -1.48) * ease;
+      a.rig.rotation.z = (a._fallRoll || 0.18) * ease;
+      a.rig.position.y = (fy - a.g.position.y) * Math.min(1, u * 1.35) + 0.14 * ease - 0.12 * sinkP;
+      if (a.fallT >= PC_DEATH_TOTAL) { a.g.visible = false; a.fallT = 0; }
     } else if (!a.down && (isClient || !a.isBot)) {
       const k = Math.min(1, dt * 16);
       const dx = a.tx - a.g.position.x, dz = a.tz - a.g.position.z;
@@ -11860,7 +12343,7 @@ function step(dt) {
     NET.inT -= dt;
     if (NET.inT <= 0) {
       NET.inT = 0.062;
-      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch, cur, w: (W[cur] && W[cur].id) || 'classic', moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
+      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch: (crouch || keys.KeyC) ? 1 : 0, cur, w: (W[cur] && W[cur].id) || 'classic', moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
     }
     NET.pingT -= dt;
     if (NET.pingT <= 0) { NET.pingT = 2.5; netSendHost({ t: 'ping' }); }
@@ -11915,8 +12398,8 @@ function step(dt) {
             a.respawnT -= dt;
             if (a.respawnT <= 0) {
               const sp = pickFarthestDMSpawn(a.id), sy = getFloorY(sp[0], sp[1], 99), syaw = Math.random() * Math.PI * 2;
-              a.hp = 100; a.down = 0; a.fallT = 0; a.g.visible = true; a.rig.rotation.set(0, 0, 0); a.rig.position.set(0, 0, 0);
               a.g.position.set(sp[0], sy, sp[1]); a.tx = sp[0]; a.ty = sy; a.tz = sp[1]; a.tyaw = syaw; a.g.rotation.y = syaw + Math.PI;
+              resetActorAlive(a); a.g.visible = true;
               if (a.isBot) go(a, Math.floor(Math.random() * 3));
               else netBroadcast({ t: 'respawn', id: a.id, x: sp[0], y: sy, z: sp[1], yaw: syaw });
             }
@@ -12140,9 +12623,9 @@ function step(dt) {
       NET.snapT -= dt;
       if (NET.snapT <= 0) {
         NET.snapT = 0.066;
-        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0, (W[cur] && W[cur].id) || 'classic']];
+        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0, (W[cur] && W[cur].id) || 'classic', (crouch || keys.KeyC) ? 1 : 0]];
         for (const a of activeActors) {
-          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0, a.w || a.gunId || 'classic']);
+          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0, a.w || a.gunId || 'classic', a.crouch ? 1 : 0]);
         }
         netBroadcast({
           t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score,
@@ -12362,6 +12845,7 @@ function loop(now) {
       mFlashT = 0; mLightT = 0;
       if (mFlashMesh) mFlashMesh.visible = false;
       if (vmMuzzleLight) vmMuzzleLight.intensity = 0;
+      hidePassCPools();
       setHudMode(false);
       R.info.reset();
       R.clear(true, true, true);
@@ -12402,6 +12886,7 @@ function loop(now) {
     const low = crouch || keys.KeyC;
     const sb = getSpec();
     activeActors.forEach(b => { if (!b.down || b.fallT > 0) b.g.visible = (b !== sb); });
+    updatePassCVisuals();
 
     if (hp > 0) {
       const eyeTarget = pos.y + (low ? CHAR_EYE_CROUCH : CHAR_EYE_STAND) + landDip;

@@ -35,7 +35,13 @@ The script is organized into 9 numbered blocks so you can make surgical edits wi
 8. `// 8. MATCH CONTROLLER, DEATHMATCH FFA, BOT AI & HOST-AUTHORITATIVE COMBAT` — rounds, Deathmatch instant respawn, host damage, bot BFS + strafing.
 9. `// 9. SILKY 60 FPS MAIN LOOP` — live 3D lobby camera pan, smoothed touch look, weapon sway/bob/recoil, HUD updates.
 
-## 4. Verification Checklist Before Every Commit
+## 4. Multi-Map & Editor Pipeline (`ovl_map_v1`)
+- Canonical map schema is documented in [maps/SCHEMA.md](file:///home/antigravity/chandrashekhar-dd/overlord-v1.0/maps/SCHEMA.md) (grid-aligned min-corner coordinates: `x, z, w, d, y, h`).
+- Available maps are listed in [maps/registry.json](file:///home/antigravity/chandrashekhar-dd/overlord-v1.0/maps/registry.json) (`haven` built-in default, `bazaar` lazy-loaded from `./maps/bazaar.json`).
+- All map-owned 3D objects live under `mapRoot` and are cleaned up by `disposeActiveMap()` without touching shared Stylized textures, `.glb` models, `envMapCache`, pooled VFX, or sky dome.
+- `?map=draft` loads `localStorage['ovl_editor_draft_map']` via `buildMapFromJson()` and shows `BACK TO EDITOR` (`./editor.html`).
+
+## 5. Verification Checklist Before Every Commit
 - Extract the inline `<script>` and verify syntax cleanly (`node --check`).
 - Confirm all `{ }`, `( )`, `[ ]` match and no undefined globals were introduced.
 - If map geometry or solids changed, run a quick Python/Node BFS check confirming all 5 `ATK_SPAWNS` and `DEF_SPAWNS` can reach Sites `A`, `B`, and `C`.

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "maps": [
+    {
+      "id": "haven",
+      "name": "HAVEN",
+      "subtitle": "3-Site Alpine",
+      "builtin": true,
+      "theme": "alpine",
+      "defaultLighting": "DAY",
+      "sites": 3
+    },
+    {
+      "id": "bazaar",
+      "name": "BAZAAR",
+      "subtitle": "2-Site Desert Courtyard",
+      "url": "./maps/bazaar.json",
+      "theme": "desert",
+      "defaultLighting": "GOLDEN",
+      "sites": 2
+    }
+  ]
+}

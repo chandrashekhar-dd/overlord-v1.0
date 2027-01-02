@@ -301,6 +301,17 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .m-tab:hover{color:#dceaf4}
 .m-tab.act{color:#86ffea;border-bottom-color:#86ffea;text-shadow:0 0 10px rgba(134,255,234,.5)}
 .m-tab:disabled{opacity:.45;cursor:default}
+.lob-maps{display:flex;justify-content:center;align-items:center;gap:6px;padding:1px 0 4px;flex-wrap:wrap}
+.map-lbl{font:800 9px system-ui;letter-spacing:1.1px;color:#7fa0b5;margin-right:2px}
+.map-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(10,18,26,.78);border:1px solid rgba(255,255,255,.16);color:#b7cbd8;border-radius:7px;padding:4px 9px;font:800 10px system-ui;letter-spacing:.7px;cursor:pointer;white-space:nowrap;transition:all .12s}
+.map-chip small{font:700 8.5px system-ui;color:#7fa0b5;letter-spacing:.4px}
+.map-chip.act{background:rgba(20,76,70,.72);border-color:#58ffe8;color:#86ffea;box-shadow:0 0 10px rgba(88,255,232,.2)}
+.map-chip.act small{color:#b7f7ec}
+.map-chip.draft{border-color:rgba(255,210,76,.48);color:#ffe27a}
+.map-chip.draft.act{background:rgba(82,62,18,.78);border-color:#ffd24c;color:#fff0a8;box-shadow:0 0 10px rgba(255,210,76,.22)}
+.map-chip:disabled{opacity:.48;cursor:default}
+.ed-back-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(82,62,18,.82);border:1px solid rgba(255,210,76,.65);color:#ffe27a;border-radius:6px;padding:4px 8px;font:800 9.5px system-ui;letter-spacing:.5px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.ed-back-btn:hover{background:rgba(110,82,22,.9);color:#fff6c4}
 
 /* Main Stage */
 .lob-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:auto;padding:2px 0;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -1160,7 +1171,32 @@ const GRID = [
 "######################################"  // 41
 ];
 const ROWS = GRID.length, COLS = GRID[0].length;
-const MAP_W = 84, MAP_D = 94, HALF_W = 42, HALF_D = 47;
+let MAP_W = 84, MAP_D = 94, HALF_W = 42, HALF_D = 47;
+let MAP_MIN_X = -42, MAP_MAX_X = 42, MAP_MIN_Z = -47, MAP_MAX_Z = 47;
+const HAVEN_BOUNDS = { minX: -42, maxX: 42, minZ: -47, maxZ: 47, w: 84, d: 94, halfW: 42, halfD: 47 };
+const DEFAULT_MAP_REGISTRY = [
+  { id: 'haven', name: 'HAVEN', subtitle: '3-Site Alpine', builtin: true, theme: 'alpine', defaultLighting: 'DAY', sites: 3 },
+  { id: 'bazaar', name: 'BAZAAR', subtitle: '2-Site Desert Courtyard', url: './maps/bazaar.json', theme: 'desert', defaultLighting: 'GOLDEN', sites: 2 }
+];
+let mapRegistry = DEFAULT_MAP_REGISTRY.slice();
+const loadedMapJsonCache = Object.create(null);
+const themeMatCache = Object.create(null);
+let activeMapId = 'haven';
+let activeMapJson = null;
+let mapLoading = false;
+let mapOwnedTextures = [];
+let mapOwnedMaterials = [];
+let mapRoot = null;
+let MAP_SYS = null, MAP_GD = null;
+let activeMapMeta = {
+  id: 'haven', name: 'HAVEN', subtitle: '3-Site Alpine', theme: 'alpine',
+  defaultLighting: 'DAY', isBuiltin: true, isDraft: false, gridBased: true,
+  buyAtkZ: null, buyDefZ: null, callouts: [], lobbyCam: null,
+  hasGarageDoor: true, hasRelay: true
+};
+const _bootUrlParams = new URLSearchParams(location.search);
+const urlMapParam = (_bootUrlParams.get('map') || '').trim().toLowerCase();
+const isLaunchedFromEditor = urlMapParam === 'draft';
 const cell = (r, c) => (r >= 0 && r < ROWS && c >= 0 && c < COLS) ? GRID[r][c] : '#';
 const wx = c => (c - COLS / 2 + 0.5) * CS;
 const wz = r => (r - ROWS / 2 + 0.5) * CS;
@@ -2010,6 +2046,9 @@ function getOrCreatePresetEnvMap(presetId) {
 
 const S = new T.Scene();
 S.fog = new T.Fog(DAY_FOG_COLOR.getHex(), DAY_FOG_NEAR, DAY_FOG_FAR);
+mapRoot = new T.Group();
+mapRoot.name = 'activeMapRoot';
+S.add(mapRoot);
 let _cachedEnvMap = null;
 const C = new T.PerspectiveCamera(ovlSettings.fov, 1, 0.05, 360);
 C.rotation.order = 'YXZ';
@@ -2060,24 +2099,29 @@ S.add(blindLight);
 const interiorLights = [];
 function addInteriorLight(r, c, y, color, intensity, dist) {
   const l = new T.PointLight(color, intensity, dist, 1.5);
-  l.position.set(wx(c), y, wz(r)); S.add(l);
+  l.position.set(wx(c), y, wz(r)); mapRoot.add(l);
   interiorLights.push({ l, base: intensity });
 }
-addInteriorLight(15.5, 18.5, 5.2, 0xffd7a1, 1.05, 18);
-addInteriorLight(19.2, 11.0, 4.3, 0xc2f2ff, 1.15, 14); // Garage overhead cyan pods
-addInteriorLight(21.7, 11.0, 3.5, 0xffd596, 0.85, 10); // Garage warm string lights by Mid Doors
-addInteriorLight(26.5, 25.5, 3.6, 0xffcf94, 0.85, 13);
+function addInteriorLightXYZ(x, y, z, color, intensity, dist) {
+  const l = new T.PointLight(color, intensity, dist, 1.5);
+  l.position.set(x, y, z); mapRoot.add(l);
+  interiorLights.push({ l, base: intensity });
+}
 
 // Phase 3 emergency red strip lights inside Garage & B Site (hidden/dim until blackout)
 const emergMat = new T.MeshBasicMaterial({ color: 0xff2a20, transparent: true, opacity: 0 });
 const emergLights = [];
-{
+function addHavenLights() {
+  addInteriorLight(15.5, 18.5, 5.2, 0xffd7a1, 1.05, 18);
+  addInteriorLight(19.2, 11.0, 4.3, 0xc2f2ff, 1.15, 14); // Garage overhead cyan pods
+  addInteriorLight(21.7, 11.0, 3.5, 0xffd596, 0.85, 10); // Garage warm string lights by Mid Doors
+  addInteriorLight(26.5, 25.5, 3.6, 0xffcf94, 0.85, 13);
   const addEmergStrip = (x, y, z, w, h, d, addPt = false) => {
     const m = new T.Mesh(new T.BoxGeometry(w, h, d), emergMat);
-    m.position.set(x, y, z); S.add(m);
+    m.position.set(x, y, z); mapRoot.add(m);
     if (addPt) {
       const pl = new T.PointLight(0xff2820, 0, 15, 1.4);
-      pl.position.set(x, y - 0.35, z); S.add(pl);
+      pl.position.set(x, y - 0.35, z); mapRoot.add(pl);
       emergLights.push(pl);
     }
   };
@@ -2086,6 +2130,7 @@ const emergLights = [];
   addEmergStrip(wx(17.5), 4.95, wz(14.0), 2.8, 0.09, 0.18, true);  // B Site north strip
   addEmergStrip(wx(17.5), 4.95, wz(17.6), 2.6, 0.09, 0.18, false); // B Site south strip
 }
+addHavenLights();
 
 function computeHFovDeg(vFovDeg, aspect) {
   const a = (Number.isFinite(aspect) && aspect > 0.1) ? aspect : ((typeof C !== 'undefined' && C.aspect > 0.1) ? C.aspect : (innerWidth / Math.max(1, innerHeight)));
@@ -3219,10 +3264,27 @@ class GeoBatcher {
       return best < 90 ? best : 0.0;
     };
     const isWallAt = (vx, vz) => {
+      if (activeMapMeta && !activeMapMeta.gridBased) {
+        for (let j = 0; j < solids.length; j++) {
+          const s = solids[j];
+          if (s.foundation || (s.y2 - s.y1) < 2.2) continue;
+          if (vx >= s.x1 && vx <= s.x2 && vz >= s.z1 && vz <= s.z2) return true;
+        }
+        return false;
+      }
       const gr = Math.floor(vz / CS + ROWS / 2), gc = Math.floor(vx / CS + COLS / 2);
       return cell(gr, gc) === '#';
     };
+    const _floorYOrGrid = (vx, vz) => (activeMapMeta && !activeMapMeta.gridBased) ? getFloorY(vx, vz, 99) : floorYAt(vx, vz);
     const maxSolidAt = (vx, vz) => {
+      if (activeMapMeta && !activeMapMeta.gridBased) {
+        let best = 0;
+        for (let j = 0; j < solids.length; j++) {
+          const s = solids[j];
+          if (s.y2 > best && vx >= s.x1 && vx <= s.x2 && vz >= s.z1 && vz <= s.z2) best = s.y2;
+        }
+        return best;
+      }
       const gr = Math.floor(vz / CS + ROWS / 2), gc = Math.floor(vx / CS + COLS / 2);
       if (gr < 0 || gr >= ROWS || gc < 0 || gc >= COLS) return 0;
       return cellSolidMaxY[gr * COLS + gc];
@@ -3234,7 +3296,7 @@ class GeoBatcher {
       let ao = col[i]; // preserves subtle box-edge hint (1.0 or 0.94)
 
       if (isFloorMat) {
-        // Walkable floors stay bright in open courtyards; darken gently right along adjacent '#' walls
+        // Walkable floors stay bright in open courtyards; darken gently right along adjacent walls
         if (ny > 0.5) {
           let hits = 0;
           if (isWallAt(vx + 0.58, vz)) hits++;
@@ -3250,7 +3312,7 @@ class GeoBatcher {
         ao *= ny > 0.4 ? 1.0 : (ny < -0.2 ? 0.74 : 0.88);
       } else {
         // Ground/floor contact AO (0 to 0.45 m above local floor)
-        const baseFloor = floorYAt(vx, vz);
+        const baseFloor = _floorYOrGrid(vx, vz);
         const dy = vy - baseFloor;
         if (dy >= -0.08 && dy < 0.45) {
           const t = Math.max(0, Math.min(1, dy / 0.45));
@@ -3294,32 +3356,38 @@ class GeoBatcher {
       col[i + 2] = Math.max(0.68, Math.min(1.0, ao * (1.0 + dark * 0.08)));
     }
   }
-  build(target) {
+  reset() { this.buckets.clear(); }
+  build(target, matResolver = null) {
     const noShad = new Set(['stoneFloor','grassFloor','dirtFloor','woodFloor','aoStrip','glowWarm','glowCyan','flagRed','flagBlue','flagGold','flagWhite']);
     // Shared materials used by standalone dynamic meshes (gDoorL/R, dSwBox, rlyBody, rlyCap)
     // Clone them here with vertexColors:true so dynamic meshes keep vertexColors:false and never turn black.
     const sharedDynamic = new Set(['kingdomMetal', 'hvacBlue', 'cyanDoor']);
-    const cellSolidMaxY = new Float32Array(ROWS * COLS);
-    for (let i = 0; i < solids.length; i++) {
-      const s = solids[i];
-      const r0 = Math.max(0, Math.floor(s.z1 / CS + ROWS / 2));
-      const r1 = Math.min(ROWS - 1, Math.floor(s.z2 / CS + ROWS / 2));
-      const c0 = Math.max(0, Math.floor(s.x1 / CS + COLS / 2));
-      const c1 = Math.min(COLS - 1, Math.floor(s.x2 / CS + COLS / 2));
-      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-        const idx = r * COLS + c;
-        if (s.y2 > cellSolidMaxY[idx]) cellSolidMaxY[idx] = s.y2;
+    const useGridAO = !activeMapMeta || activeMapMeta.gridBased;
+    const cellSolidMaxY = useGridAO ? new Float32Array(ROWS * COLS) : null;
+    if (useGridAO) {
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        const r0 = Math.max(0, Math.floor(s.z1 / CS + ROWS / 2));
+        const r1 = Math.min(ROWS - 1, Math.floor(s.z2 / CS + ROWS / 2));
+        const c0 = Math.max(0, Math.floor(s.x1 / CS + COLS / 2));
+        const c1 = Math.min(COLS - 1, Math.floor(s.x2 / CS + COLS / 2));
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+          const idx = r * COLS + c;
+          if (s.y2 > cellSolidMaxY[idx]) cellSolidMaxY[idx] = s.y2;
+        }
       }
     }
     for (const [k, b] of this.buckets) {
       if (!b.pos.length) continue;
-      let mat = MAT[k];
-      if (mat && sharedDynamic.has(k)) {
-        const clone = mat.clone();
-        clone.userData = Object.assign({}, mat.userData);
-        clone.vertexColors = true;
-        BATCHED_MATS[k] = clone;
-        mat = clone;
+      let mat = matResolver ? matResolver(k, sharedDynamic.has(k)) : MAT[k];
+      if (!matResolver && mat && sharedDynamic.has(k)) {
+        if (!BATCHED_MATS[k]) {
+          const clone = mat.clone();
+          clone.userData = Object.assign({}, mat.userData, { shared: true });
+          clone.vertexColors = true;
+          BATCHED_MATS[k] = clone;
+        }
+        mat = BATCHED_MATS[k];
       }
       this._applyWorldBoxUVs(k, b);
       const g = new T.BufferGeometry();
@@ -3410,6 +3478,8 @@ const INDOOR = new Set(['B','b','g','v','L','e','T']);
 const INDOOR_H = { B: 7.4, b: 5.0, g: 5.45, v: 4.85, L: 4.6, e: 3.7, T: 6.4 };
 const hash2 = (r, c) => Math.abs(Math.sin(r * 12.9898 + c * 78.233) * 43758.5453) % 1;
 
+const DIRS = [{ dr:-1,dc:0,nx:0,nz:-1,ry:Math.PI },{ dr:1,dc:0,nx:0,nz:1,ry:0 },{ dr:0,dc:-1,nx:-1,nz:0,ry:-Math.PI/2 },{ dr:0,dc:1,nx:1,nz:0,ry:Math.PI/2 }];
+function _buildHavenFloorsAndCeils() {
 for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   const ch = cell(r, c); if (ch === '#') continue;
   const x = wx(c), z = wz(r), fy = cellFloorY(ch, r, c);
@@ -3438,6 +3508,7 @@ rayCeils.push(
   { x1: wx(9.5),  x2: wx(12.5), z1: wz(14.5), z2: wz(22.5), y1: 5.2, y2: 6.2, mat: 'woodBeam' },
   { x1: wx(27.5), x2: wx(32.5), z1: wz(10.5), z2: wz(12.5), y1: 2.6, y2: 3.05, mat: 'woodBeam' }
 );
+}
 
 // Glitch-free staircase builder (clean non-overlapping treads + subtle nosing depth + wall clearance)
 function addStairRamp(x, z, w, d, yStart, yEnd, axis, steps, mat = 'stoneBase', trimMat = 'stoneFloor') {
@@ -3454,6 +3525,7 @@ function addStairRamp(x, z, w, d, yStart, yEnd, axis, steps, mat = 'stoneBase', 
     B.box(trimMat, sx, sy + 0.018, sz, sw + 0.016, 0.034, sd + 0.016, 2.2);
   }
 }
+function _buildHavenStairsAndWalls() {
 addStairRamp(wx(17.5), wz(19.3), CS * 2.0, CS * 1.25, 0.65, 0.0, 'z', 5, 'stoneBase', 'stoneFloor');
 addStairRamp(wx(13.6), wz(13.5), CS * 1.05, CS * 1.94, 0.0, 0.65, 'x', 3, 'stoneBase', 'stoneFloor');
 addStairRamp(wx(22.4), wz(13.5), CS * 1.05, CS * 1.94, 0.65, 0.0, 'x', 3, 'stoneBase', 'stoneFloor');
@@ -3479,7 +3551,6 @@ B.box('stoneFloor', wx(32.65), 0.31, wz(20.38), 0.46, 0.10, CS * 1.10, 2.0, 0, 0
 B.box('stoneBase',  wx(31.35), 0.23, wz(20.38), 0.52, 0.06, CS * 1.08, 2.0, 0, 0.191);
 B.box('stoneBase',  wx(32.65), 0.23, wz(20.38), 0.52, 0.06, CS * 1.08, 2.0, 0, 0.191);
 
-const DIRS = [{ dr:-1,dc:0,nx:0,nz:-1,ry:Math.PI },{ dr:1,dc:0,nx:0,nz:1,ry:0 },{ dr:0,dc:-1,nx:-1,nz:0,ry:-Math.PI/2 },{ dr:0,dc:1,nx:1,nz:0,ry:Math.PI/2 }];
 for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   if (cell(r, c) !== '#') continue;
   const exposed = []; let nearZone = '';
@@ -3570,6 +3641,7 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   }
 }
 
+}
 // Pass 2: Recessed decorative Bhutanese upper-story window frames (visual-only, zero solids, >2.4m height)
 const _WIN_DIRS = { N: { dr:-1, dc:0, nx:0, nz:-1 }, S: { dr:1, dc:0, nx:0, nz:1 }, W: { dr:0, dc:-1, nx:-1, nz:0 }, E: { dr:0, dc:1, nx:1, nz:0 } };
 function addBhutanWindow(r, c, face, cy = 5.35, w = 1.18, h = 1.32, trimMat = 'woodBeam') {
@@ -3596,6 +3668,7 @@ function addBhutanWindow(r, c, face, cy = 5.35, w = 1.18, h = 1.32, trimMat = 'w
   B.box('stoneBase', bx(0.105), cy - h * 0.5 - 0.05, bz(0.105), ...sz(w + 0.20, 0.11, 0.19), 1.4);
   PASS2_STATS.windows++;
 }
+function _buildHavenWindows() {
 // 20 curated upper-story windows across Mid Courtyard, A Site, C Site, spawns, Garden & Longs (zero door/shutter/Tower overlap)
 [
   [19, 19, 'S', 5.35, 1.18, 1.32, 'redTimber'], [19, 19, 'W', 5.35, 1.18, 1.32, 'redTimber'], [24, 22, 'W', 5.35, 1.24, 1.36, 'redTimber'],
@@ -3606,6 +3679,7 @@ function addBhutanWindow(r, c, face, cy = 5.35, w = 1.18, h = 1.32, trimMat = 'w
   [29, 23, 'E', 5.35, 1.18, 1.32, 'woodBeam'],  [22, 34, 'W', 5.35, 1.18, 1.32, 'woodBeam'],  [22, 4,  'E', 5.35, 1.18, 1.32, 'woodBeam']
 ].forEach(w => addBhutanWindow(...w));
 
+}
 function doorPortal(r, c, wideX, widthCells, trim = 'woodBeam', topY = 3.5, isBlast = false) {
   const x = wx(c), z = wz(r), span = widthCells * CS;
   if (wideX) {
@@ -3643,6 +3717,7 @@ function doorPortal(r, c, wideX, widthCells, trim = 'woodBeam', topY = 3.5, isBl
     }
   }
 }
+function _buildHavenGarageAndMid() {
 doorPortal(18.6, 17.5, true, 2.1, 'redTimber', 4.1, true);  // B Site Kingdom main portal
 doorPortal(13.5, 13.8, false, 2.0, 'woodBeam', 3.7, true);  // B Site West industrial portal
 doorPortal(13.5, 22.2, false, 2.0, 'woodBeam', 3.7, true);  // B Site East industrial portal
@@ -3720,7 +3795,7 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   };
   const gDoorL = makeBlastLeaf(gDoorOpenLX, gDoorOpenZ);
   const gDoorR = makeBlastLeaf(gDoorOpenRX, gDoorOpenZ);
-  S.add(gDoorL, gDoorR);
+  mapRoot.add(gDoorL, gDoorR);
   const gDoorSolL = addSolid(gDoorOpenLX, 1.66, gDoorOpenZ, gDoorW, gDoorH, 0.34, false, 'kingdomMetal');
   const gDoorSolR = addSolid(gDoorOpenRX, 1.66, gDoorOpenZ, gDoorW, gDoorH, 0.34, false, 'kingdomMetal');
   gDoorSolL.noDecal = true;
@@ -3731,7 +3806,7 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   gLockMesh.position.set(gx, 1.48, dz);
   gLockMesh.userData = { gLock: true };
   gLockMesh.visible = false;
-  S.add(gLockMesh);
+  mapRoot.add(gLockMesh);
   // Door Control Switch (wall-mounted on East wall just inside Garage, clear of tall cabinet & BFS path)
   const dSwX = wx(12.36), dSwZ = wz(21.8);
   const gSwitchLedMat = new T.MeshBasicMaterial({ color: 0x45ff9f });
@@ -3741,7 +3816,7 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   const dSwLed = new T.Mesh(new T.BoxGeometry(0.06, 0.36, 0.24), gSwitchLedMat);
   dSwLed.position.set(-0.08, 0.06, 0);
   dSwGrp.add(dSwBox, dSwLed);
-  S.add(dSwGrp);
+  mapRoot.add(dSwGrp);
   addSolid(dSwX, 1.38, dSwZ, 0.22, 0.78, 0.48, false, 'kingdomMetal');
   // Power Relay Console (Mid Courtyard / Garage connector South wall face of Mid Pavilion, clear of BFS)
   const rlyX = wx(14.95), rlyZ = wz(24.68);
@@ -3758,11 +3833,13 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
   relayHitMesh.position.y = 0.92;
   relayHitMesh.userData = { relay: true };
   relayGrp.add(rlyBody, rlyCore, rlyCap, relayHitMesh);
-  S.add(relayGrp);
+  mapRoot.add(relayGrp);
   addSolid(rlyX, 0.9, rlyZ, 0.9, 1.8, 0.34, false, 'kingdomMetal');
   B.box('cable', rlyX - 0.18, 2.65, rlyZ - 0.08, 0.08, 1.7, 0.08, 1.0);
   B.box('cable', rlyX + 0.18, 2.65, rlyZ - 0.08, 0.08, 1.7, 0.08, 1.0);
-  window.__OVL_MAP_SYS = { gDoorL, gDoorR, gDoorSolL, gDoorSolR, gLockMesh, gLockMat, gSwitchLedMat, dSwX, dSwZ, rlyX, rlyZ, relayGlowMat, relayHitMesh };
+  window.__OVL_MAP_SYS = { gDoorL, gDoorR, gDoorSolL, gDoorSolR, gLockMesh, gLockMat, gSwitchLedMat, dSwX, dSwZ, rlyX, rlyZ, relayGlowMat, relayHitMesh, hasRelay: true };
+  if (typeof MAP_SYS !== 'undefined') MAP_SYS = window.__OVL_MAP_SYS;
+  if (typeof MAP_GD !== 'undefined') MAP_GD = window.__OVL_GD;
 
   // 3) Signature dark slate-blue industrial HVAC / vent duct box bolted above Mid Doors exterior [image_db940b, image_5de236]
   B.box('hvacBlue', gx, 4.65, dz + 0.48, 4.5, 0.78, 0.46, 2.2);
@@ -3917,6 +3994,7 @@ doorPortal(29.5, 7.6,  false, 2.0, 'woodBeam', 3.4);
 }
 { const ax = wx(30.0), az = wz(12.5); solidBox('plaster', ax, 1.5, az, CS * 5, 3.0, 0.5, 2.6); solidBox('woodBeam', ax, 3.45, az, CS * 5, 0.9, 0.55, 2.0); B.box('woodBeam', ax - CS * 2.3, 4.9, az, 0.35, 2.4, 0.6, 2.0); B.box('woodBeam', ax + CS * 2.3, 4.9, az, 0.35, 2.4, 0.6, 2.0); B.box('woodBeam', ax, 6.0, az, CS * 5.2, 0.45, 0.7, 2.0); }
 
+}
 function radianiteCrate(x, y, z, w, h, d, tarpMat = null, ry = 0) {
   solidBox('radGreen', x, y + h / 2, z, w, h, d, Math.max(w, h), ry);
   if (tarpMat) { B.box(tarpMat, x, y + h * 0.72, z, w + 0.16, h * 0.64, d + 0.16, 2.4, ry); B.box(tarpMat, x, y + h * 0.5, z + d * 0.46, w * 0.68, h * 0.78, 0.14, 2.0, ry); }
@@ -3947,7 +4025,9 @@ const _paFlagBuf = { pos: [], col: [], sway: [], dir: [] };
 const _paFlagColors = [0xb84332, 0xd4a243, 0x4f7f9e, 0xe6dfd0, 0x6d8c68];
 const _paTmpCol = new T.Color();
 function prayerFlags(r1, c1, y1, r2, c2, y2, count = 10) {
-  const x1 = wx(c1), z1 = wz(r1), x2 = wx(c2), z2 = wz(r2);
+  prayerFlagsXYZ(wx(c1), wz(r1), y1, wx(c2), wz(r2), y2, count);
+}
+function prayerFlagsXYZ(x1, z1, y1, x2, z2, y2, count = 10) {
   const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz) || 1;
   const tx = dx / len, tz = dz / len;
   const nx = -tz, nz = tx; // horizontal perpendicular normal for wind billow
@@ -4039,6 +4119,7 @@ function siteCrest(letter, x, y, z, ry = 0, flatFloor = false, sz = null) {
   _pushDecalQuad(letter, x, y, z, s, s, ry, flatFloor);
 }
 
+function _buildHavenLandmarksAndBatch() {
 // Site Landmarks
 { const bx = wx(17.5), bz = wz(15.2), by = 0.65;
   B.box('kingdomMetal', bx, by + 0.04, bz, 7.6, 0.08, 6.2, 2.2);
@@ -4101,6 +4182,7 @@ _pushDecalQuad('MID',   wx(18.2), 0.022, wz(24.9), 2.0, 2.0, 0, true);          
 _pushDecalQuad('RING',  wx(17.0), 0.022, wz(37.9), 3.2, 3.2, 0, true);                     // Attacker Spawn ring
 _pushDecalQuad('RING',  wx(19.5), 0.022, wz(4.2),  3.2, 3.2, 0, true);                     // Defender Spawn ring
 // === MAP DEPTH & LAND-GRASS POLISH (3D grass tufts, stone curbs, 14 Himalayan lanterns) ===
+}
 function grassTuft(x, z, y = 0, s = 1) {
   B.ico('leafGreen', x, y + 0.12 * s, z, 0.22 * s, 1.35, 0.65, 1.15);
   B.ico('leafVine',  x + 0.18 * s, y + 0.09 * s, z + 0.1 * s, 0.16 * s, 1.2, 0.55, 1.1);
@@ -4121,6 +4203,7 @@ function addLantern(x, y, z, scale = 1.0) {
   _paLanterns.push({ x, y: y - 0.01 * scale, z, r: 1.55 * scale, phase: _paLanterns.length * 1.73 });
   PASSA.lanternCount++;
 }
+function _buildHavenTuftsLanternsAndFlush() {
 [
   [37.2, 13.4, 1.1], [37.5, 20.5, 1.0], [34.4, 13.8, 1.2], [34.3, 21.2, 1.1],
   [31.5, 24.4, 1.0], [29.6, 26.8, 1.2], [23.6, 15.8, 1.1], [23.8, 20.6, 1.0],
@@ -4146,19 +4229,23 @@ addLantern(wx(33.4), 3.40, wz(17.5), 1.00); // A Site shaded east wall
 B.box('stoneBase', wx(32.0), 0.05, wz(18.55), CS * 2.9, 0.10, 0.24, 2.0);
 B.box('stoneBase', wx(17.5), 0.05, wz(20.15), CS * 2.2, 0.10, 0.24, 2.0);
 B.box('stoneBase', wx(5.5),  0.05, wz(19.65), CS * 2.2, 0.10, 0.24, 2.0);
-B.build(S);
-// Pass 2: 1 merged draw call for ALL blast-door & industrial portal cyan emissive strips (dimmed in Blackout)
+  B.build(mapRoot);
+  _flushCyanStrips(mapRoot);
+}
 let portalCyanMesh = null;
-if (_cyanStripBuf.pos.length) {
-  portalCyanMesh = new T.Mesh(_buildRawGeo(_cyanStripBuf), portalCyanMat);
-  portalCyanMesh.castShadow = false;
-  portalCyanMesh.receiveShadow = false;
-  S.add(portalCyanMesh);
-  _cyanStripBuf.pos.length = 0; _cyanStripBuf.nor.length = 0; _cyanStripBuf.uv.length = 0;
+function _flushCyanStrips(target) {
+  if (_cyanStripBuf.pos.length) {
+    portalCyanMesh = new T.Mesh(_buildRawGeo(_cyanStripBuf), portalCyanMat);
+    portalCyanMesh.castShadow = false;
+    portalCyanMesh.receiveShadow = false;
+    portalCyanMesh.userData = { sharedMat: true };
+    target.add(portalCyanMesh);
+    _cyanStripBuf.pos.length = 0; _cyanStripBuf.nor.length = 0; _cyanStripBuf.uv.length = 0;
+  }
 }
 
 // Pass A: Build merged visual-only meshes (prayer flags, decals, lantern cores/halos, dust motes, sun glare)
-(function buildPassA() {
+function buildPassA(customDustZones = null) {
   // 1) Wind-swaying Bhutanese prayer flags (1 draw call, GPU vertex ripple, DoubleSide)
   if (_paFlagBuf.pos.length) {
     const fg = new T.BufferGeometry();
@@ -4200,7 +4287,9 @@ if (_cyanStripBuf.pos.length) {
     PASSA.flagsMesh.castShadow = false;
     PASSA.flagsMesh.receiveShadow = false;
     PASSA.flagsMesh.frustumCulled = false;
-    S.add(PASSA.flagsMesh);
+    PASSA.flagsMesh.userData = { ownedMat: true };
+    mapOwnedMaterials.push(fm);
+    mapRoot.add(PASSA.flagsMesh);
     _paFlagBuf.pos.length = 0; _paFlagBuf.col.length = 0; _paFlagBuf.sway.length = 0; _paFlagBuf.dir.length = 0;
   }
 
@@ -4305,7 +4394,10 @@ if (_cyanStripBuf.pos.length) {
     PASSA.decalsMesh.castShadow = false;
     PASSA.decalsMesh.receiveShadow = false;
     PASSA.decalsMesh.renderOrder = 1;
-    S.add(PASSA.decalsMesh);
+    PASSA.decalsMesh.userData = { ownedMat: true };
+    mapOwnedTextures.push(dTex);
+    mapOwnedMaterials.push(dMat);
+    mapRoot.add(PASSA.decalsMesh);
     _paDecalBuf.pos.length = 0; _paDecalBuf.nor.length = 0; _paDecalBuf.uv.length = 0;
   }
 
@@ -4315,7 +4407,9 @@ if (_cyanStripBuf.pos.length) {
     PASSA.lanternCoreMesh = new T.Mesh(_buildRawGeo(_paLanternCoreBuf), PASSA.lanternCoreMat);
     PASSA.lanternCoreMesh.castShadow = false;
     PASSA.lanternCoreMesh.receiveShadow = false;
-    S.add(PASSA.lanternCoreMesh);
+    PASSA.lanternCoreMesh.userData = { ownedMat: true };
+    mapOwnedMaterials.push(PASSA.lanternCoreMat);
+    mapRoot.add(PASSA.lanternCoreMesh);
     _paLanternCoreBuf.pos.length = 0; _paLanternCoreBuf.nor.length = 0; _paLanternCoreBuf.uv.length = 0;
 
     // Soft amber radial glow texture shared across all 14 lanterns
@@ -4381,12 +4475,15 @@ if (_cyanStripBuf.pos.length) {
     PASSA.lanternHaloMesh = new T.Mesh(hGeo, PASSA.lanternHaloMat);
     PASSA.lanternHaloMesh.frustumCulled = false;
     PASSA.lanternHaloMesh.renderOrder = 2;
-    S.add(PASSA.lanternHaloMesh);
+    PASSA.lanternHaloMesh.userData = { ownedMat: true };
+    mapOwnedTextures.push(haloTex);
+    mapOwnedMaterials.push(PASSA.lanternHaloMat);
+    mapRoot.add(PASSA.lanternHaloMesh);
   }
 
   // 4) Sunlit courtyard dust motes (108 particles, 1 DC, GPU-animated, hidden on LOW / Auto-Downgrade)
   {
-    const zones = [
+    const zones = customDustZones || [
       { cx: wx(18.5), cz: wz(23.2), rx: 4.6, rz: 4.8, y0: 0.9, y1: 4.6, n: 40 }, // Mid Courtyard
       { cx: wx(31.2), cz: wz(16.8), rx: 5.0, rz: 5.0, y0: 0.9, y1: 4.8, n: 36 }, // A Site
       { cx: wx(5.6),  cz: wz(14.8), rx: 4.6, rz: 6.2, y0: 0.9, y1: 4.6, n: 32 }  // C Site
@@ -4446,11 +4543,13 @@ if (_cyanStripBuf.pos.length) {
     });
     PASSA.dustPoints = new T.Points(dg, PASSA.dustMat);
     PASSA.dustPoints.frustumCulled = false;
-    S.add(PASSA.dustPoints);
+    PASSA.dustPoints.userData = { ownedMat: true };
+    mapOwnedMaterials.push(PASSA.dustMat);
+    mapRoot.add(PASSA.dustPoints);
   }
 
-  // 5) Subtle alpine sun glare / moon halo sprite along directional sun vector (1 DC, zero extra lights)
-  {
+  // 5) Subtle alpine sun glare / moon halo sprite along directional sun vector (1 DC, shared persistent on S)
+  if (!PASSA.sunGlare) {
     const scv = document.createElement('canvas'); scv.width = 256; scv.height = 256;
     const sg = scv.getContext('2d');
     const rg = sg.createRadialGradient(128, 128, 4, 128, 128, 124);
@@ -4479,7 +4578,7 @@ if (_cyanStripBuf.pos.length) {
     PASSA.sunGlare.renderOrder = -1;
     S.add(PASSA.sunGlare);
   }
-})();
+}
 
 function syncPassAQuality() {
   const showDust = !autoDowngraded && gfxMode !== 'low';
@@ -4513,12 +4612,12 @@ function getFloorY(x, z, footY = 99) {
 }
 function clampMapBounds(x, z, pad = 0.52) {
   return [
-    Math.max(-HALF_W + pad, Math.min(HALF_W - pad, x)),
-    Math.max(-HALF_D + pad, Math.min(HALF_D - pad, z))
+    Math.max(MAP_MIN_X + pad, Math.min(MAP_MAX_X - pad, x)),
+    Math.max(MAP_MIN_Z + pad, Math.min(MAP_MAX_Z - pad, z))
   ];
 }
 function playerFree(x, z, footY) {
-  if (x <= -HALF_W + 0.5 || x >= HALF_W - 0.5 || z <= -HALF_D + 0.5 || z >= HALF_D - 0.5) return false;
+  if (x <= MAP_MIN_X + 0.5 || x >= MAP_MAX_X - 0.5 || z <= MAP_MIN_Z + 0.5 || z >= MAP_MAX_Z - 0.5) return false;
   for (let i = 0; i < solids.length; i++) {
     const s = solids[i];
     if (footY + STEP_H >= s.y2 || footY + PLAYER_H <= s.y1) continue;
@@ -4565,8 +4664,8 @@ function movePlayerSwept(px, pz, footY, dx, dz) {
   return depenetrateSolidXZ(x, z, fy, RAD, 0.52);
 }
 function navFree(x, z, footY = null) {
-  if (x <= -HALF_W + 1 || x >= HALF_W - 1 || z <= -HALF_D + 1 || z >= HALF_D - 1) return false;
-  if (cell(Math.floor(z / CS + ROWS / 2), Math.floor(x / CS + COLS / 2)) === '#') return false;
+  if (x <= MAP_MIN_X + 1 || x >= MAP_MAX_X - 1 || z <= MAP_MIN_Z + 1 || z >= MAP_MAX_Z - 1) return false;
+  if ((!activeMapMeta || activeMapMeta.gridBased) && cell(Math.floor(z / CS + ROWS / 2), Math.floor(x / CS + COLS / 2)) === '#') return false;
   for (let i = 0; i < solids.length; i++) {
     const s = solids[i];
     if (s.foundation) {
@@ -4674,7 +4773,7 @@ function raycastEnv(ox, oy, oz, dx, dy, dz, maxD, includeSmokes, recordHit = fal
       best = tf;
       if (recordHit) {
         const hx = ox + dx * tf, hz = oz + dz * tf;
-        const fMat = cellFloorMat(cell(Math.floor(hz / CS + ROWS / 2), Math.floor(hx / CS + COLS / 2)));
+        const fMat = (!activeMapMeta || activeMapMeta.gridBased) ? cellFloorMat(cell(Math.floor(hz / CS + ROWS / 2), Math.floor(hx / CS + COLS / 2))) : 'stoneFloor';
         _lastEnvHit.d = tf; _lastEnvHit.nx = 0; _lastEnvHit.ny = 1; _lastEnvHit.nz = 0;
         _lastEnvHit.mat = fMat; _lastEnvHit.surf = classifyImpactSurface(fMat); _lastEnvHit.noDecal = false;
       }
@@ -4737,7 +4836,7 @@ function syncGrassQuality() {
     grassInst.count = Math.min(grassCountHigh, PASS2_STATS.grassBal || 70);
   }
 }
-(function buildInstancedGrass() {
+function buildInstancedGrass(customZones = null, theme = 'alpine') {
   const GRASS_MAX = 140;
   // 5 crossed tapered blade triangles per tuft (no alpha-blending overdraw; height normalized ~0.20m)
   const blades = [
@@ -4767,8 +4866,9 @@ function syncGrassQuality() {
   tuftGeo.setAttribute('position', new T.Float32BufferAttribute(gPos, 3));
   tuftGeo.setAttribute('normal', new T.Float32BufferAttribute(gNor, 3));
   tuftGeo.setAttribute('color', new T.Float32BufferAttribute(gCol, 3));
+  const grassColorByTheme = { alpine: 0x5c723c, desert: 0x8f9254, industrial: 0x58694e, snow: 0x8aa39d };
   const tuftMat = new T.MeshStandardMaterial({
-    color: 0x5c723c, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16,
+    color: grassColorByTheme[theme] || 0x5c723c, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16,
     vertexColors: true, side: T.DoubleSide
   });
 
@@ -4797,6 +4897,21 @@ function syncGrassQuality() {
     if (!isClearOfSolids(tx, tz, ty)) return;
     candidates.push({ x: tx, y: ty, z: tz, prio });
   };
+  if (Array.isArray(customZones) && customZones.length) {
+    for (let zi = 0; zi < customZones.length; zi++) {
+      const gz = customZones[zi];
+      const area = Math.max(4, (gz.w || 4) * (gz.d || 4));
+      const nTry = Math.min(48, Math.max(10, Math.round(area * 0.45)));
+      for (let k = 0; k < nTry; k++) {
+        const tx = gz.x + gRnd() * (gz.w || 4);
+        const tz = gz.z + gRnd() * (gz.d || 4);
+        const ty = getFloorY(tx, tz, (gz.y || 0) + 1.2);
+        if (Math.abs(ty - (gz.y || 0)) > 0.45) continue;
+        if (!isClearOfSolids(tx, tz, ty)) continue;
+        candidates.push({ x: tx, y: ty, z: tz, prio: 1.0 });
+      }
+    }
+  } else {
   // 1) Wall-base seams & cobblestone-grass borders in sunlit outdoor areas
   for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
     const ch = cell(r, c);
@@ -4830,6 +4945,7 @@ function syncGrassQuality() {
         tryPush(tx, tz, 1.15);
       }
     }
+  }
   }
   // Deterministic shuffle with spacing check so tufts distribute organically across Mid, Garden, Longs & Spawns
   for (let i = candidates.length - 1; i > 0; i--) {
@@ -4878,10 +4994,12 @@ function syncGrassQuality() {
     }
     grassInst.instanceMatrix.needsUpdate = true;
     if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
-    S.add(grassInst);
+    grassInst.userData = { ownedMat: true };
+    mapOwnedMaterials.push(tuftMat);
+    mapRoot.add(grassInst);
     syncGrassQuality();
   }
-})();
+}
 
 // =========================================================================
 // 3. GAME MODES, SPAWNS & DYNAMIC 10-ACTOR HUMANOID RIG POOL
@@ -4900,32 +5018,39 @@ const MODES = {
   dm:    { id: 'dm',    label: 'DEATHMATCH', teamSize: 10, ffa: true, killTarget: 20, dmTime: 180, desc: 'Free-For-All · First to 20 Kills · 3:00 · All Guns Free' }
 };
 
-// Pre-round barriers & Reactor sites
-const barriers = [];
+// Pre-round barriers & Reactor sites (dynamically rebuilt per map under mapRoot)
+let barriers = [];
 const barMat = new T.MeshBasicMaterial({ color: 0x2fd0c8, transparent: true, opacity: 0.28, side: T.DoubleSide });
-[
+barMat.userData = { shared: true };
+const HAVEN_BARRIERS = [
   [wx(9.0),wz(31.5),CS*4.5],[wx(19.5),wz(31.5),CS*3.5],[wx(26.5),wz(31.5),CS*5.0],
   [wx(5.5),wz(19.5),CS*3.0],[wx(11.0),wz(21.8),CS*3.2],[wx(17.5),wz(19.5),CS*2.5],
   [wx(25.5),wz(19.5),CS*2.5],[wx(32.0),wz(19.5),CS*3.5]
-].forEach(([x, z, w]) => { const m = new T.Mesh(new T.PlaneGeometry(w, 4.2), barMat); m.position.set(x, 2.1, z); m.visible = false; S.add(m); barriers.push(m); });
-
-const ATK_SPAWNS = [[wx(17), wz(38)], [wx(15), wz(37.5)], [wx(19), wz(37.5)], [wx(15.5), wz(38.8)], [wx(18.5), wz(38.8)]];
-const DEF_SPAWNS = [[wx(19.5), wz(4.5)], [wx(16.5), wz(4.5)], [wx(22.5), wz(4.5)], [wx(18.0), wz(3.0)], [wx(21.0), wz(3.0)]];
-const DUEL_ATK = [[wx(17.5), wz(25.5)]], DUEL_DEF = [[wx(17.5), wz(12.5)]];
-const DM_SPAWNS = [
+];
+const HAVEN_ATK_SPAWNS = [[wx(17), wz(38)], [wx(15), wz(37.5)], [wx(19), wz(37.5)], [wx(15.5), wz(38.8)], [wx(18.5), wz(38.8)]];
+const HAVEN_DEF_SPAWNS = [[wx(19.5), wz(4.5)], [wx(16.5), wz(4.5)], [wx(22.5), wz(4.5)], [wx(18.0), wz(3.0)], [wx(21.0), wz(3.0)]];
+const HAVEN_DUEL_ATK = [[wx(17.5), wz(25.5)]], HAVEN_DUEL_DEF = [[wx(17.5), wz(12.5)]];
+const HAVEN_DM_SPAWNS = [
   [wx(17), wz(38)], [wx(19.5), wz(4.5)], [wx(31.5), wz(18.5)], [wx(32.5), wz(23.5)],
   [wx(25.5), wz(31.0)], [wx(24.5), wz(11.5)], [wx(18.0), wz(23.0)], [wx(17.5), wz(17.5)],
   [wx(11.0), wz(19.5)], [wx(5.2), wz(17.1)], [wx(5.5), wz(26.5)], [wx(10.5), wz(10.5)]
 ];
-const sites = [[wx(31.5), wz(18.6), 'A', null, 0.0], [wx(17.5), wz(17.5), 'B', null, 0.65], [wx(5.2), wz(17.1), 'C', null, 0.0]];
-const SITE_HALF = 2.3; // 4.6m x 4.6m Plant Zones around each site center
-const SITE_ZONES = sites.map((s, idx) => ({
-  sIdx: idx, label: s[2], x: s[0], z: s[1], y: s[4],
-  hw: SITE_HALF, hd: SITE_HALF,
-  x1: s[0] - SITE_HALF, x2: s[0] + SITE_HALF,
-  z1: s[1] - SITE_HALF, z2: s[1] + SITE_HALF,
-  grp: null, borderMat: null, decalMat: null
-}));
+let ATK_SPAWNS = HAVEN_ATK_SPAWNS.slice();
+let DEF_SPAWNS = HAVEN_DEF_SPAWNS.slice();
+let DUEL_ATK = HAVEN_DUEL_ATK.slice(), DUEL_DEF = HAVEN_DUEL_DEF.slice();
+let DM_SPAWNS = HAVEN_DM_SPAWNS.slice();
+let sites = [];
+const SITE_HALF = 2.3;
+let SITE_ZONES = [];
+function _spawnBarriers(list) {
+  barriers = [];
+  list.forEach(([x, z, w, y = 0]) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, 4.2), barMat);
+    m.position.set(x, y + 2.1, z); m.visible = false;
+    m.userData = { sharedMat: true };
+    mapRoot.add(m); barriers.push(m);
+  });
+}
 function getPlantZoneAt(x, z, y = 0) {
   for (let i = 0; i < SITE_ZONES.length; i++) {
     const z0 = SITE_ZONES[i];
@@ -4959,27 +5084,641 @@ function makePlantZoneDecalTex(label) {
 }
 // Build Site Plant Zone decals & floor-hugging glowing perimeter bars
 const pzBarGeo = new T.BoxGeometry(1, 0.055, 0.14);
-SITE_ZONES.forEach(z0 => {
-  const s = sites[z0.sIdx];
-  const core = box(0.62, 0.92, 0.62, 0x2fd0c8, s[0], s[4] + 0.50, s[1]); core.visible = false; s[3] = core;
-  const grp = new T.Group(); S.add(grp);
-  const decalMat = new T.MeshBasicMaterial({ map: makePlantZoneDecalTex(z0.label), transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-  const decal = new T.Mesh(new T.PlaneGeometry(z0.hw * 2, z0.hd * 2), decalMat);
-  decal.rotation.x = -Math.PI / 2; decal.position.set(z0.x, z0.y + 0.045, z0.z); grp.add(decal);
-  const borderMat = new T.MeshBasicMaterial({ color: 0xffc84a, transparent: true, opacity: 0.85, depthWrite: false });
-  const segs = 4, spanX = (z0.hw * 2) / segs, spanZ = (z0.hd * 2) / segs;
-  for (let i = 0; i < segs; i++) {
-    const px = z0.x1 + spanX * (i + 0.5);
-    const pz = z0.z1 + spanZ * (i + 0.5);
-    const nY = getFloorY(px, z0.z1, z0.y + 1.0) + 0.05, sY = getFloorY(px, z0.z2, z0.y + 1.0) + 0.05;
-    const wY = getFloorY(z0.x1, pz, z0.y + 1.0) + 0.05, eY = getFloorY(z0.x2, pz, z0.y + 1.0) + 0.05;
-    const bN = new T.Mesh(pzBarGeo, borderMat); bN.scale.set(spanX + 0.08, 1, 1); bN.position.set(px, nY, z0.z1); grp.add(bN);
-    const bS = new T.Mesh(pzBarGeo, borderMat); bS.scale.set(spanX + 0.08, 1, 1); bS.position.set(px, sY, z0.z2); grp.add(bS);
-    const bW = new T.Mesh(pzBarGeo, borderMat); bW.scale.set(spanZ + 0.08, 1, 1); bW.rotation.y = Math.PI / 2; bW.position.set(z0.x1, wY, pz); grp.add(bW);
-    const bE = new T.Mesh(pzBarGeo, borderMat); bE.scale.set(spanZ + 0.08, 1, 1); bE.rotation.y = Math.PI / 2; bE.position.set(z0.x2, eY, pz); grp.add(bE);
+pzBarGeo.userData = { shared: true };
+function _buildSiteZones(siteList) {
+  sites = siteList.map(s => [s.x, s.z, s.id, null, s.y || 0, s.hw || SITE_HALF, s.hd || SITE_HALF]);
+  SITE_ZONES = sites.map((s, idx) => ({
+    sIdx: idx, label: s[2], x: s[0], z: s[1], y: s[4],
+    hw: s[5], hd: s[6],
+    x1: s[0] - s[5], x2: s[0] + s[5],
+    z1: s[1] - s[6], z2: s[1] + s[6],
+    grp: null, borderMat: null, decalMat: null
+  }));
+  SITE_ZONES.forEach(z0 => {
+    const s = sites[z0.sIdx];
+    const core = box(0.62, 0.92, 0.62, 0x2fd0c8, s[0], s[4] + 0.50, s[1], mapRoot);
+    core.visible = false; core.userData = { ownedMat: true }; mapOwnedMaterials.push(core.material); s[3] = core;
+    const grp = new T.Group(); mapRoot.add(grp);
+    const pTex = makePlantZoneDecalTex(z0.label);
+    mapOwnedTextures.push(pTex);
+    const decalMat = new T.MeshBasicMaterial({ map: pTex, transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+    mapOwnedMaterials.push(decalMat);
+    const decal = new T.Mesh(new T.PlaneGeometry(z0.hw * 2, z0.hd * 2), decalMat);
+    decal.rotation.x = -Math.PI / 2; decal.position.set(z0.x, z0.y + 0.045, z0.z); decal.userData = { ownedMat: true }; grp.add(decal);
+    const borderMat = new T.MeshBasicMaterial({ color: 0xffc84a, transparent: true, opacity: 0.85, depthWrite: false });
+    mapOwnedMaterials.push(borderMat);
+    const segs = 4, spanX = (z0.hw * 2) / segs, spanZ = (z0.hd * 2) / segs;
+    for (let i = 0; i < segs; i++) {
+      const px = z0.x1 + spanX * (i + 0.5);
+      const pz = z0.z1 + spanZ * (i + 0.5);
+      const nY = getFloorY(px, z0.z1, z0.y + 1.0) + 0.05, sY = getFloorY(px, z0.z2, z0.y + 1.0) + 0.05;
+      const wY = getFloorY(z0.x1, pz, z0.y + 1.0) + 0.05, eY = getFloorY(z0.x2, pz, z0.y + 1.0) + 0.05;
+      const bN = new T.Mesh(pzBarGeo, borderMat); bN.scale.set(spanX + 0.08, 1, 1); bN.position.set(px, nY, z0.z1); bN.userData = { sharedGeo: true, sharedMat: true }; grp.add(bN);
+      const bS = new T.Mesh(pzBarGeo, borderMat); bS.scale.set(spanX + 0.08, 1, 1); bS.position.set(px, sY, z0.z2); bS.userData = { sharedGeo: true, sharedMat: true }; grp.add(bS);
+      const bW = new T.Mesh(pzBarGeo, borderMat); bW.scale.set(spanZ + 0.08, 1, 1); bW.rotation.y = Math.PI / 2; bW.position.set(z0.x1, wY, pz); bW.userData = { sharedGeo: true, sharedMat: true }; grp.add(bW);
+      const bE = new T.Mesh(pzBarGeo, borderMat); bE.scale.set(spanZ + 0.08, 1, 1); bE.rotation.y = Math.PI / 2; bE.position.set(z0.x2, eY, pz); bE.userData = { sharedGeo: true, sharedMat: true }; grp.add(bE);
+    }
+    z0.grp = grp; z0.borderMat = borderMat; z0.decalMat = decalMat;
+  });
+}
+
+// =========================================================================
+// 1B. MULTI-MAP ENGINE: THEME CACHE, disposeActiveMap(), HAVEN & JSON BUILDER
+// =========================================================================
+const MAP_THEME_TINTS = {
+  alpine: { mtnTint: 0xffffff, tints: {} },
+  desert: {
+    mtnTint: 0xe6c8a2,
+    tints: {
+      plaster: 0xf0dcc0, stoneBase: 0xd9b892, redWall: 0xc97b59, blueWall: 0x7ea0ad,
+      stoneFloor: 0xd9be98, dirtFloor: 0xc89d6c, grassFloor: 0xbda673, woodFloor: 0xc49c6e,
+      roofTile: 0xc27b56, terracottaRoof: 0xc96d4b, woodBeam: 0x8f6948, redTimber: 0x9c4c36
+    }
+  },
+  industrial: {
+    mtnTint: 0x9aaab8,
+    tints: {
+      plaster: 0xbec7ce, stoneBase: 0x7e8892, redWall: 0x8f645c, blueWall: 0x5c758c,
+      stoneFloor: 0x7c8690, dirtFloor: 0x6c757e, grassFloor: 0x697a5e, woodFloor: 0x7c7268,
+      roofTile: 0x5c6773, terracottaRoof: 0x7a655e, woodBeam: 0x5c6168, redTimber: 0x734b46
+    }
+  },
+  snow: {
+    mtnTint: 0xdce8f4,
+    tints: {
+      plaster: 0xeaf0f6, stoneBase: 0xaab7c4, redWall: 0xa86c68, blueWall: 0x7f9db5,
+      stoneFloor: 0xdce6f0, dirtFloor: 0xc9d4df, grassFloor: 0xd4e2ea, woodFloor: 0x9e8c7e,
+      roofTile: 0xc6d4e2, terracottaRoof: 0x9a7b78, woodBeam: 0x6f6868, redTimber: 0x8a4e4e
+    }
   }
-  z0.grp = grp; z0.borderMat = borderMat; z0.decalMat = decalMat;
-});
+};
+
+function getThemeBatchedMat(theme, key, forceVertexColors) {
+  const th = MAP_THEME_TINTS[theme] ? theme : 'alpine';
+  if (!themeMatCache[th]) themeMatCache[th] = Object.create(null);
+  const ck = key + (forceVertexColors ? '__vc' : '');
+  if (themeMatCache[th][ck]) return themeMatCache[th][ck];
+  const base = MAT[key];
+  if (!base) return MAT.plaster;
+  const tint = MAP_THEME_TINTS[th].tints[key];
+  if (!tint && !forceVertexColors) {
+    themeMatCache[th][ck] = base;
+    return base;
+  }
+  const clone = base.clone();
+  clone.userData = Object.assign({}, base.userData, { shared: true, cachedTheme: th });
+  if (tint && clone.color) clone.color.setHex(tint);
+  if (forceVertexColors) clone.vertexColors = true;
+  themeMatCache[th][ck] = clone;
+  return clone;
+}
+
+function fitShadowBoundsToMap(bounds) {
+  if (!sun || !sun.shadow || !sun.shadow.camera || !bounds) return;
+  const cx = (bounds.minX + bounds.maxX) * 0.5;
+  const cz = (bounds.minZ + bounds.maxZ) * 0.5;
+  const pad = 6;
+  const half = Math.max(24, Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) * 0.58 + pad);
+  const p = _activeLP;
+  sun.target.position.set(cx, 0, cz);
+  if (!sun.target.parent) S.add(sun.target);
+  sun.position.set(cx + p.sunPos[0], p.sunPos[1], cz + p.sunPos[2]);
+  sun.shadow.camera.left = -half;
+  sun.shadow.camera.right = half;
+  sun.shadow.camera.top = half;
+  sun.shadow.camera.bottom = -half;
+  sun.shadow.camera.near = p.shadowBounds.near;
+  sun.shadow.camera.far = Math.max(p.shadowBounds.far, half * 3.5 + 80);
+  sun.shadow.camera.updateProjectionMatrix();
+  invalidateStaticShadows();
+}
+
+function _clearPassABuffers() {
+  _paFlagBuf.pos.length = 0; _paFlagBuf.col.length = 0; _paFlagBuf.sway.length = 0; _paFlagBuf.dir.length = 0;
+  _paDecalBuf.pos.length = 0; _paDecalBuf.nor.length = 0; _paDecalBuf.uv.length = 0;
+  _paLanternCoreBuf.pos.length = 0; _paLanternCoreBuf.nor.length = 0; _paLanternCoreBuf.uv.length = 0;
+  _paLanterns.length = 0;
+  _cyanStripBuf.pos.length = 0; _cyanStripBuf.nor.length = 0; _cyanStripBuf.uv.length = 0;
+  PASSA.flagCount = 0; PASSA.decalCount = 0; PASSA.lanternCount = 0; PASSA.dustCount = 0;
+}
+
+// CLEAN MEMORY DISPOSAL ON MAP SWITCH (iOS Safari safe — never disposes shared persistent caches!)
+function disposeActiveMap() {
+  // 1) Clear active round decals, dropped weapons, smokes, walls, deployables & VFX pools
+  if (typeof clearFxPools === 'function') clearFxPools();
+  if (typeof clearAllDeployables === 'function') clearAllDeployables();
+  if (typeof resetCoreState === 'function') resetCoreState();
+  if (typeof soundRipples !== 'undefined') soundRipples.length = 0;
+
+  // 2) Dispose every map-owned geometry inside mapRoot (skipping shared pzBarGeo & persistent assets)
+  if (mapRoot) {
+    mapRoot.traverse(obj => {
+      if (obj.geometry && obj.geometry !== pzBarGeo && !(obj.userData && obj.userData.sharedGeo)) {
+        if (typeof obj.geometry.dispose === 'function') {
+          try { obj.geometry.dispose(); } catch (_) {}
+        }
+      }
+      if (obj.material && obj.userData && obj.userData.ownedMat) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(mt => {
+          if (mt && !(mt.userData && mt.userData.shared) && typeof mt.dispose === 'function') {
+            try { mt.dispose(); } catch (_) {}
+          }
+        });
+      }
+    });
+    S.remove(mapRoot);
+  }
+
+  // 3) Dispose tracked map-owned procedural canvas textures & cloned/shader materials
+  for (let i = 0; i < mapOwnedTextures.length; i++) {
+    const tx = mapOwnedTextures[i];
+    if (tx && typeof tx.dispose === 'function') { try { tx.dispose(); } catch (_) {} }
+  }
+  mapOwnedTextures.length = 0;
+  for (let i = 0; i < mapOwnedMaterials.length; i++) {
+    const mt = mapOwnedMaterials[i];
+    if (mt && !(mt.userData && mt.userData.shared) && typeof mt.dispose === 'function') { try { mt.dispose(); } catch (_) {} }
+  }
+  mapOwnedMaterials.length = 0;
+
+  // 4) Reset Pass A, grass, lights, door/relay refs & physics arrays
+  PASSA.flagsMesh = null; PASSA.decalsMesh = null;
+  PASSA.lanternCoreMesh = null; PASSA.lanternCoreMat = null;
+  PASSA.lanternHaloMesh = null; PASSA.lanternHaloMat = null;
+  PASSA.dustPoints = null; PASSA.dustMat = null;
+  portalCyanMesh = null; grassInst = null; grassCountHigh = 0;
+  interiorLights.length = 0; emergLights.length = 0;
+  barriers = []; sites = []; SITE_ZONES = [];
+  if (typeof MAP_SYS !== 'undefined') MAP_SYS = null;
+  if (typeof MAP_GD !== 'undefined') MAP_GD = null;
+  window.__OVL_MAP_SYS = null; window.__OVL_GD = null;
+
+  B.reset();
+  _clearPassABuffers();
+  solids.length = 0; rayCeils.length = 0; floors.length = 0;
+  Object.keys(PASS2_STATS).forEach(k => PASS2_STATS[k] = 0);
+  if (typeof armed !== 'undefined') armed = null;
+  if (typeof siteIdx !== 'undefined') siteIdx = 0;
+  if (typeof siteFields !== 'undefined') siteFields = [];
+  if (typeof actorPool !== 'undefined') actorPool.forEach(a => { a.s = null; a.sIdx = 0; });
+
+  // 5) Mount fresh empty mapRoot container
+  mapRoot = new T.Group();
+  mapRoot.name = 'activeMapRoot';
+  S.add(mapRoot);
+}
+
+function validateMapJson(data) {
+  if (!data || typeof data !== 'object') return { ok: false, error: 'Map JSON must be an object' };
+  if (data.version !== 1) return { ok: false, error: 'Unsupported map version (expected 1)' };
+  const b = data.bounds;
+  if (!b || ![b.minX, b.maxX, b.minZ, b.maxZ].every(Number.isFinite) || b.maxX - b.minX < 12 || b.maxZ - b.minZ < 12) {
+    return { ok: false, error: 'Invalid map bounds' };
+  }
+  if (!Array.isArray(data.floors) || data.floors.length === 0) return { ok: false, error: 'Map must include at least 1 floor' };
+  if (!Array.isArray(data.sites) || data.sites.length < 1 || data.sites.length > 3) return { ok: false, error: 'Map must have 1-3 sites' };
+  if (!data.spawns || !Array.isArray(data.spawns.atk) || !data.spawns.atk.length || !Array.isArray(data.spawns.def) || !data.spawns.def.length) {
+    return { ok: false, error: 'Map must define atk and def spawns' };
+  }
+  return { ok: true };
+}
+
+function _pushRampWedge(matKey, x, z, w, d, y0, y1, dir) {
+  const x0 = x, x1 = x + w, z0 = z, z1 = z + d;
+  let yA = y0, yB = y0, yC = y0, yD = y0;
+  if (dir === '+x')      { yA = y0; yD = y0; yB = y1; yC = y1; }
+  else if (dir === '-x') { yA = y1; yD = y1; yB = y0; yC = y0; }
+  else if (dir === '+z') { yA = y0; yB = y0; yC = y1; yD = y1; }
+  else if (dir === '-z') { yA = y1; yB = y1; yC = y0; yD = y0; }
+  const bY = Math.min(0, y0, y1) - 0.12;
+  const pos = [], nor = [], uv = [], col = [];
+  const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _e1 = new T.Vector3(), _e2 = new T.Vector3(), _n = new T.Vector3();
+  const tri = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    _a.set(ax, ay, az); _b.set(bx, by, bz); _c.set(cx, cy, cz);
+    _e1.subVectors(_b, _a); _e2.subVectors(_c, _a); _n.crossVectors(_e1, _e2).normalize();
+    pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    for (let i = 0; i < 3; i++) { nor.push(_n.x, _n.y, _n.z); uv.push(0, 0); col.push(1, 1, 1); }
+  };
+  tri(x0, yA, z0, x0, yD, z1, x1, yC, z1);
+  tri(x0, yA, z0, x1, yC, z1, x1, yB, z0);
+  if (yA > bY || yB > bY) { tri(x0, bY, z0, x0, yA, z0, x1, yB, z0); tri(x0, bY, z0, x1, yB, z0, x1, bY, z0); }
+  if (yC > bY || yD > bY) { tri(x1, bY, z1, x1, yC, z1, x0, yD, z1); tri(x1, bY, z1, x0, yD, z1, x0, bY, z1); }
+  if (yA > bY || yD > bY) { tri(x0, bY, z1, x0, yD, z1, x0, yA, z0); tri(x0, bY, z1, x0, yA, z0, x0, bY, z0); }
+  if (yB > bY || yC > bY) { tri(x1, bY, z0, x1, yB, z0, x1, yC, z1); tri(x1, bY, z0, x1, yC, z1, x1, bY, z1); }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  B.pushGeo(matKey, g, null);
+  g.dispose();
+  const axis = (dir === '+x' || dir === '-x') ? 'x' : 'z';
+  const rev = (dir === '-x' || dir === '-z');
+  addFloor(x + w * 0.5, z + d * 0.5, w + 0.14, d + 0.14, rev ? y1 : y0, rev ? y0 : y1, axis);
+}
+
+function _addJsonWindow(cx, cy, cz, nx, nz, w = 1.18, h = 1.28, trimMat = 'woodBeam') {
+  const isZ = nz !== 0;
+  const bx = (off, tx = 0) => cx + nx * off + (isZ ? tx : 0);
+  const bz = (off, tx = 0) => cz + nz * off + (isZ ? 0 : tx);
+  const sz = (ww, hh, dd) => isZ ? [ww, hh, dd] : [dd, hh, ww];
+  B.box('cable', bx(0.022), cy, bz(0.022), ...sz(w - 0.16, h - 0.14, 0.04), 1.0);
+  B.box(trimMat, bx(0.056), cy, bz(0.056), ...sz(0.058, h - 0.12, 0.05), 1.0);
+  B.box(trimMat, bx(0.056), cy + 0.06, bz(0.056), ...sz(w - 0.12, 0.058, 0.05), 1.0);
+  const jw = 0.11;
+  B.box(trimMat, bx(0.08, -(w * 0.5 - jw * 0.5)), cy, bz(0.08, -(w * 0.5 - jw * 0.5)), ...sz(jw, h, 0.14), 1.4);
+  B.box(trimMat, bx(0.08,  (w * 0.5 - jw * 0.5)), cy, bz(0.08,  (w * 0.5 - jw * 0.5)), ...sz(jw, h, 0.14), 1.4);
+  B.box(trimMat, bx(0.085), cy + h * 0.5 - 0.06, bz(0.085), ...sz(w, 0.12, 0.15), 1.4);
+  B.box(trimMat, bx(0.115), cy + h * 0.5 + 0.09, bz(0.115), ...sz(w + 0.30, 0.16, 0.21), 1.6);
+  B.box('stoneBase', bx(0.105), cy - h * 0.5 - 0.05, bz(0.105), ...sz(w + 0.20, 0.11, 0.19), 1.4);
+  PASS2_STATS.windows++;
+}
+
+function buildHavenMap(opts = {}) {
+  if (opts.dispose !== false) disposeActiveMap();
+  activeMapId = 'haven';
+  activeMapJson = null;
+  MAP_MIN_X = HAVEN_BOUNDS.minX; MAP_MAX_X = HAVEN_BOUNDS.maxX;
+  MAP_MIN_Z = HAVEN_BOUNDS.minZ; MAP_MAX_Z = HAVEN_BOUNDS.maxZ;
+  MAP_W = HAVEN_BOUNDS.w; MAP_D = HAVEN_BOUNDS.d; HALF_W = HAVEN_BOUNDS.halfW; HALF_D = HAVEN_BOUNDS.halfD;
+  activeMapMeta = {
+    id: 'haven', name: 'HAVEN', subtitle: '3-Site Alpine', theme: 'alpine',
+    defaultLighting: 'DAY', isBuiltin: true, isDraft: false, gridBased: true,
+    buyAtkZ: null, buyDefZ: null, callouts: [], lobbyCam: null,
+    hasGarageDoor: true, hasRelay: true
+  };
+  ATK_SPAWNS = HAVEN_ATK_SPAWNS.slice();
+  DEF_SPAWNS = HAVEN_DEF_SPAWNS.slice();
+  DUEL_ATK = HAVEN_DUEL_ATK.slice();
+  DUEL_DEF = HAVEN_DUEL_DEF.slice();
+  DM_SPAWNS = HAVEN_DM_SPAWNS.slice();
+  addHavenLights();
+  _buildHavenFloorsAndCeils();
+  _buildHavenStairsAndWalls();
+  _buildHavenWindows();
+  _buildHavenGarageAndMid();
+  _buildHavenLandmarksAndBatch();
+  buildPassA(null);
+  buildInstancedGrass(null, 'alpine');
+  _spawnBarriers(HAVEN_BARRIERS);
+  _buildSiteZones([
+    { id: 'A', x: wx(31.5), z: wz(18.6), y: 0.0,  hw: SITE_HALF, hd: SITE_HALF },
+    { id: 'B', x: wx(17.5), z: wz(17.5), y: 0.65, hw: SITE_HALF, hd: SITE_HALF },
+    { id: 'C', x: wx(5.2),  z: wz(17.1), y: 0.0,  hw: SITE_HALF, hd: SITE_HALF }
+  ]);
+  if (!opts.deferPost) {
+    bakeMinimap();
+    if (opts.applyLighting !== false) {
+      applyLightingPreset((typeof ovlSettings !== 'undefined' && ovlSettings.lightingPreset) || 'day', { persist: false, immediate: true });
+    }
+    updateFields();
+    radar(true);
+  }
+  fitShadowBoundsToMap(HAVEN_BOUNDS);
+  syncPassAQuality();
+  syncGrassQuality();
+  return { ok: true, id: 'haven' };
+}
+
+function buildMapFromJson(mapData, opts = {}) {
+  const check = validateMapJson(mapData);
+  if (!check.ok) return check;
+  disposeActiveMap();
+
+  const b = mapData.bounds;
+  const theme = MAP_THEME_TINTS[mapData.theme] ? mapData.theme : 'alpine';
+  const defLight = (typeof mapData.defaultLighting === 'string' ? mapData.defaultLighting : 'DAY').toLowerCase();
+  const safeLight = LIGHT_PRESETS[defLight] ? defLight : 'day';
+  const isDraft = !!opts.isDraft;
+
+  MAP_MIN_X = Math.floor(b.minX); MAP_MAX_X = Math.ceil(b.maxX);
+  MAP_MIN_Z = Math.floor(b.minZ); MAP_MAX_Z = Math.ceil(b.maxZ);
+  MAP_W = Math.max(12, MAP_MAX_X - MAP_MIN_X);
+  MAP_D = Math.max(12, MAP_MAX_Z - MAP_MIN_Z);
+  HALF_W = MAP_W * 0.5; HALF_D = MAP_D * 0.5;
+
+  activeMapId = isDraft ? 'draft' : String(mapData.id || 'custom').toLowerCase();
+  activeMapJson = mapData;
+  activeMapMeta = {
+    id: activeMapId,
+    name: String(mapData.name || activeMapId).toUpperCase(),
+    subtitle: String(mapData.subtitle || (mapData.sites.length + '-Site Custom')),
+    theme,
+    defaultLighting: safeLight.toUpperCase(),
+    isBuiltin: false,
+    isDraft,
+    gridBased: false,
+    buyAtkZ: null,
+    buyDefZ: null,
+    callouts: Array.isArray(mapData.callouts) ? mapData.callouts.slice() : [],
+    lobbyCam: { cx: (MAP_MIN_X + MAP_MAX_X) * 0.5, cz: (MAP_MIN_Z + MAP_MAX_Z) * 0.5, r: Math.max(16, Math.min(MAP_W, MAP_D) * 0.42), h: 13.5 },
+    hasGarageDoor: false,
+    hasRelay: false
+  };
+
+  for (const f of mapData.floors) {
+    const fw = Math.max(0.2, Number(f.w) || 1), fd = Math.max(0.2, Number(f.d) || 1);
+    const fy = Number(f.y) || 0, fh = Math.max(0.08, Number(f.h) || 0.3);
+    const fx = Number(f.x) + fw * 0.5, fz = Number(f.z) + fd * 0.5;
+    const fMat = MAT[f.mat] ? f.mat : 'stoneFloor';
+    B.box(fMat, fx, fy - fh * 0.5, fz, fw, fh, fd, 3.0);
+    addFloor(fx, fz, fw + 0.08, fd + 0.08, fy);
+    if (fy > 0.05 && f.solidBase !== false) {
+      B.box('stoneBase', fx, fy * 0.5 - 0.02, fz, fw - 0.02, fy, fd - 0.02, 2.2);
+      addSolid(fx, fy * 0.5, fz, fw, fy, fd, true, fMat);
+    }
+  }
+
+  if (Array.isArray(mapData.ramps)) {
+    for (const r of mapData.ramps) {
+      const rw = Math.max(0.5, Number(r.w) || 2), rd = Math.max(0.5, Number(r.d) || 2);
+      const rMat = MAT[r.mat] ? r.mat : 'stoneBase';
+      _pushRampWedge(rMat, Number(r.x), Number(r.z), rw, rd, Number(r.y0) || 0, Number(r.y1) || 0, r.dir || '+z');
+    }
+  }
+
+  if (Array.isArray(mapData.walls)) {
+    const mapCx = (MAP_MIN_X + MAP_MAX_X) * 0.5, mapCz = (MAP_MIN_Z + MAP_MAX_Z) * 0.5;
+    for (const w of mapData.walls) {
+      const ww = Math.max(0.2, Number(w.w) || 1), wd = Math.max(0.2, Number(w.d) || 1);
+      const wy = Number(w.y) || 0, wh = Math.max(0.3, Number(w.h) || 4);
+      const wx0 = Number(w.x) + ww * 0.5, wz0 = Number(w.z) + wd * 0.5;
+      const wMat = MAT[w.mat] ? w.mat : 'plaster';
+      const trimMat = (wMat === 'redWall') ? 'redTimber' : 'woodBeam';
+      B.box(wMat, wx0, wy + wh * 0.5, wz0, ww, wh, wd, 2.6);
+      addSolid(wx0, wy + wh * 0.5, wz0, ww, wh, wd, false, wMat);
+      if (w.trim !== false && wy < 0.25 && wh >= 2.2) {
+        B.box('stoneBase', wx0, wy + 0.19, wz0, ww + 0.08, 0.38, wd + 0.08, 2.0);
+        PASS2_STATS.plinths++;
+        if (wh >= 3.8) {
+          B.box(trimMat, wx0, wy + wh - 0.14, wz0, ww + 0.14, 0.24, wd + 0.14, 2.2);
+          B.box('frieze', wx0, wy + wh - 0.44, wz0, ww + 0.12, 0.30, wd + 0.12, 1.8);
+          PASS2_STATS.cornices++;
+        }
+      }
+      if (w.windows && wh >= 4.6) {
+        const longX = ww >= wd, span = longX ? ww : wd;
+        const count = Math.max(1, Math.min(4, Math.floor(span / 8)));
+        for (let wi = 0; wi < count; wi++) {
+          const frac = (wi + 0.5) / count - 0.5;
+          const off = frac * (span - 3.0);
+          if (longX) {
+            const nz = (wz0 <= mapCz) ? 1 : -1;
+            _addJsonWindow(wx0 + off, wy + Math.min(wh - 1.2, 4.35), wz0 + nz * (wd * 0.5), 0, nz, 1.18, 1.24, trimMat);
+          } else {
+            const nx = (wx0 <= mapCx) ? 1 : -1;
+            _addJsonWindow(wx0 + nx * (ww * 0.5), wy + Math.min(wh - 1.2, 4.35), wz0 + off, nx, 0, 1.18, 1.24, trimMat);
+          }
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(mapData.crates)) {
+    for (const c of mapData.crates) {
+      const cw = Math.max(0.4, Number(c.w) || 1.6), cd = Math.max(0.4, Number(c.d) || 1.6);
+      const cy = Number(c.y) || 0, ch = Math.max(0.4, Number(c.h) || 1.6);
+      const cx = Number(c.x) + cw * 0.5, cz = Number(c.z) + cd * 0.5;
+      const cMat = MAT[c.mat] ? c.mat : 'woodCrate';
+      solidBox(cMat, cx, cy + ch * 0.5, cz, cw, ch, cd, 1.8);
+      if (cMat === 'radGreen') {
+        B.box('tarp', cx, cy + ch * 0.72, cz, cw + 0.14, ch * 0.56, cd + 0.14, 2.2);
+      }
+    }
+  }
+
+  if (Array.isArray(mapData.roofs)) {
+    for (const rf of mapData.roofs) {
+      const rw = Math.max(0.6, Number(rf.w) || 4), rd = Math.max(0.6, Number(rf.d) || 4);
+      const ry = Number(rf.y) || 5, rh = Math.max(0.18, Number(rf.h) || 0.35);
+      const rx = Number(rf.x) + rw * 0.5, rz = Number(rf.z) + rd * 0.5;
+      const rMat = MAT[rf.mat] ? rf.mat : 'terracottaRoof';
+      B.box(rMat, rx, ry + rh * 0.5, rz, rw + 0.25, rh, rd + 0.25, 2.4);
+      rayCeils.push({ x1: rx - rw * 0.5, x2: rx + rw * 0.5, z1: rz - rd * 0.5, z2: rz + rd * 0.5, y1: ry, y2: ry + rh, mat: rMat });
+      if (rf.rafters !== false) {
+        const longX = rw >= rd, span = longX ? rw : rd;
+        const nRaf = Math.max(2, Math.min(10, Math.floor(span / 2.2)));
+        for (let k = 0; k < nRaf; k++) {
+          const t = (k + 0.5) / nRaf - 0.5;
+          if (longX) B.box('woodBeam', rx + t * span, ry - 0.08, rz, 0.16, 0.16, rd + 0.45, 1.4);
+          else B.box('woodBeam', rx, ry - 0.08, rz + t * span, rw + 0.45, 0.16, 0.16, 1.4);
+          PASS2_STATS.rafters++;
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(mapData.doors) && mapData.doors.length > 0) {
+    const dr = mapData.doors[0];
+    const axis = dr.axis === 'z' ? 'z' : 'x';
+    const dw = Math.max(0.25, Number(dr.w) || (axis === 'x' ? 4.0 : 0.4));
+    const dd = Math.max(0.25, Number(dr.d) || (axis === 'z' ? 4.0 : 0.4));
+    const dy = Number(dr.y) || 0, dh = Math.max(2.2, Number(dr.h) || 3.4);
+    const gx = Number(dr.x) + dw * 0.5, gz = Number(dr.z) + dd * 0.5;
+    const span = axis === 'x' ? dw : dd;
+    const leafSpan = span * 0.5 + 0.02, leafT = 0.24;
+    const leafGeoX = axis === 'x' ? leafSpan : leafT;
+    const leafGeoZ = axis === 'z' ? leafSpan : leafT;
+    const coreGeo = new T.BoxGeometry(leafGeoX, dh, leafGeoZ);
+    const makeLeaf = (lx, lz) => {
+      const grp = new T.Group();
+      const core = new T.Mesh(coreGeo, MAT.cyanDoor);
+      core.castShadow = true; core.receiveShadow = true;
+      core.userData = { sharedGeo: true, sharedMat: true };
+      const rim = new T.Mesh(new T.BoxGeometry(axis === 'x' ? leafSpan : leafT + 0.04, 0.14, axis === 'z' ? leafSpan : leafT + 0.04), MAT.kingdomMetal);
+      rim.position.y = dh * 0.5 - 0.12;
+      rim.userData = { sharedMat: true };
+      grp.add(core, rim);
+      grp.position.set(lx, dy + dh * 0.5, lz);
+      return grp;
+    };
+    const offShut = span * 0.25, offOpen = span * 0.49;
+    const openLX = axis === 'x' ? gx - offOpen : gx, openLZ = axis === 'z' ? gz - offOpen : gz;
+    const openRX = axis === 'x' ? gx + offOpen : gx, openRZ = axis === 'z' ? gz + offOpen : gz;
+    const shutLX = axis === 'x' ? gx - offShut : gx, shutLZ = axis === 'z' ? gz - offShut : gz;
+    const shutRX = axis === 'x' ? gx + offShut : gx, shutRZ = axis === 'z' ? gz + offShut : gz;
+    const gDoorL = makeLeaf(openLX, openLZ);
+    const gDoorR = makeLeaf(openRX, openRZ);
+    gDoorL.userData = { sharedLeafGeo: coreGeo };
+    mapRoot.add(gDoorL, gDoorR);
+    const gDoorSolL = addSolid(openLX, dy + dh * 0.5, openLZ, leafGeoX, dh, leafGeoZ, false, 'kingdomMetal');
+    const gDoorSolR = addSolid(openRX, dy + dh * 0.5, openRZ, leafGeoX, dh, leafGeoZ, false, 'kingdomMetal');
+    gDoorSolL.noDecal = true; gDoorSolR.noDecal = true;
+    // Track coreGeo via a dummy geometry disposal entry in mapRoot
+    const geoHolder = new T.Mesh(coreGeo, MAT.kingdomMetal);
+    geoHolder.visible = false; geoHolder.userData = { sharedMat: true };
+    mapRoot.add(geoHolder);
+    if (axis === 'x') {
+      _addCyanStrip(gx - span * 0.5, dy + dh * 0.5, gz, 0.08, dh, 0.52);
+      _addCyanStrip(gx + span * 0.5, dy + dh * 0.5, gz, 0.08, dh, 0.52);
+      _addCyanStrip(gx, dy + dh, gz, span, 0.08, 0.52);
+    } else {
+      _addCyanStrip(gx, dy + dh * 0.5, gz - span * 0.5, 0.52, dh, 0.08);
+      _addCyanStrip(gx, dy + dh * 0.5, gz + span * 0.5, 0.52, dh, 0.08);
+      _addCyanStrip(gx, dy + dh, gz, 0.52, 0.08, span);
+    }
+    const gLockMat = new T.MeshBasicMaterial({ color: 0x58ffe8 });
+    mapOwnedMaterials.push(gLockMat);
+    const gLockMesh = new T.Mesh(new T.BoxGeometry(0.46, 0.34, 0.46), gLockMat);
+    gLockMesh.position.set(gx, dy + 1.48, gz); gLockMesh.userData = { gLock: true, ownedMat: true }; gLockMesh.visible = false;
+    mapRoot.add(gLockMesh);
+    const gSwitchLedMat = new T.MeshBasicMaterial({ color: 0x45ff9f });
+    mapOwnedMaterials.push(gSwitchLedMat);
+    const rawSwX = axis === 'x' ? gx + span * 0.5 + 0.55 : gx + 0.92;
+    const rawSwZ = axis === 'z' ? gz + span * 0.5 + 0.55 : gz + 0.92;
+    const [dSwX, dSwZ] = depenetrateSolidXZ(rawSwX, rawSwZ, dy + 0.5, 0.25, 0.55);
+    const dSwGrp = new T.Group(); dSwGrp.position.set(dSwX, dy + 1.38, dSwZ);
+    const dSwBox = new T.Mesh(new T.BoxGeometry(0.28, 0.66, 0.28), MAT.kingdomMetal); dSwBox.userData = { sharedMat: true };
+    const dSwLed = new T.Mesh(new T.BoxGeometry(0.32, 0.28, 0.16), gSwitchLedMat); dSwLed.position.set(0, 0.06, 0); dSwLed.userData = { ownedMat: true };
+    dSwGrp.add(dSwBox, dSwLed); mapRoot.add(dSwGrp);
+    const gd = {
+      gx, dz: gz, dy, dh, axis, w: leafGeoX, d: leafGeoZ, hp: Number(dr.hp) || 60,
+      openLX, openRX, openLZ, openRZ, openZ: openLZ,
+      shutLX, shutRX, shutLZ, shutRZ, shutZ: shutLZ
+    };
+    window.__OVL_GD = gd; MAP_GD = gd;
+    window.__OVL_MAP_SYS = { gDoorL, gDoorR, gDoorSolL, gDoorSolR, gLockMesh, gLockMat, gSwitchLedMat, dSwX, dSwZ, rlyX: 9999, rlyZ: 9999, relayGlowMat: null, relayHitMesh: null, hasRelay: false };
+    MAP_SYS = window.__OVL_MAP_SYS;
+    activeMapMeta.hasGarageDoor = true;
+    addInteriorLightXYZ(gx, dy + Math.min(3.5, dh), gz, 0xc2f2ff, 0.9, 11);
+    PASS2_STATS.blastDoors++;
+  }
+
+  const parsedSites = mapData.sites.map(st => {
+    const sw = Math.max(2.6, Number(st.w) || 4.6), sd = Math.max(2.6, Number(st.d) || 4.6);
+    const sx = Number(st.x) + sw * 0.5, sz = Number(st.z) + sd * 0.5, sy = Number(st.y) || 0;
+    const id = (st.id === 'B' || st.id === 'C') ? st.id : 'A';
+    siteCrest(id, sx, sy + 0.032, sz, 0, true, Math.min(3.2, Math.min(sw, sd) * 0.65));
+    return { id, x: sx, z: sz, y: sy, hw: sw * 0.5, hd: sd * 0.5 };
+  });
+  const dec = mapData.decor || {};
+  if (Array.isArray(dec.lanterns)) {
+    for (const ln of dec.lanterns) addLantern(Number(ln.x), Number(ln.y) || 3.4, Number(ln.z), Number(ln.scale) || 1.0);
+  }
+  if (Array.isArray(dec.flags)) {
+    for (const fl of dec.flags) prayerFlagsXYZ(Number(fl.x1), Number(fl.z1), Number(fl.y1) || 5.2, Number(fl.x2), Number(fl.z2), Number(fl.y2) || 5.2, 10);
+  }
+
+  B.build(mapRoot, (k, isSharedDyn) => getThemeBatchedMat(theme, k, isSharedDyn));
+  _flushCyanStrips(mapRoot);
+
+  const dustZones = parsedSites.map(st => ({ cx: st.x, cz: st.z, rx: 5.0, rz: 5.0, y0: st.y + 0.9, y1: st.y + 4.4, n: 32 }));
+  dustZones.push({ cx: (MAP_MIN_X + MAP_MAX_X) * 0.5, cz: (MAP_MIN_Z + MAP_MAX_Z) * 0.5, rx: Math.min(8, MAP_W * 0.2), rz: Math.min(8, MAP_D * 0.2), y0: 0.9, y1: 4.5, n: 36 });
+  buildPassA(dustZones);
+  buildInstancedGrass(Array.isArray(dec.grassZones) ? dec.grassZones : null, theme);
+
+  ATK_SPAWNS = mapData.spawns.atk.map(sp => [Number(sp.x), Number(sp.z), Number.isFinite(sp.yaw) ? Number(sp.yaw) : 0]);
+  DEF_SPAWNS = mapData.spawns.def.map(sp => [Number(sp.x), Number(sp.z), Number.isFinite(sp.yaw) ? Number(sp.yaw) : Math.PI]);
+  DUEL_ATK = [ATK_SPAWNS[0]];
+  DUEL_DEF = [DEF_SPAWNS[0]];
+  if (Array.isArray(mapData.spawns.dm) && mapData.spawns.dm.length >= 2) {
+    DM_SPAWNS = mapData.spawns.dm.map(sp => [Number(sp.x), Number(sp.z), Number.isFinite(sp.yaw) ? Number(sp.yaw) : 0]);
+  } else {
+    DM_SPAWNS = ATK_SPAWNS.concat(DEF_SPAWNS);
+  }
+  const atkAvgZ = ATK_SPAWNS.reduce((a, p) => a + p[1], 0) / ATK_SPAWNS.length;
+  const defAvgZ = DEF_SPAWNS.reduce((a, p) => a + p[1], 0) / DEF_SPAWNS.length;
+  const midZ = (atkAvgZ + defAvgZ) * 0.5;
+  if (atkAvgZ > defAvgZ) {
+    activeMapMeta.buyAtkZ = Math.min(atkAvgZ - 3.5, midZ + Math.abs(atkAvgZ - midZ) * 0.45);
+    activeMapMeta.buyDefZ = Math.max(defAvgZ + 3.5, midZ - Math.abs(defAvgZ - midZ) * 0.45);
+    _spawnBarriers([
+      [(MAP_MIN_X + MAP_MAX_X) * 0.5, activeMapMeta.buyAtkZ, MAP_W - 4, 0],
+      [(MAP_MIN_X + MAP_MAX_X) * 0.5, activeMapMeta.buyDefZ, MAP_W - 4, 0]
+    ]);
+  } else {
+    _spawnBarriers([]);
+  }
+
+  _buildSiteZones(parsedSites);
+
+  if (typeof applyLightingPreset === 'function') {
+    applyLightingPreset(safeLight, { persist: false, immediate: true });
+  }
+  if (mtnMat) mtnMat.color.setHex(MAP_THEME_TINTS[theme].mtnTint);
+  fitShadowBoundsToMap(b);
+  if (typeof bakeMinimap === 'function') bakeMinimap();
+  if (typeof updateFields === 'function') updateFields();
+  if (typeof syncPassAQuality === 'function') syncPassAQuality();
+  if (typeof syncGrassQuality === 'function') syncGrassQuality();
+  if (typeof radar === 'function') radar(true);
+  invalidateStaticShadows();
+  return { ok: true, id: activeMapId };
+}
+
+async function fetchMapJsonById(mapId) {
+  if (loadedMapJsonCache[mapId]) return loadedMapJsonCache[mapId];
+  const entry = mapRegistry.find(m => m.id === mapId);
+  if (!entry || !entry.url) throw new Error('Map not found: ' + mapId);
+  const res = await fetch(entry.url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + entry.url);
+  const json = await res.json();
+  const v = validateMapJson(json);
+  if (!v.ok) throw new Error(v.error);
+  loadedMapJsonCache[mapId] = json;
+  return json;
+}
+
+function getDraftMapFromStorage() {
+  try {
+    const raw = localStorage.getItem('ovl_editor_draft_map');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const v = validateMapJson(parsed);
+    if (!v.ok) return { invalid: true, error: v.error };
+    return { invalid: false, data: parsed };
+  } catch (e) {
+    return { invalid: true, error: e.message || 'Invalid JSON' };
+  }
+}
+
+async function switchMapById(mapId, opts = {}) {
+  const id = String(mapId || 'haven').toLowerCase();
+  if (id === 'haven') {
+    if (activeMapId === 'haven' && !opts.force) return { ok: true, id: 'haven' };
+    buildHavenMap();
+    if (typeof renderLobby === 'function' && menu) renderLobby();
+    return { ok: true, id: 'haven' };
+  }
+  if (id === 'draft') {
+    const data = opts.mapJson || (getDraftMapFromStorage()?.data);
+    if (!data) {
+      if (typeof showGfxToast === 'function') showGfxToast('No valid editor draft found — loaded Haven', 3200);
+      if (activeMapId !== 'haven') buildHavenMap();
+      if (typeof renderLobby === 'function' && menu) renderLobby();
+      return { ok: false, error: 'Missing or invalid draft map' };
+    }
+    const r = buildMapFromJson(data, { isDraft: true });
+    if (!r.ok) {
+      if (typeof showGfxToast === 'function') showGfxToast('Draft invalid: ' + r.error, 3400);
+      if (activeMapId !== 'haven') buildHavenMap();
+      return r;
+    }
+    if (typeof renderLobby === 'function' && menu) renderLobby();
+    return r;
+  }
+  if (activeMapId === id && !opts.force && !opts.mapJson) return { ok: true, id };
+  mapLoading = true;
+  if (typeof renderLobby === 'function' && menu) renderLobby();
+  try {
+    const json = opts.mapJson || await fetchMapJsonById(id);
+    const r = buildMapFromJson(json, { isDraft: false });
+    if (!r.ok) throw new Error(r.error);
+    if (typeof showGfxToast === 'function' && !opts.silent) showGfxToast('Loaded ' + activeMapMeta.name, 2000);
+    return r;
+  } catch (e) {
+    console.warn('Map load failed:', id, e);
+    if (typeof showGfxToast === 'function') showGfxToast('Failed to load ' + id + ' — falling back to Haven', 3200);
+    if (activeMapId !== 'haven') buildHavenMap();
+    return { ok: false, error: e.message };
+  } finally {
+    mapLoading = false;
+    if (typeof renderLobby === 'function' && menu) renderLobby();
+  }
+}
+
+buildHavenMap({ dispose: false, applyLighting: false, deferPost: true });
 // Physical Dropped Overload Core Prop
 const coreDropMesh = new T.Group(); coreDropMesh.visible = false; S.add(coreDropMesh);
 const coreBodyMat = new T.MeshLambertMaterial({ color: 0x262f3a, emissive: 0x332000 });
@@ -8871,9 +9610,14 @@ function pickBalancedTeam(pref) {
   if (pref === 1 && c1 < cap) return 1;
   return c0 <= c1 ? 0 : 1;
 }
+function getNetMapPayload() {
+  return activeMapId === 'draft' && activeMapJson
+    ? { mapId: 'draft', mapJson: activeMapJson }
+    : { mapId: activeMapId };
+}
 function hostPushLobby(skipRender = false) {
   if (NET.role !== 'host') return;
-  netBroadcast({ t: 'lobby', mode: curMode, players: NET.players, bots: NET.bots });
+  netBroadcast(Object.assign({ t: 'lobby', mode: curMode, players: NET.players, bots: NET.bots }, getNetMapPayload()));
   if (!skipRender) renderLobby();
 }
 
@@ -9181,10 +9925,10 @@ function handleHostMsg(pid, msg) {
     const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
     if (Number.isFinite(msg.dmg)) damageRelayHost(shooter.team, pid, Math.max(1, Math.min(200, msg.dmg)));
   } else if (msg.t === 'relayUse' && !menu && wait <= 0 && over <= 0) {
-    const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
+    const a = activeActors.find(x => x.id === pid); if (!a || a.down || !MAP_SYS || !MAP_SYS.hasRelay) return;
     if (Math.hypot(a.g.position.x - MAP_SYS.rlyX, a.g.position.z - MAP_SYS.rlyZ) <= 2.9) triggerBlackoutHost(a.team, pid);
   } else if (msg.t === 'doorUse' && !menu && over <= 0) {
-    const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
+    const a = activeActors.find(x => x.id === pid); if (!a || a.down || !MAP_SYS) return;
     if (Math.hypot(a.g.position.x - MAP_SYS.dSwX, a.g.position.z - MAP_SYS.dSwZ) <= 2.6) toggleGarageDoorsHost();
   } else if (msg.t === 'doorLockHit' && !menu && wait <= 0 && over <= 0) {
     const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
@@ -9199,10 +9943,20 @@ function handleClientMsg(msg) {
     curMode = msg.mode; NET.players = msg.players; NET.bots = msg.bots;
     const me = NET.players.find(p => p.id === myId);
     if (me) myTeam = me.team;
+    if (msg.mapId && (msg.mapId !== activeMapId || msg.mapId === 'draft')) {
+      switchMapById(msg.mapId, { mapJson: msg.mapJson || null, silent: true });
+    }
     renderLobby();
   } else if (msg.t === 'startMatch') {
     curMode = msg.mode;
-    initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId, msg.weapons || null);
+    const targetMap = msg.mapId || 'haven';
+    if (targetMap !== activeMapId || (targetMap === 'draft' && msg.mapJson)) {
+      switchMapById(targetMap, { mapJson: msg.mapJson || null, silent: true }).then(() => {
+        initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId, msg.weapons || null);
+      });
+    } else {
+      initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId, msg.weapons || null);
+    }
   } else if (msg.t === 'round') {
     applyClientRound(msg);
   } else if (msg.t === 'snap') {
@@ -9365,15 +10119,17 @@ function handleClientMsg(msg) {
     } else if (msg.kind === 'doorState') {
       garageLockT = msg.lockT || 0; garageLockHP = msg.lockHP ?? 60; garageBreached = !!msg.breached; garageCdT = msg.cd || 0;
       setGarageDoorState(!!msg.closed, false);
-      if (msg.reason === 'breach') {
-        breachAlarmSound(MAP_GD.gx, MAP_GD.dz);
-        spawnSparks(_vfxTmp.set(MAP_GD.gx, 1.48, MAP_GD.dz), 'metal');
-        showBanner('GARAGE BREACHED', 'red', 2.4);
-      } else if (msg.reason === 'shut') {
-        doorSlamSound(MAP_GD.gx, MAP_GD.dz, false);
-        showBanner('GARAGE DOORS SEALED (8s)', 'gold', 1.8);
-      } else if (msg.reason === 'open' || msg.reason === 'auto') {
-        doorSlamSound(MAP_GD.gx, MAP_GD.dz, true);
+      if (MAP_GD) {
+        if (msg.reason === 'breach') {
+          breachAlarmSound(MAP_GD.gx, MAP_GD.dz);
+          spawnSparks(_vfxTmp.set(MAP_GD.gx, 1.48, MAP_GD.dz), 'metal');
+          showBanner('DOOR BREACHED', 'red', 2.4);
+        } else if (msg.reason === 'shut') {
+          doorSlamSound(MAP_GD.gx, MAP_GD.dz, false);
+          showBanner('BLAST DOORS SEALED (8s)', 'gold', 1.8);
+        } else if (msg.reason === 'open' || msg.reason === 'auto') {
+          doorSlamSound(MAP_GD.gx, MAP_GD.dz, true);
+        }
       }
     } else if (msg.kind === 'banner') showBanner(msg.txt, msg.st || 'gold', msg.dur || 2.4);
     else if (msg.kind === 'feed') addFeed(msg.killer, msg.w, msg.hs, msg.victim, msg.kTeam === myTeam ? 0 : 1);
@@ -9452,16 +10208,29 @@ function renderLobby() {
         <span class="lob-sfx-wrap"><button class="lob-chip" id="lobSfx" style="color:${sfxMute ? '#ff867e' : '#8de3d2'}">${sfxMute ? 'SFX: MUTE' : `SFX: ${Math.round(sfxVol * 100)}%`}</button><input id="lobSfxVol" type="range" min="0" max="1" step="0.05" value="${sfxVol}" aria-label="SFX Volume"></span>
         <button class="lob-chip" id="lobFs" style="color:#d8eaff">${(isNativeFs() || pseudoFs) ? 'EXIT FS' : 'FULL'}</button>
         <button class="lob-chip" id="lobGfx" style="color:${autoDowngraded ? '#ffb020' : (gfxMode === 'high' ? '#8de3d2' : (gfxMode === 'low' ? '#ff9b7a' : '#ffe27a'))}">GFX: ${autoDowngraded ? 'AUTO' : (gfxMode === 'high' ? 'HIGH' : (gfxMode === 'low' ? 'LOW' : '60FPS'))}</button>
+        ${isLaunchedFromEditor ? '<a class="ed-back-btn" href="./editor.html">← BACK TO EDITOR</a>' : ''}
         <button class="lob-chip" id="lobXh" style="color:#86ffea">CROSSHAIR</button>
         <button class="lob-chip" id="lobSet" style="color:#c9e6ff">SET</button>
       </div>
     </div>`;
 
-  // 2) Mode Tabs
+  // 2) Mode Tabs & Lazy-Loaded Map Selector
   const canSwitchMode = netTab === 'offline' || !inRoom || isHost;
   const modesHtml = `<div class="lob-modes">${Object.values(MODES).map(md =>
     `<button class="m-tab ${curMode === md.id ? 'act' : ''}" data-mode="${md.id}" ${canSwitchMode ? '' : 'disabled'}>${md.label}</button>`
   ).join('')}</div>`;
+  const _draftInfo = getDraftMapFromStorage();
+  const _mapEntries = mapRegistry.slice();
+  if (_draftInfo && !_draftInfo.invalid) {
+    _mapEntries.push({ id: 'draft', name: 'CUSTOM DRAFT', subtitle: (_draftInfo.data.name || 'Editor Draft'), isDraft: true });
+  } else if (activeMapId === 'draft' && activeMapJson) {
+    _mapEntries.push({ id: 'draft', name: 'CUSTOM DRAFT', subtitle: (activeMapJson.name || 'Host Draft'), isDraft: true });
+  }
+  const mapsHtml = `<div class="lob-maps"><span class="map-lbl">MAP</span>${_mapEntries.map(mp => {
+    const sub = mp.sites ? (mp.sites + '-SITE') : (mp.isDraft ? 'DRAFT' : '');
+    const cls = 'map-chip' + (activeMapId === mp.id ? ' act' : '') + (mp.isDraft ? ' draft' : '');
+    return `<button class="${cls}" data-map="${escHtml(mp.id)}" ${(!canSwitchMode || mapLoading) ? 'disabled' : ''}>${escHtml(mp.name)}${sub ? ` <small>(${escHtml(sub)})</small>` : ''}</button>`;
+  }).join('')}</div>`;
 
   // 3) Ability Strip (hidden/disabled in Deathmatch!)
   const abHtml = m.ffa
@@ -9504,7 +10273,7 @@ function renderLobby() {
         <div class="onl-box">
           <div>
             <h3>CREATE ONLINE ROOM</h3>
-            <p>Host a PeerJS room on Haven in <b>${m.label}</b> mode. Share the generated invite link with friends to play together—add AI bots to fill any empty slots.</p>
+            <p>Host a PeerJS room on <b>${escHtml(activeMapMeta.name)}</b> in <b>${m.label}</b> mode. Share the generated invite link with friends to play together—add AI bots to fill any empty slots.</p>
           </div>
           <button class="act-btn pri" id="btnCreate">CREATE ROOM (${m.label})</button>
         </div>
@@ -9579,16 +10348,17 @@ function renderLobby() {
 
   // 5) Footer Action Bar
   const showPlay = (netTab === 'offline') || (inRoom && isHost);
+  const _canStart = assetsReady && !mapLoading;
   const footHtml = `<div class="lob-foot">
-    <div class="lob-meta">HAVEN · ${m.desc}</div>
-    <div class="lob-status" id="lobStat">${escHtml(NET.status)}</div>
+    <div class="lob-meta">${escHtml(activeMapMeta.name)} (${escHtml(activeMapMeta.subtitle)}) · ${m.desc}</div>
+    <div class="lob-status" id="lobStat">${escHtml(mapLoading ? 'Loading map…' : NET.status)}</div>
     ${showPlay
-      ? `<button id="playCta" ${assetsReady ? '' : 'disabled'}>${assetsReady ? (netTab === 'offline' ? 'START MATCH' : 'LAUNCH MATCH') : 'LOADING…'}</button>`
+      ? `<button id="playCta" ${_canStart ? '' : 'disabled'}>${mapLoading ? 'LOADING MAP…' : (_canStart ? (netTab === 'offline' ? 'START MATCH' : 'LAUNCH MATCH') : 'LOADING…')}</button>`
       : inRoom ? `<button id="playCta" disabled>WAITING FOR HOST...</button>` : `<div style="font:700 10px system-ui;color:#7e9fb5">PEERJS P2P · GITHUB PAGES READY</div>`
     }
   </div>`;
 
-  L.innerHTML = `${topHtml}${modesHtml}<div class="lob-stage">${stageHtml}</div>${footHtml}`;
+  L.innerHTML = `${topHtml}${modesHtml}${mapsHtml}<div class="lob-stage">${stageHtml}</div>${footHtml}`;
 
   // Wire Lobby Events
   const nameIn = $('nameIn');
@@ -9620,6 +10390,12 @@ function renderLobby() {
   $('lobFs').onclick = () => toggleFullscreen();
   $('tabOff').onclick = () => { if (NET.role === 'host') clearUrlRoom(); if (NET.role !== 'offline') netClose(); netTab = 'offline'; renderLobby(); };
   $('tabOnl').onclick = () => { netTab = 'online'; renderLobby(); };
+  L.querySelectorAll('[data-map]').forEach(b => b.onclick = () => {
+    if (!canSwitchMode || mapLoading) return;
+    const mid = b.dataset.map;
+    if (!mid || mid === activeMapId) return;
+    switchMapById(mid).then(() => { if (isHost) hostPushLobby(); });
+  });
   L.querySelectorAll('.m-tab').forEach(b => b.onclick = () => {
     if (!canSwitchMode) return;
     curMode = b.dataset.mode;
@@ -10184,8 +10960,8 @@ function fakeArmSound(x, z) {
 // =========================================================================
 // PHASE 3: POWER GRID BLACKOUT, GARAGE BLAST DOORS & SOUND RIPPLES
 // =========================================================================
-const MAP_SYS = window.__OVL_MAP_SYS;
-const MAP_GD = window.__OVL_GD;
+MAP_SYS = window.__OVL_MAP_SYS || MAP_SYS;
+MAP_GD = window.__OVL_GD || MAP_GD;
 let blackoutT = 0, blackoutTeam = -1, blackoutById = '', blackoutUsed = false, relayHP = 80, relayHoldT = 0;
 let garageDoorClosed = false, garageLockT = 0, garageLockHP = 60, garageBreached = false, garageCdT = 0, garageAnim = 0;
 const soundRipples = [];
@@ -10402,13 +11178,15 @@ function footstepSound(vol, pan = 0) {
 function setGarageDoorState(closed, recalcFields = true) {
   const changed = garageDoorClosed !== !!closed;
   garageDoorClosed = !!closed;
+  if (!MAP_SYS || !MAP_GD) return;
   const lx = closed ? MAP_GD.shutLX : MAP_GD.openLX;
   const rx = closed ? MAP_GD.shutRX : MAP_GD.openRX;
-  const dz = closed ? MAP_GD.shutZ : MAP_GD.openZ;
-  const hw = MAP_GD.w / 2, hd = 0.17;
-  MAP_SYS.gDoorSolL.x1 = lx - hw; MAP_SYS.gDoorSolL.x2 = lx + hw; MAP_SYS.gDoorSolL.z1 = dz - hd; MAP_SYS.gDoorSolL.z2 = dz + hd;
-  MAP_SYS.gDoorSolR.x1 = rx - hw; MAP_SYS.gDoorSolR.x2 = rx + hw; MAP_SYS.gDoorSolR.z1 = dz - hd; MAP_SYS.gDoorSolR.z2 = dz + hd;
-  MAP_SYS.gLockMesh.visible = closed && garageLockHP > 0;
+  const lz = closed ? (MAP_GD.shutLZ ?? MAP_GD.shutZ) : (MAP_GD.openLZ ?? MAP_GD.openZ);
+  const rz = closed ? (MAP_GD.shutRZ ?? MAP_GD.shutZ) : (MAP_GD.openRZ ?? MAP_GD.openZ);
+  const hw = (MAP_GD.w || 2.0) * 0.5, hd = (MAP_GD.d || 0.34) * 0.5;
+  MAP_SYS.gDoorSolL.x1 = lx - hw; MAP_SYS.gDoorSolL.x2 = lx + hw; MAP_SYS.gDoorSolL.z1 = lz - hd; MAP_SYS.gDoorSolL.z2 = lz + hd;
+  MAP_SYS.gDoorSolR.x1 = rx - hw; MAP_SYS.gDoorSolR.x2 = rx + hw; MAP_SYS.gDoorSolR.z1 = rz - hd; MAP_SYS.gDoorSolR.z2 = rz + hd;
+  if (MAP_SYS.gLockMesh) MAP_SYS.gLockMesh.visible = closed && garageLockHP > 0;
   if (changed) {
     _gDoorShadowPending = true;
     invalidateStaticShadows();
@@ -10426,19 +11204,19 @@ function triggerBlackoutHost(team, byId) {
   if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'blackout', team, byId: blackoutById, dur: 10 });
 }
 function damageRelayHost(team, byId, dmg) {
-  if (blackoutUsed || blackoutT > 0 || relayHP <= 0) return;
+  if (!MAP_SYS || !MAP_SYS.hasRelay || blackoutUsed || blackoutT > 0 || relayHP <= 0) return;
   relayHP = Math.max(0, relayHP - dmg);
   spawnSparks(_vfxTmp.set(MAP_SYS.rlyX, 1.12, MAP_SYS.rlyZ + 0.18), 'metal');
   if (relayHP <= 0) triggerBlackoutHost(team, byId);
 }
 function toggleGarageDoorsHost() {
-  if (garageCdT > 0 && !garageDoorClosed) return;
+  if (!MAP_SYS || !MAP_GD || (garageCdT > 0 && !garageDoorClosed)) return;
   if (!garageDoorClosed) {
-    garageLockT = 8.0; garageLockHP = 60; garageBreached = false;
+    garageLockT = 8.0; garageLockHP = MAP_GD.hp || 60; garageBreached = false;
     setGarageDoorState(true, true);
     doorSlamSound(MAP_GD.gx, MAP_GD.dz, false);
-    showBanner('GARAGE DOORS SEALED (8s)', 'gold', 1.8);
-    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: true, lockT: 8.0, lockHP: 60, breached: false, cd: 0, reason: 'shut' });
+    showBanner('BLAST DOORS SEALED (8s)', 'gold', 1.8);
+    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: true, lockT: 8.0, lockHP: garageLockHP, breached: false, cd: 0, reason: 'shut' });
   } else {
     garageLockT = 0; garageCdT = 2.0;
     setGarageDoorState(false, true);
@@ -10447,26 +11225,29 @@ function toggleGarageDoorsHost() {
   }
 }
 function damageDoorLockHost(dmg) {
-  if (!garageDoorClosed || garageLockHP <= 0) return;
+  if (!MAP_SYS || !MAP_GD || !garageDoorClosed || garageLockHP <= 0) return;
   garageLockHP = Math.max(0, garageLockHP - dmg);
-  spawnSparks(_vfxTmp.set(MAP_GD.gx, 1.48, MAP_GD.dz), 'metal');
+  spawnSparks(_vfxTmp.set(MAP_GD.gx, (MAP_GD.dy || 0) + 1.48, MAP_GD.dz), 'metal');
   if (garageLockHP <= 0) {
     garageLockT = 0; garageBreached = true; garageCdT = 3.0;
     setGarageDoorState(false, true);
     breachAlarmSound(MAP_GD.gx, MAP_GD.dz);
-    showBanner('GARAGE BREACHED', 'red', 2.4);
+    showBanner('DOOR BREACHED', 'red', 2.4);
     if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'doorState', closed: false, lockT: 0, lockHP: 0, breached: true, cd: 3.0, reason: 'breach' });
   }
 }
 function resetMapSystems() {
   blackoutT = 0; blackoutTeam = -1; blackoutById = ''; blackoutUsed = false; relayHP = 80; relayHoldT = 0;
   _boWasActive = false;
-  garageLockT = 0; garageLockHP = 60; garageBreached = false; garageCdT = 0; garageAnim = 0;
+  garageLockT = 0; garageLockHP = (MAP_GD && MAP_GD.hp) || 60; garageBreached = false; garageCdT = 0; garageAnim = 0;
   _gDoorShadowPending = false;
   soundRipples.length = 0;
   setGarageDoorState(false, false);
-  MAP_SYS.gDoorL.position.set(MAP_GD.openLX, 1.66, MAP_GD.openZ);
-  MAP_SYS.gDoorR.position.set(MAP_GD.openRX, 1.66, MAP_GD.openZ);
+  if (MAP_SYS && MAP_GD) {
+    const _dy = (MAP_GD.dy != null && MAP_GD.dh != null) ? (MAP_GD.dy + MAP_GD.dh * 0.5) : 1.66;
+    MAP_SYS.gDoorL.position.set(MAP_GD.openLX, _dy, MAP_GD.openLZ ?? MAP_GD.openZ);
+    MAP_SYS.gDoorR.position.set(MAP_GD.openRX, _dy, MAP_GD.openRZ ?? MAP_GD.openZ);
+  }
   const lp = _activeLP;
   sun.intensity = BASE_SUN; hemiLight.intensity = BASE_HEMI; coolBounce.intensity = BASE_COOL;
   if (typeof vmSun !== 'undefined') { vmSun.intensity = BASE_SUN; vmHemi.intensity = BASE_HEMI; vmCool.intensity = BASE_COOL; }
@@ -10545,6 +11326,7 @@ function renderBoard() {
     <div class="sb-top"><b>OVERLOAD · ${MODES[curMode].label} ${NET.roomId ? '(' + NET.roomId + ')' : '(OFFLINE)'}</b><span>${isFFA() ? 'FFA · 20 KILLS' : (attack ? 'ATTACKING' : 'DEFENDING')}</span></div>
     ${body}
     <div class="sb-foot">
+      ${isLaunchedFromEditor ? '<a class="ed-back-btn" href="./editor.html">← BACK TO EDITOR</a>' : ''}
       <button class="act-btn ghost" id="sbCrosshair">CROSSHAIR</button>
       <button class="act-btn ghost" id="sbClose">RESUME<span class="kb-hint"> (Tab)</span></button>
       <button class="act-btn pri" id="sbLobby">RETURN TO LOBBY</button>
@@ -11110,18 +11892,62 @@ function updateLootAndUI(dt) {
 }
 
 const M = document.createElement('canvas'), g2 = M.getContext('2d');
-M.width = MAP_W * 4; M.height = MAP_D * 4; M.id = 'minimapC';
+M.width = 336; M.height = 376; M.id = 'minimapC';
 ($('leftCol') || document.body).prepend(M);
 const miniBg = document.createElement('canvas'); miniBg.width = M.width; miniBg.height = M.height;
-(function bakeMinimap() {
-  const mg = miniBg.getContext('2d'); mg.fillStyle = '#0e151d'; mg.fillRect(0, 0, M.width, M.height);
-  const ZCOL = { S:'#4b8473', G:'#4b8473', c:'#4b8473', w:'#4b8473', D:'#966762', A:'#b58a6d', B:'#b58a6d', C:'#b58a6d', T:'#966762', k:'#966762', l:'#966762', b:'#966762', v:'#966762', g:'#966762' };
-  const X = x => (x + HALF_W) * 4, Z = z => (z + HALF_D) * 4;
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const ch = cell(r, c); if (ch === '#') continue;
-    mg.fillStyle = ZCOL[ch] || '#7e868d'; mg.fillRect(X(wx(c) - CS / 2), Z(wz(r) - CS / 2), CS * 4 + 0.8, CS * 4 + 0.8);
+let mapMiniProj = { sc: 4, ox: 0, oz: 0, X: x => (x + 42) * 4, Z: z => (z + 47) * 4 };
+function bakeMinimap() {
+  const cw = 336, ch = 376;
+  if (activeMapMeta && activeMapMeta.gridBased) {
+    M.width = MAP_W * 4; M.height = MAP_D * 4;
+    miniBg.width = M.width; miniBg.height = M.height;
+    const sc = 4;
+    const X = x => (x - MAP_MIN_X) * sc, Z = z => (z - MAP_MIN_Z) * sc;
+    mapMiniProj = { sc, ox: 0, oz: 0, X, Z };
+    const mg = miniBg.getContext('2d'); mg.fillStyle = '#0e151d'; mg.fillRect(0, 0, M.width, M.height);
+    const ZCOL = { S:'#4b8473', G:'#4b8473', c:'#4b8473', w:'#4b8473', D:'#966762', A:'#b58a6d', B:'#b58a6d', C:'#b58a6d', T:'#966762', k:'#966762', l:'#966762', b:'#966762', v:'#966762', g:'#966762' };
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const cellCh = cell(r, c); if (cellCh === '#') continue;
+      mg.fillStyle = ZCOL[cellCh] || '#7e868d'; mg.fillRect(X(wx(c) - CS / 2), Z(wz(r) - CS / 2), CS * sc + 0.8, CS * sc + 0.8);
+    }
+    return;
   }
-})();
+  const pad = 12;
+  const sc = Math.min((cw - pad * 2) / Math.max(1, MAP_W), (ch - pad * 2) / Math.max(1, MAP_D));
+  const ox = (cw - MAP_W * sc) * 0.5, oz = (ch - MAP_D * sc) * 0.5;
+  M.width = cw; M.height = ch; miniBg.width = cw; miniBg.height = ch;
+  const X = x => ox + (x - MAP_MIN_X) * sc, Z = z => oz + (z - MAP_MIN_Z) * sc;
+  mapMiniProj = { sc, ox, oz, X, Z };
+  const mg = miniBg.getContext('2d');
+  mg.fillStyle = '#0e151d'; mg.fillRect(0, 0, cw, ch);
+  // Floors & elevated terraces
+  for (let i = 0; i < floors.length; i++) {
+    const f = floors[i];
+    if (f.axis !== 'flat') continue;
+    mg.fillStyle = f.y0 > 1.0 ? '#a88c6c' : (f.y0 > 0.01 ? '#877d72' : '#586d78');
+    mg.fillRect(X(f.minX), Z(f.minZ), (f.maxX - f.minX) * sc, (f.maxZ - f.minZ) * sc);
+  }
+  // Ramps
+  for (let i = 0; i < floors.length; i++) {
+    const f = floors[i];
+    if (f.axis === 'flat') continue;
+    const x0 = X(f.minX), z0 = Z(f.minZ), rw = (f.maxX - f.minX) * sc, rd = (f.maxZ - f.minZ) * sc;
+    const grd = f.axis === 'x' ? mg.createLinearGradient(x0, 0, x0 + rw, 0) : mg.createLinearGradient(0, z0, 0, z0 + rd);
+    grd.addColorStop(0, f.y0 > f.y1 ? '#b89a74' : '#5f7680');
+    grd.addColorStop(1, f.y1 > f.y0 ? '#b89a74' : '#5f7680');
+    mg.fillStyle = grd; mg.fillRect(x0, z0, rw, rd);
+    mg.strokeStyle = 'rgba(255,255,255,0.28)'; mg.lineWidth = 1.5; mg.strokeRect(x0, z0, rw, rd);
+  }
+  // Walls & cover crates
+  for (let i = 0; i < solids.length; i++) {
+    const sl = solids[i];
+    if (sl.foundation) continue;
+    const sw = (sl.x2 - sl.x1) * sc, sd = (sl.z2 - sl.z1) * sc;
+    mg.fillStyle = (sl.y2 - sl.y1) >= 2.8 ? '#1e2730' : '#4a3d33';
+    mg.fillRect(X(sl.x1), Z(sl.z1), Math.max(1.5, sw), Math.max(1.5, sd));
+  }
+}
+bakeMinimap();
 
 let radarT = 0, lastRadarMode = '';
 function radar(force = false) {
@@ -11133,16 +11959,17 @@ function radar(force = false) {
   if (menu) return;
   if (!force && radarT > 0) return;
   radarT = 0.055;
-  const X = x => (x + HALF_W) * 4, Z = z => (z + HALF_D) * 4;
-  const dot = (x, z, r, c) => { g2.fillStyle = c; g2.beginPath(); g2.arc(X(x), Z(z), r * 4, 0, 7); g2.fill(); };
+  const sc = mapMiniProj.sc, X = mapMiniProj.X, Z = mapMiniProj.Z;
+  const dot = (x, z, r, c) => { g2.fillStyle = c; g2.beginPath(); g2.arc(X(x), Z(z), r * sc, 0, 7); g2.fill(); };
   g2.drawImage(miniBg, 0, 0);
   const visArmed = isArmedVisibleToMe();
   if (!isFFA()) {
     g2.font = 'bold 16px system-ui';
     sites.forEach(q => {
       const isArm = visArmed && q === armed;
+      const shw = q[5] || SITE_HALF, shd = q[6] || SITE_HALF;
       g2.fillStyle = isArm ? '#ff3b3088' : '#ffb02055';
-      g2.fillRect(X(q[0] - SITE_HALF), Z(q[1] - SITE_HALF), SITE_HALF * 8, SITE_HALF * 8);
+      g2.fillRect(X(q[0] - shw), Z(q[1] - shd), shw * 2 * sc, shd * 2 * sc);
       dot(q[0], q[1], 1.7, isArm ? '#ff3b30' : '#ffb020');
       g2.fillStyle = '#000'; g2.fillText(q[2], X(q[0]) - 5, Z(q[1]) + 6);
     });
@@ -11155,7 +11982,7 @@ function radar(force = false) {
     if (canSeeCore) {
       const pulse = 1 + 0.35 * Math.sin(time * 9);
       g2.strokeStyle = '#ffe27a'; g2.lineWidth = 3;
-      g2.beginPath(); g2.arc(X(coreDropped.x), Z(coreDropped.z), 2.1 * 4 * pulse, 0, 7); g2.stroke();
+      g2.beginPath(); g2.arc(X(coreDropped.x), Z(coreDropped.z), 2.1 * sc * pulse, 0, 7); g2.stroke();
       g2.fillStyle = '#ffd24c'; g2.beginPath();
       const cx = X(coreDropped.x), cz = Z(coreDropped.z), sz = 6;
       g2.moveTo(cx, cz - sz); g2.lineTo(cx + sz, cz); g2.lineTo(cx, cz + sz); g2.lineTo(cx - sz, cz); g2.closePath(); g2.fill();
@@ -11179,7 +12006,7 @@ function radar(force = false) {
       dot(a.g.position.x, a.g.position.z, 1.15, '#49e6cc');
       if (!isFFA() && !armed && coreCarrierId === a.id) {
         g2.strokeStyle = '#ffd24c'; g2.lineWidth = 3;
-        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.0 * 4, 0, 7); g2.stroke();
+        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.0 * sc, 0, 7); g2.stroke();
       }
       return;
     }
@@ -11189,21 +12016,28 @@ function radar(force = false) {
       dot(a.g.position.x, a.g.position.z, a.pingT > 0 || a.reconT > 0 ? 1.5 : 1.2, a.reconT > 0 ? '#00ffff' : '#ff5a4d');
       if (a.pingT > 0) {
         g2.strokeStyle = '#ffe27a'; g2.lineWidth = 2;
-        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.4 * 4, 0, 7); g2.stroke();
+        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.4 * sc, 0, 7); g2.stroke();
       }
     }
   });
-  // Phase 3: Garage Door bar & Power Relay marker on minimap
-  g2.strokeStyle = garageDoorClosed ? '#ff5247' : '#58ffe888'; g2.lineWidth = garageDoorClosed ? 6 : 3;
-  g2.beginPath(); g2.moveTo(X(MAP_GD.gx - 2.0), Z(MAP_GD.dz)); g2.lineTo(X(MAP_GD.gx + 2.0), Z(MAP_GD.dz)); g2.stroke();
-  dot(MAP_SYS.rlyX, MAP_SYS.rlyZ, 0.9, blackoutUsed ? '#55606b' : (blackoutT > 0 ? '#ff5247' : '#4af5ff'));
+  // Phase 3: Blast Door bar & Power Relay marker on minimap (safe on maps without doors/relay)
+  if (MAP_GD) {
+    g2.strokeStyle = garageDoorClosed ? '#ff5247' : '#58ffe888'; g2.lineWidth = garageDoorClosed ? 6 : 3;
+    g2.beginPath();
+    if (MAP_GD.axis === 'z') { g2.moveTo(X(MAP_GD.gx), Z(MAP_GD.dz - 2.0)); g2.lineTo(X(MAP_GD.gx), Z(MAP_GD.dz + 2.0)); }
+    else { g2.moveTo(X(MAP_GD.gx - 2.0), Z(MAP_GD.dz)); g2.lineTo(X(MAP_GD.gx + 2.0), Z(MAP_GD.dz)); }
+    g2.stroke();
+  }
+  if (MAP_SYS && MAP_SYS.hasRelay) {
+    dot(MAP_SYS.rlyX, MAP_SYS.rlyZ, 0.9, blackoutUsed ? '#55606b' : (blackoutT > 0 ? '#ff5247' : '#4af5ff'));
+  }
   // Expanding translucent sound ripples (from nearby noisy players & sprinting bots)
   for (let i = 0; i < soundRipples.length; i++) {
     const rp = soundRipples[i];
     const alpha = Math.max(0, rp.life / rp.maxLife);
     g2.save(); g2.globalAlpha = alpha * 0.72;
     g2.strokeStyle = rp.col; g2.lineWidth = 2.5;
-    g2.beginPath(); g2.arc(X(rp.x), Z(rp.z), rp.r * 4, 0, 7); g2.stroke();
+    g2.beginPath(); g2.arc(X(rp.x), Z(rp.z), rp.r * sc, 0, 7); g2.stroke();
     g2.restore();
   }
   const scrambledForMe = blackoutT > 0 && (isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam));
@@ -11725,10 +12559,24 @@ function completeOverchargeHost(planterId) {
   renderTopBar();
 }
 function isNearDoorSwitch() {
-  return (hp > 0 && over <= 0 && !menu && Math.hypot(pos.x - MAP_SYS.dSwX, pos.z - MAP_SYS.dSwZ) <= 2.0);
+  return !!(MAP_SYS && hp > 0 && over <= 0 && !menu && Math.hypot(pos.x - MAP_SYS.dSwX, pos.z - MAP_SYS.dSwZ) <= 2.0);
 }
 function isNearPowerRelay() {
-  return (hp > 0 && wait <= 0 && over <= 0 && !menu && !blackoutUsed && blackoutT <= 0 && Math.hypot(pos.x - MAP_SYS.rlyX, pos.z - MAP_SYS.rlyZ) <= 2.2);
+  return !!(MAP_SYS && MAP_SYS.hasRelay && hp > 0 && wait <= 0 && over <= 0 && !menu && !blackoutUsed && blackoutT <= 0 && Math.hypot(pos.x - MAP_SYS.rlyX, pos.z - MAP_SYS.rlyZ) <= 2.2);
+}
+function getCalloutAt(x, z) {
+  if (activeMapMeta && !activeMapMeta.gridBased) {
+    const cs = activeMapMeta.callouts;
+    if (Array.isArray(cs)) {
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        if (x >= c.x && x <= c.x + c.w && z >= c.z && z <= c.z + c.d) return c.name;
+      }
+    }
+    return activeMapMeta.name || 'MAP';
+  }
+  const gr = Math.floor(z / CS + ROWS / 2), gc = Math.floor(x / CS + COLS / 2);
+  return ZONE_NAME[cell(gr, gc)] || 'HAVEN';
 }
 function getValidObjTarget() {
   if (over > 0 || hp <= 0) return null;
@@ -11766,15 +12614,17 @@ function onUsePressed() {
 }
 
 function field(s) {
-  const f = new Int16Array(MAP_W * MAP_D).fill(9999), id = (x, z) => Math.floor(x + HALF_W) + MAP_W * Math.floor(z + HALF_D);
-  const q = [[Math.floor(s[0] + HALF_W), Math.floor(s[1] + HALF_D)]]; f[id(s[0], s[1])] = 0;
+  const f = new Int16Array(MAP_W * MAP_D).fill(9999);
+  const si = Math.max(0, Math.min(MAP_W - 1, Math.floor(s[0] - MAP_MIN_X)));
+  const sj = Math.max(0, Math.min(MAP_D - 1, Math.floor(s[1] - MAP_MIN_Z)));
+  const q = [[si, sj]]; f[si + MAP_W * sj] = 0;
   for (let h = 0; h < q.length; h++) {
     const [i, j] = q[h], d = f[i + MAP_W * j] + 1;
-    const curY = getFloorY(i - HALF_W + 0.5, j - HALF_D + 0.5, 99);
+    const curY = getFloorY(MAP_MIN_X + i + 0.5, MAP_MIN_Z + j + 0.5, 99);
     for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
       const n = a + MAP_W * b;
       if (a < 0 || a >= MAP_W || b < 0 || b >= MAP_D || f[n] <= d) continue;
-      const nx = a - HALF_W + 0.5, nz = b - HALF_D + 0.5;
+      const nx = MAP_MIN_X + a + 0.5, nz = MAP_MIN_Z + b + 0.5;
       if (!navFree(nx, nz)) continue;
       const nY = getFloorY(nx, nz, 99);
       // BFS expands from goal outward: bot walks neighbor -> current, so block climbs > STEP_H
@@ -11860,7 +12710,7 @@ function hostStartOnlineMatch() {
   const spawns = startRoundHost(true);
   const weapons = { [myId]: (W[cur] && W[cur].id) || 'classic' };
   activeActors.forEach(a => { weapons[a.id] = a.w || a.gunId || 'classic'; });
-  netBroadcast({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns, weapons, coreCarrierId });
+  netBroadcast(Object.assign({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns, weapons, coreCarrierId }, getNetMapPayload()));
   radar(true);
 }
 
@@ -11936,7 +12786,7 @@ function startRoundHost(skipBroadcast = false) {
         if (ent.isBot) runBotBuy(ent, n, i, true);
         else setActorHeldWeapon(ent, ent.w || ent.gunId || 'vandal');
         weapons[ent.id] = ent.w || 'vandal';
-        go(ent, i % 3);
+        go(ent, i % Math.max(1, sites.length));
       }
     });
     barriers.forEach(b => b.visible = false);
@@ -11945,12 +12795,13 @@ function startRoundHost(skipBroadcast = false) {
     const isDuel = curMode === 't1v1';
     const atkPool = isDuel ? DUEL_ATK : ATK_SPAWNS, defPool = isDuel ? DUEL_DEF : DEF_SPAWNS;
     let ai = 0, di = 0;
-    siteIdx = Math.random() * 3 | 0;
+    const _nSites = Math.max(1, sites.length);
+    siteIdx = Math.random() * _nSites | 0;
     const allEnts = [myActor, ...activeActors];
     allEnts.forEach((ent, k) => {
       const isA = (ent.team === attackTeam);
       const sp = isA ? atkPool[(ai++) % atkPool.length] : defPool[(di++) % defPool.length];
-      const sy = getFloorY(sp[0], sp[1], 99), syaw = isA ? 0 : Math.PI;
+      const sy = getFloorY(sp[0], sp[1], 99), syaw = Number.isFinite(sp[2]) ? sp[2] : (isA ? 0 : Math.PI);
       spawns[ent.id] = [sp[0], sy, sp[1], syaw];
       if (ent.isMe) { pos.set(sp[0], sy, sp[1]); yaw = syaw; weapons[ent.id] = (W[cur] && W[cur].id) || 'classic'; }
       else {
@@ -11969,7 +12820,7 @@ function startRoundHost(skipBroadcast = false) {
         }
         weapons[ent.id] = ent.w || 'classic';
         if (ent.flashFx) ent.flashFx.visible = false;
-        go(ent, isA ? (k % 3 === 0 ? siteIdx : (siteIdx + 1) % 3) : (k % 3));
+        go(ent, isA ? (k % _nSites === 0 ? siteIdx : (siteIdx + 1) % _nSites) : (k % _nSites));
       }
     });
     coreCarrierId = pickCoreCarrier();
@@ -12472,14 +13323,14 @@ function step(dt) {
     const pulse = 0.55 + 0.45 * Math.sin(time * 9.5);
     emergMat.opacity = 0.55 + 0.45 * pulse;
     for (let i = 0; i < emergLights.length; i++) emergLights[i].intensity = 1.6 * pulse;
-    MAP_SYS.relayGlowMat.color.setHex(pulse > 0.5 ? 0xff4238 : 0x551815);
+    if (MAP_SYS && MAP_SYS.relayGlowMat) MAP_SYS.relayGlowMat.color.setHex(pulse > 0.5 ? 0xff4238 : 0x551815);
   } else {
     emergMat.opacity *= Math.max(0, 1 - dt * 8);
     for (let i = 0; i < emergLights.length; i++) emergLights[i].intensity *= Math.max(0, 1 - dt * 8);
-    MAP_SYS.relayGlowMat.color.setHex(blackoutUsed ? 0x3b444d : (relayHP < 80 ? 0xffb020 : 0x4af5ff));
+    if (MAP_SYS && MAP_SYS.relayGlowMat) MAP_SYS.relayGlowMat.color.setHex(blackoutUsed ? 0x3b444d : (relayHP < 80 ? 0xffb020 : 0x4af5ff));
   }
-  // Phase 3: Garage Blast Doors smooth animation, lock countdown & LED
-  if (!isClient) {
+  // Phase 3: Blast Doors smooth animation, lock countdown & LED (axis x/z + safe on maps without doors)
+  if (!isClient && MAP_SYS && MAP_GD) {
     if (garageCdT > 0) garageCdT = Math.max(0, garageCdT - dt);
     if (garageDoorClosed && garageLockT > 0 && over <= 0) {
       garageLockT = Math.max(0, garageLockT - dt);
@@ -12491,21 +13342,27 @@ function step(dt) {
       }
     }
   }
-  const _gDoorTarget = garageDoorClosed ? 1 : 0;
-  garageAnim += (_gDoorTarget - garageAnim) * Math.min(1, dt * 11);
-  if (_gDoorShadowPending && Math.abs(_gDoorTarget - garageAnim) < 0.015) {
-    garageAnim = _gDoorTarget;
-    _gDoorShadowPending = false;
-    MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
-    MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
-    invalidateStaticShadows();
-  } else {
-    MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
-    MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, 1.66, MAP_GD.openZ + (MAP_GD.shutZ - MAP_GD.openZ) * garageAnim);
+  if (MAP_SYS && MAP_GD) {
+    const _gDoorTarget = garageDoorClosed ? 1 : 0;
+    garageAnim += (_gDoorTarget - garageAnim) * Math.min(1, dt * 11);
+    const _dy = (MAP_GD.dy != null && MAP_GD.dh != null) ? (MAP_GD.dy + MAP_GD.dh * 0.5) : 1.66;
+    const _oLZ = MAP_GD.openLZ ?? MAP_GD.openZ, _sLZ = MAP_GD.shutLZ ?? MAP_GD.shutZ;
+    const _oRZ = MAP_GD.openRZ ?? MAP_GD.openZ, _sRZ = MAP_GD.shutRZ ?? MAP_GD.shutZ;
+    if (_gDoorShadowPending && Math.abs(_gDoorTarget - garageAnim) < 0.015) {
+      garageAnim = _gDoorTarget; _gDoorShadowPending = false;
+      MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, _dy, _oLZ + (_sLZ - _oLZ) * garageAnim);
+      MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, _dy, _oRZ + (_sRZ - _oRZ) * garageAnim);
+      invalidateStaticShadows();
+    } else {
+      MAP_SYS.gDoorL.position.set(MAP_GD.openLX + (MAP_GD.shutLX - MAP_GD.openLX) * garageAnim, _dy, _oLZ + (_sLZ - _oLZ) * garageAnim);
+      MAP_SYS.gDoorR.position.set(MAP_GD.openRX + (MAP_GD.shutRX - MAP_GD.openRX) * garageAnim, _dy, _oRZ + (_sRZ - _oRZ) * garageAnim);
+    }
+    if (MAP_SYS.gLockMesh) {
+      MAP_SYS.gLockMesh.visible = garageDoorClosed && garageLockHP > 0;
+      if (MAP_SYS.gLockMesh.visible && MAP_SYS.gLockMat) MAP_SYS.gLockMat.color.setHex(garageLockHP <= 25 ? 0xff6b52 : 0x58ffe8);
+    }
+    if (MAP_SYS.gSwitchLedMat) MAP_SYS.gSwitchLedMat.color.setHex(garageDoorClosed ? (Math.sin(time * 10) > 0 ? 0xff4b42 : 0x99201a) : (garageCdT > 0 ? 0xffb020 : 0x45ff9f));
   }
-  MAP_SYS.gLockMesh.visible = garageDoorClosed && garageLockHP > 0;
-  if (MAP_SYS.gLockMesh.visible) MAP_SYS.gLockMat.color.setHex(garageLockHP <= 25 ? 0xff6b52 : 0x58ffe8);
-  MAP_SYS.gSwitchLedMat.color.setHex(garageDoorClosed ? (Math.sin(time * 10) > 0 ? 0xff4b42 : 0x99201a) : (garageCdT > 0 ? 0xffb020 : 0x45ff9f));
   // Phase 3: Update sound ripples & emit from noisy enemies (<=18m) and sprinting bots (<=16m)
   for (let i = soundRipples.length - 1; i >= 0; i--) {
     const rp = soundRipples[i];
@@ -12899,7 +13756,7 @@ function step(dt) {
               const sp = pickFarthestDMSpawn(a.id), sy = getFloorY(sp[0], sp[1], 99), syaw = Math.random() * Math.PI * 2;
               a.g.position.set(sp[0], sy, sp[1]); a.tx = sp[0]; a.ty = sy; a.tz = sp[1]; a.tyaw = syaw; a.g.rotation.y = syaw + Math.PI;
               resetActorAlive(a); a.g.visible = true;
-              if (a.isBot) go(a, Math.floor(Math.random() * 3));
+              if (a.isBot) go(a, Math.floor(Math.random() * Math.max(1, sites.length)));
               else netBroadcast({ t: 'respawn', id: a.id, x: sp[0], y: sy, z: sp[1], yaw: syaw });
             }
           }
@@ -12939,7 +13796,7 @@ function step(dt) {
                 if (time - lastEnemyCall > 8) {
                   lastEnemyCall = time;
                   const er = Math.floor(o.g.position.z / CS + ROWS / 2), ec = Math.floor(o.g.position.x / CS + COLS / 2);
-                  showBanner(`ENEMY SPOTTED · ${ZONE_NAME[cell(er, ec)] || 'HAVEN'}`, 'red', 2.0);
+                  showBanner(`ENEMY SPOTTED · ${getCalloutAt(en.g.position.x, en.g.position.z)}`, 'red', 2.0);
                 }
               }
               if (d < bestD) { bestD = d; bestT = o; }
@@ -13018,13 +13875,13 @@ function step(dt) {
         // Attacker bots route to pick up a dropped Core if uncarried!
         const seekCore = !isFFA() && !isDefBot && !armed && !coreCarrierId && coreDropped && droppedCoreField;
         if (seekCore) {
-          const i = Math.max(0, Math.min(MAP_W - 1, Math.floor(g.x + HALF_W)));
-          const j = Math.max(0, Math.min(MAP_D - 1, Math.floor(g.z + HALF_D)));
+          const i = Math.max(0, Math.min(MAP_W - 1, Math.floor(g.x - MAP_MIN_X)));
+          const j = Math.max(0, Math.min(MAP_D - 1, Math.floor(g.z - MAP_MIN_Z)));
           let best = [droppedCoreField[i + MAP_W * j], i, j];
           for (const [x, z] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
             if (x >= 0 && x < MAP_W && z >= 0 && z < MAP_D && droppedCoreField[x + MAP_W * z] < best[0]) best = [droppedCoreField[x + MAP_W * z], x, z];
           }
-          const dx = best[1] - HALF_W + 0.5 - g.x, dz = best[2] - HALF_D + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
+          const dx = MAP_MIN_X + best[1] + 0.5 - g.x, dz = MAP_MIN_Z + best[2] + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
           const baseSp = 4.3 * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
           const dmx = dx / l * m, dmz = dz / l * m;
           const [nx, nz] = moveNavSwept(g.x, g.z, g.y, dmx, dmz);
@@ -13038,18 +13895,19 @@ function step(dt) {
           continue;
         }
 
-        if (!b.s) go(b, Math.floor(Math.random() * 3));
+        const _nS = Math.max(1, sites.length);
+        if (!b.s) go(b, Math.floor(Math.random() * _nS));
         const [gx, gz] = b.s, distS = Math.hypot(g.x - gx, g.z - gz);
         const stopDist = isFFA() ? 3.5 : (b.team === myTeam ? 2.6 : 1.6);
         if (distS > stopDist) {
-          const i = Math.max(0, Math.min(MAP_W - 1, Math.floor(g.x + HALF_W)));
-          const j = Math.max(0, Math.min(MAP_D - 1, Math.floor(g.z + HALF_D)));
-          const f = siteFields[b.sIdx];
+          const i = Math.max(0, Math.min(MAP_W - 1, Math.floor(g.x - MAP_MIN_X)));
+          const j = Math.max(0, Math.min(MAP_D - 1, Math.floor(g.z - MAP_MIN_Z)));
+          const f = siteFields[b.sIdx % _nS] || siteFields[0];
           let best = [f[i + MAP_W * j], i, j];
           for (const [x, z] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
             if (x >= 0 && x < MAP_W && z >= 0 && z < MAP_D && f[x + MAP_W * z] < best[0]) best = [f[x + MAP_W * z], x, z];
           }
-          const dx = best[1] - HALF_W + 0.5 - g.x, dz = best[2] - HALF_D + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
+          const dx = MAP_MIN_X + best[1] + 0.5 - g.x, dz = MAP_MIN_Z + best[2] + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
           const baseSp = (isFFA() ? 4.6 : armed ? 5.0 : (3.8 - (b.slot % 3) * 0.25)) * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
           const dmx = dx / l * m, dmz = dz / l * m;
           const [nx, nz] = moveNavSwept(g.x, g.z, g.y, dmx, dmz);
@@ -13063,12 +13921,12 @@ function step(dt) {
         } else {
           b.moving = 0; b.silent = true; b.noisy = 0;
           b.legL.rotation.x *= 0.82; b.legR.rotation.x *= 0.82;
-          if (isFFA()) { go(b, (b.sIdx + 1 + Math.floor(Math.random() * 2)) % 3); }
+          if (isFFA()) { go(b, (b.sIdx + 1 + Math.floor(Math.random() * Math.max(1, _nS - 1))) % _nS); }
           else if (b.team !== myTeam) {
             if (isDefBot && armed) busy = 'stop';
             else if (!isDefBot && !armed && b.id === coreCarrierId && getPlantZoneAt(g.x, g.z, g.y)) { busy = 'arm'; armSiteIdx = b.sIdx; }
-            else { b.idle += dt; if (b.idle > 2.5) { b.holdT = 0.8; go(b, (b.sIdx + 1) % 3); } }
-          } else if (!armed) { b.idle += dt; if (b.idle > 3.5) { b.holdT = 1.0; go(b, (b.sIdx + 1) % 3); } }
+            else { b.idle += dt; if (b.idle > 2.5) { b.holdT = 0.8; go(b, (b.sIdx + 1) % _nS); } }
+          } else if (!armed) { b.idle += dt; if (b.idle > 3.5) { b.holdT = 1.0; go(b, (b.sIdx + 1) % _nS); } }
         }
       }
 
@@ -13168,8 +14026,7 @@ function step(dt) {
 
   const secNow = Math.ceil(clock);
   if (secNow !== lastClockSec) { lastClockSec = secNow; renderTopBar(); }
-  const gr = Math.floor(pos.z / CS + ROWS / 2), gc = Math.floor(pos.x / CS + COLS / 2);
-  $('zonePill').textContent = ZONE_NAME[cell(gr, gc)] || 'HAVEN';
+  $('zonePill').textContent = getCalloutAt(pos.x, pos.z);
   if (boardOpen) renderBoard();
   if (overcharging) setBtnContent(btn.a, 'bolt', 'HOLD: OVC');
   else if (inZone) setBtnContent(btn.a, 'arm', 'HOLD: ARM');
@@ -13267,8 +14124,12 @@ function simulateFixed(dt) {
     let mdx = vel.x * dt, mdz = vel.y * dt;
     let nx = pos.x + mdx, nz = pos.z + mdz;
     if (wait > 0 && !isFFA() && curMode !== 't1v1') {
-      nz = attack ? Math.max(wz(32.0), nz) : Math.min(wz(19.0), nz);
-      mdz = nz - pos.z;
+      const atkLim = (activeMapMeta && Number.isFinite(activeMapMeta.buyAtkZ)) ? activeMapMeta.buyAtkZ : wz(32.0);
+      const defLim = (activeMapMeta && Number.isFinite(activeMapMeta.buyDefZ)) ? activeMapMeta.buyDefZ : wz(19.0);
+      if (!activeMapMeta || activeMapMeta.gridBased || activeMapMeta.buyAtkZ !== null) {
+        nz = attack ? Math.max(atkLim, nz) : Math.min(defLim, nz);
+        mdz = nz - pos.z;
+      }
     }
     const [mxOut, mzOut] = movePlayerSwept(pos.x, pos.z, pos.y, mdx, mdz);
     pos.x = mxOut; pos.z = mzOut;
@@ -13339,8 +14200,14 @@ function loop(now) {
     if (menu) {
       _simAccum = 0;
       const ang = time * 0.14;
-      C.position.set(wx(16) + Math.cos(ang) * 14, 10.5, wz(21) + Math.sin(ang) * 14);
-      C.lookAt(wx(14), 2.8, wz(19));
+      const lc = activeMapMeta && activeMapMeta.lobbyCam;
+      if (lc) {
+        C.position.set(lc.cx + Math.cos(ang) * lc.r, lc.h, lc.cz + Math.sin(ang) * lc.r);
+        C.lookAt(lc.cx, 1.8, lc.cz);
+      } else {
+        C.position.set(wx(16) + Math.cos(ang) * 14, 10.5, wz(21) + Math.sin(ang) * 14);
+        C.lookAt(wx(14), 2.8, wz(19));
+      }
       gun.visible = false;
       mFlashT = 0; mLightT = 0;
       if (mFlashMesh) mFlashMesh.visible = false;
@@ -13557,6 +14424,9 @@ invalidateStaticShadows();
 LOADER.shadersDone = true;
 LOADER.update('Loading 3D assets…');
 if (urlRoomCode) { netTab = 'online'; joinCodeInput = urlRoomCode; NET.status = 'Invite detected (' + urlRoomCode + ') — pick your name, team & tap JOIN ROOM'; }
+if (urlMapParam && urlMapParam !== 'haven') {
+  switchMapById(urlMapParam);
+}
 renderLobby();
 requestAnimationFrame(loop);
 })();

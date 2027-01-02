@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "id": "bazaar",
+  "name": "Bazaar",
+  "subtitle": "2-Site Desert Courtyard",
+  "theme": "desert",
+  "defaultLighting": "GOLDEN",
+  "bounds": { "minX": -28, "maxX": 28, "minZ": -26, "maxZ": 26 },
+  "floors": [
+    { "x": -26, "z": -24, "w": 52, "d": 48, "y": 0, "h": 0.3, "mat": "stoneFloor", "solidBase": false },
+    { "x": -25, "z": -9, "w": 12.5, "d": 14, "y": 0.02, "h": 0.1, "mat": "dirtFloor", "solidBase": false },
+    { "x": -9.5, "z": -11, "w": 15, "d": 22, "y": 0.02, "h": 0.1, "mat": "dirtFloor", "solidBase": false },
+    { "x": -10, "z": 14, "w": 20, "d": 9.5, "y": 0.02, "h": 0.1, "mat": "dirtFloor", "solidBase": false },
+    { "x": -10, "z": -23.5, "w": 20, "d": 9.5, "y": 0.02, "h": 0.1, "mat": "dirtFloor", "solidBase": false },
+    { "x": 13, "z": -10, "w": 13, "d": 16, "y": 1.6, "h": 0.3, "mat": "stoneFloor", "solidBase": true },
+    { "x": 6, "z": -7, "w": 6, "d": 9, "y": 1.6, "h": 0.3, "mat": "woodFloor", "solidBase": true },
+    { "x": 12, "z": -4, "w": 1, "d": 4, "y": 1.6, "h": 0.3, "mat": "woodFloor", "solidBase": true }
+  ],
+  "walls": [
+    { "x": -28, "z": -26, "w": 56, "d": 2, "y": 0, "h": 6.4, "mat": "plaster", "trim": true, "windows": true },
+    { "x": -28, "z": 24, "w": 56, "d": 2, "y": 0, "h": 6.4, "mat": "plaster", "trim": true, "windows": true },
+    { "x": -28, "z": -24, "w": 2, "d": 48, "y": 0, "h": 6.4, "mat": "plaster", "trim": true, "windows": true },
+    { "x": 26, "z": -24, "w": 2, "d": 48, "y": 0, "h": 6.4, "mat": "plaster", "trim": true, "windows": true },
+
+    { "x": -12, "z": -15, "w": 1.6, "d": 11, "y": 0, "h": 5.6, "mat": "plaster", "trim": true, "windows": true },
+    { "x": -12, "z": -4, "w": 1.6, "d": 4, "y": 3.4, "h": 2.2, "mat": "plaster", "trim": false, "windows": false },
+    { "x": -12, "z": 0, "w": 1.6, "d": 11, "y": 0, "h": 5.6, "mat": "plaster", "trim": true, "windows": true },
+
+    { "x": 12, "z": -15, "w": 1.0, "d": 11, "y": 0, "h": 5.6, "mat": "redWall", "trim": true, "windows": true },
+    { "x": 12, "z": 0, "w": 1.0, "d": 11, "y": 0, "h": 5.6, "mat": "redWall", "trim": true, "windows": true },
+
+    { "x": -26, "z": -10, "w": 4, "d": 1.4, "y": 0, "h": 5.0, "mat": "plaster", "trim": true, "windows": false },
+    { "x": -26, "z": 6, "w": 4, "d": 1.4, "y": 0, "h": 5.0, "mat": "plaster", "trim": true, "windows": false },
+
+    { "x": 22, "z": 10, "w": 4, "d": 1.4, "y": 0, "h": 4.8, "mat": "plaster", "trim": true, "windows": false },
+    { "x": 22, "z": -14, "w": 4, "d": 1.4, "y": 0, "h": 4.8, "mat": "plaster", "trim": true, "windows": false },
+
+    { "x": -7, "z": 11, "w": 3.5, "d": 1.4, "y": 0, "h": 4.6, "mat": "plaster", "trim": true, "windows": false },
+    { "x": 3, "z": 11, "w": 3.5, "d": 1.4, "y": 0, "h": 4.6, "mat": "plaster", "trim": true, "windows": false },
+
+    { "x": -7, "z": -13, "w": 3.5, "d": 1.4, "y": 0, "h": 4.6, "mat": "plaster", "trim": true, "windows": false },
+    { "x": 3, "z": -13, "w": 3.5, "d": 1.4, "y": 0, "h": 4.6, "mat": "plaster", "trim": true, "windows": false },
+
+    { "x": 6, "z": -7.5, "w": 5.8, "d": 0.6, "y": 1.6, "h": 1.0, "mat": "stoneBase", "trim": false, "windows": false },
+    { "x": 6, "z": 1.4, "w": 0.9, "d": 0.6, "y": 1.6, "h": 1.0, "mat": "stoneBase", "trim": false, "windows": false },
+    { "x": 10.6, "z": 1.4, "w": 1.4, "d": 0.6, "y": 1.6, "h": 1.0, "mat": "stoneBase", "trim": false, "windows": false }
+  ],
+  "ramps": [
+    { "x": 15, "z": 6, "w": 5, "d": 5.5, "y0": 0, "y1": 1.6, "dir": "-z", "mat": "stoneBase" },
+    { "x": 15, "z": -15.5, "w": 5, "d": 5.5, "y0": 0, "y1": 1.6, "dir": "+z", "mat": "stoneBase" },
+    { "x": 6, "z": 2, "w": 4.5, "d": 5.5, "y0": 0, "y1": 1.6, "dir": "-z", "mat": "woodFloor" },
+    { "x": 0.5, "z": -6, "w": 5.5, "d": 4.5, "y0": 0, "y1": 1.6, "dir": "+x", "mat": "woodFloor" }
+  ],
+  "crates": [
+    { "x": -24.2, "z": -1.5, "w": 1.9, "d": 1.9, "y": 0, "h": 1.9, "mat": "woodCrate" },
+    { "x": -16.5, "z": 1.5, "w": 1.9, "d": 1.9, "y": 0, "h": 1.6, "mat": "radGreen" },
+    { "x": -16.5, "z": -7.5, "w": 1.8, "d": 1.8, "y": 0, "h": 1.8, "mat": "woodCrate" },
+    { "x": -24.5, "z": -17.5, "w": 1.8, "d": 1.8, "y": 0, "h": 1.5, "mat": "hay" },
+
+    { "x": -4.2, "z": 0.5, "w": 2.6, "d": 2.4, "y": 0, "h": 2.1, "mat": "stoneBase" },
+    { "x": -2.6, "z": 1.0, "w": 1.5, "d": 1.5, "y": 0, "h": 1.35, "mat": "woodCrate" },
+    { "x": -6.5, "z": -6.0, "w": 1.8, "d": 1.8, "y": 0, "h": 1.6, "mat": "woodCrate" },
+    { "x": 1.5, "z": 5.5, "w": 1.8, "d": 1.6, "y": 0, "h": 1.25, "mat": "hay" },
+
+    { "x": 18.0, "z": -7.8, "w": 2.2, "d": 1.8, "y": 1.6, "h": 1.8, "mat": "radGreen" },
+    { "x": 22.8, "z": 1.8, "w": 1.9, "d": 1.9, "y": 1.6, "h": 1.7, "mat": "woodCrate" },
+    { "x": 14.2, "z": 1.8, "w": 1.7, "d": 1.7, "y": 1.6, "h": 1.4, "mat": "woodCrate" },
+
+    { "x": -20.5, "z": 14.5, "w": 1.9, "d": 1.6, "y": 0, "h": 1.3, "mat": "woodCrate" },
+    { "x": 16.0, "z": 16.0, "w": 1.9, "d": 1.6, "y": 0, "h": 1.4, "mat": "woodCrate" },
+    { "x": -1.2, "z": -18.5, "w": 2.4, "d": 1.6, "y": 0, "h": 1.4, "mat": "stoneBase" },
+    { "x": -1.2, "z": 16.5, "w": 2.4, "d": 1.5, "y": 0, "h": 1.2, "mat": "hay" }
+  ],
+  "doors": [
+    { "x": -11.4, "z": -4, "w": 0.4, "d": 4.0, "y": 0, "h": 3.4, "axis": "z", "hp": 60 }
+  ],
+  "roofs": [
+    { "x": -26, "z": -24, "w": 14, "d": 5.5, "y": 5.4, "h": 0.35, "mat": "terracottaRoof", "rafters": true },
+    { "x": -10, "z": 18, "w": 20, "d": 6, "y": 5.8, "h": 0.35, "mat": "terracottaRoof", "rafters": true },
+    { "x": -10, "z": -24, "w": 20, "d": 6, "y": 5.8, "h": 0.35, "mat": "terracottaRoof", "rafters": true },
+    { "x": 13, "z": -10, "w": 13, "d": 3.8, "y": 6.0, "h": 0.35, "mat": "terracottaRoof", "rafters": true },
+    { "x": 6, "z": -7, "w": 6, "d": 9, "y": 5.7, "h": 0.32, "mat": "woodBeam", "rafters": true },
+    { "x": -26, "z": 6, "w": 14, "d": 5, "y": 5.1, "h": 0.32, "mat": "terracottaRoof", "rafters": true }
+  ],
+  "sites": [
+    { "id": "A", "x": -22.5, "z": -6.0, "w": 5.2, "d": 5.2, "y": 0 },
+    { "id": "B", "x": 17.5, "z": -5.0, "w": 5.2, "d": 5.2, "y": 1.6 }
+  ],
+  "spawns": {
+    "atk": [
+      { "x": -6, "z": 20.5, "y": 0, "yaw": 0 },
+      { "x": -3, "z": 20.0, "y": 0, "yaw": 0 },
+      { "x": 0, "z": 21.2, "y": 0, "yaw": 0 },
+      { "x": 3, "z": 20.0, "y": 0, "yaw": 0 },
+      { "x": 6, "z": 20.5, "y": 0, "yaw": 0 }
+    ],
+    "def": [
+      { "x": -6, "z": -21.0, "y": 0, "yaw": 3.14159 },
+      { "x": -3, "z": -20.5, "y": 0, "yaw": 3.14159 },
+      { "x": 0, "z": -21.8, "y": 0, "yaw": 3.14159 },
+      { "x": 3, "z": -20.5, "y": 0, "yaw": 3.14159 },
+      { "x": 6, "z": -21.0, "y": 0, "yaw": 3.14159 }
+    ],
+    "dm": [
+      { "x": -5, "z": 20.5, "y": 0, "yaw": 0 },
+      { "x": 5, "z": -20.5, "y": 0, "yaw": 3.14159 },
+      { "x": -19, "z": -2, "y": 0, "yaw": -1.57 },
+      { "x": 20, "z": -2, "y": 1.6, "yaw": 1.57 },
+      { "x": -18, "z": 16, "y": 0, "yaw": 0 },
+      { "x": 18, "z": 19, "y": 0, "yaw": 0 },
+      { "x": -18, "z": -16, "y": 0, "yaw": 3.14 },
+      { "x": 18, "z": -19, "y": 0, "yaw": 3.14 },
+      { "x": -1, "z": 6, "y": 0, "yaw": 0 },
+      { "x": 9, "z": -2, "y": 1.6, "yaw": 1.57 }
+    ]
+  },
+  "callouts": [
+    { "name": "ATTACKER SPAWN", "x": -12, "z": 12, "w": 24, "d": 12 },
+    { "name": "DEFENDER SPAWN", "x": -12, "z": -24, "w": 24, "d": 11 },
+    { "name": "A SITE", "x": -26, "z": -10, "w": 14, "d": 16 },
+    { "name": "A MAIN", "x": -26, "z": 6, "w": 14, "d": 18 },
+    { "name": "A LINK", "x": -26, "z": -24, "w": 14, "d": 14 },
+    { "name": "MID BALCONY", "x": 5.5, "z": -8, "w": 7, "d": 11 },
+    { "name": "MID COURTYARD", "x": -10.5, "z": -13, "w": 22.5, "d": 25 },
+    { "name": "B SITE", "x": 13, "z": -10, "w": 13, "d": 16 },
+    { "name": "B MAIN", "x": 12, "z": 6, "w": 14, "d": 18 },
+    { "name": "B LINK", "x": 12, "z": -24, "w": 14, "d": 14 }
+  ],
+  "decor": {
+    "lanterns": [
+      { "x": -20, "z": -8, "y": 3.5 },
+      { "x": -14, "z": 4, "y": 3.5 },
+      { "x": -11.8, "z": -2, "y": 3.3 },
+      { "x": 14.5, "z": -8, "y": 4.9 },
+      { "x": 23.5, "z": -2, "y": 4.9 },
+      { "x": 9.0, "z": -3.0, "y": 4.7 },
+      { "x": 0.0, "z": 12.2, "y": 3.8 },
+      { "x": 0.0, "z": -12.8, "y": 3.8 }
+    ],
+    "flags": [
+      { "x1": -10.2, "z1": -4.0, "y1": 5.3, "x2": 5.8, "z2": -2.0, "y2": 5.4 },
+      { "x1": -10.2, "z1": 4.5, "y1": 5.1, "x2": 5.8, "z2": 6.5, "y2": 5.3 },
+      { "x1": -25.8, "z1": -6.0, "y1": 5.1, "x2": -12.2, "z2": -3.5, "y2": 5.2 },
+      { "x1": -25.8, "z1": 2.0, "y1": 5.0, "x2": -12.2, "z2": 4.0, "y2": 5.2 },
+      { "x1": 13.2, "z1": -3.0, "y1": 5.8, "x2": 25.8, "z2": -1.5, "y2": 5.8 },
+      { "x1": -6.5, "z1": 15.0, "y1": 5.3, "x2": 6.5, "z2": 15.0, "y2": 5.3 },
+      { "x1": -6.5, "z1": -16.5, "y1": 5.3, "x2": 6.5, "z2": -16.5, "y2": 5.3 }
+    ],
+    "grassZones": [
+      { "x": -9, "z": -10, "w": 12, "d": 18, "y": 0 },
+      { "x": -25, "z": 12, "w": 12, "d": 10, "y": 0 },
+      { "x": 14, "z": 13, "w": 11, "d": 9, "y": 0 },
+      { "x": -24, "z": -22, "w": 10, "d": 9, "y": 0 }
+    ]
+  }
+}

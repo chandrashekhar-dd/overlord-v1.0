@@ -15,7 +15,7 @@
 <title>OVERLOAD — Tactical FPS (Haven)</title>
 <style>
 html,body{margin:0;width:100vw;height:100vh;height:100dvh;height:100svh;overflow:hidden;background:#0d131a;color:#fff;font:600 13px system-ui,-apple-system,sans-serif;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas,#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
 /* =========================================================================
    IN-GAME HUD (Valorant-inspired clean layout · Zero-Overlap Safe-Area Stacks)
@@ -50,13 +50,13 @@ body.is-touch .kb-hint{display:none!important}
 #banner.teal{color:#78ffea;border-color:#4ae6cc88}
 
 /* Left Column Flex Stack: minimap -> zonePill -> leftTools -> perfHud */
-#leftCol{position:fixed;z-index:4;top:calc(6px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+#leftCol{position:fixed;z-index:4;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:calc(50vw - 120px - env(safe-area-inset-left));pointer-events:none;box-sizing:border-box}
 body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
-#minimapC{border-radius:8px;background:#0e151dee;border:1px solid rgba(255,255,255,.24);width:100px;height:112px;display:none;flex:none;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-#zonePill{position:relative;background:rgba(12,17,24,.82);color:#e7dfc8;padding:2px 7px;border-radius:4px;font:700 9px system-ui;letter-spacing:.9px;pointer-events:none;display:none;white-space:nowrap;max-width:168px;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.1)}
-#leftTools{position:relative;display:none;gap:4px;pointer-events:auto;flex-wrap:nowrap}
-.lt-btn{background:rgba(12,17,24,.86);border:1px solid #ffffff2d;color:#8de3d2;min-width:38px;height:32px;padding:0 5px;border-radius:7px;font:800 8px system-ui;letter-spacing:.35px;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-.lt-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#minimapC{position:relative;inset:auto;border-radius:8px;background:#0e151dee;border:1px solid rgba(255,255,255,.26);width:102px;height:102px;display:none;flex:none;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.42);box-sizing:border-box}
+#zonePill{position:relative;inset:auto;background:rgba(12,17,24,.88);color:#e7dfc8;padding:2px 7px;border-radius:4px;font:700 8.5px/1.25 system-ui;letter-spacing:.75px;pointer-events:none;display:none;white-space:nowrap;max-width:min(168px,100%);overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.16);box-sizing:border-box;flex:none}
+#leftTools{position:relative;inset:auto;display:none;gap:4px;pointer-events:auto;flex-wrap:nowrap;flex:none}
+.lt-btn{background:rgba(12,17,24,.88);border:1px solid #ffffff2d;color:#8de3d2;min-width:36px;height:31px;padding:0 5px;border-radius:7px;font:800 7.5px system-ui;letter-spacing:.35px;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);flex:none}
+.lt-btn svg{width:12.5px;height:12.5px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .lt-btn:active{transform:scale(.93)}
 #menuPill{color:#ffb020;border-color:#ffb02055}
 
@@ -85,9 +85,10 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .ab-pip{width:14px;height:2.5px;border-radius:2px;background:#78ffea;margin-top:1px}
 .ab-slot.used .ab-pip{background:#556270}
 
-/* Center-Bottom Dynamic Prompt Stack: killMed -> pickupBtn -> plantPrompt -> btn.a -> specNote -> btn.sp */
+/* Center-Bottom Dynamic Prompt Stack: killMed -> pickupBtn -> plantPrompt -> btn.a -> specNote -> specRow */
 #midBotStack{position:fixed;z-index:4;left:50%;bottom:calc(54px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;max-width:calc(100vw - 260px - env(safe-area-inset-left) - env(safe-area-inset-right))}
 #specNote{position:relative;background:rgba(12,17,24,.88);border:1px solid #ffffff26;padding:4px 12px;border-radius:14px;font:700 10px system-ui;color:#8de3d2;display:none;pointer-events:none;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#specRow{display:none;align-items:center;justify-content:center;gap:6px;pointer-events:auto;flex:none}
 
 #killMed{position:relative;pointer-events:none;opacity:0;display:none;flex-direction:column;align-items:center;gap:2px}
 #killMed.pop{display:flex;animation:medPop 1.35s cubic-bezier(.16,1,.3,1) forwards}
@@ -180,9 +181,10 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .ab-chip{padding:4px 8px;font-size:10px}
 @media(max-height:430px){
   #topStack{gap:3px;max-width:calc(100vw - 208px - env(safe-area-inset-left) - env(safe-area-inset-right))}
-  #minimapC{width:90px;height:100px}
-  #leftCol{gap:3px}
-  .lt-btn{height:29px;min-width:35px;font-size:7.5px;padding:0 4px}
+  #minimapC{width:94px;height:94px}
+  #leftCol{gap:3px;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left))}
+  #zonePill{font-size:8px;padding:2px 6px}
+  .lt-btn{height:28px;min-width:34px;font-size:7px;padding:0 4px}
   #botHud{gap:5px;bottom:calc(4px + env(safe-area-inset-bottom))}
   .bh-stat{padding:3px 7px;gap:3px}
   .bh-val{font-size:17px}
@@ -404,42 +406,59 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 /* Buy Phase Shop Modal & Button (Enlarged Mobile Landscape Readability + Sticky Head/Foot) */
 #buyBtn{position:relative;pointer-events:auto;display:none;align-items:center;gap:6px;min-height:34px;padding:6px 14px;border-radius:18px;border:1.5px solid #ffe27a;background:linear-gradient(135deg,rgba(24,58,52,.94),rgba(14,26,34,.96));color:#ffe27a;font:800 11.5px system-ui;letter-spacing:.8px;cursor:pointer;box-shadow:0 0 18px rgba(255,226,122,.35);white-space:nowrap}
 #buyBtn:active{transform:scale(.95)}
-#buyModal{position:fixed;inset:0;z-index:6;background:rgba(7,12,20,.92);display:none;align-items:center;justify-content:center;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));box-sizing:border-box}
-.bm-box{width:100%;max-width:830px;max-height:100%;overflow:hidden;background:linear-gradient(180deg,#14212e,#0d151e);border:1px solid rgba(134,255,234,.32);border-radius:12px;padding:0;display:flex;flex-direction:column;box-sizing:border-box;box-shadow:0 16px 48px rgba(0,0,0,.6)}
-.bm-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.14);padding:8px 14px;background:#142230;position:sticky;top:0;z-index:2;min-width:0}
-.bm-title{font:900 15px system-ui;letter-spacing:1.2px;color:#86ffea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bm-title span{font:700 12px system-ui;color:#9fc0d4;letter-spacing:.6px}
-.bm-cred{font:900 18px system-ui;color:#ffe27a;letter-spacing:.5px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
-.bm-timer{font:800 17px system-ui;color:#86ffea;background:rgba(0,0,0,.42);padding:3px 11px;border-radius:7px;border:1px solid rgba(134,255,234,.36);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
-.bm-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:9px 12px;display:flex;flex-direction:column;gap:9px;box-sizing:border-box}
-.bm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@media(max-width:720px){.bm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.bm-col{display:flex;flex-direction:column;gap:6px;min-width:0}
-.bm-cat{font:800 11px system-ui;letter-spacing:1.1px;color:#9ab9cc;text-transform:uppercase;padding-left:2px}
-.bm-card{background:rgba(16,29,42,.92);border:1.5px solid rgba(255,255,255,.17);border-radius:9px;padding:9px 10px;min-height:58px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;cursor:pointer;text-align:left;color:#fff;transition:transform .08s,border-color .1s,background .1s;position:relative;box-sizing:border-box;min-width:0}
+#buyModal{position:fixed;inset:0;z-index:6;background:rgba(7,12,20,.92);display:none;align-items:center;justify-content:center;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));box-sizing:border-box}
+.bm-box{width:100%;max-width:828px;max-height:100%;overflow:hidden;background:linear-gradient(180deg,#14212e,#0d151e);border:1px solid rgba(134,255,234,.34);border-radius:11px;padding:0;display:flex;flex-direction:column;box-sizing:border-box;box-shadow:0 16px 48px rgba(0,0,0,.62)}
+.bm-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,.14);padding:5px 10px;background:#142230;z-index:2;min-width:0;min-height:36px;box-sizing:border-box}
+.bm-hleft{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+.bm-title{font:900 13px/1 system-ui;letter-spacing:1px;color:#86ffea;white-space:nowrap}
+.bm-title span{font:700 10.5px/1 system-ui;color:#9fc0d4;letter-spacing:.5px}
+.bm-cred{font:900 15.5px/1 system-ui;color:#ffe27a;letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.bm-qbar{display:flex;align-items:center;gap:5px;flex:1 1 auto;justify-content:center;min-width:0}
+.bm-qbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:26px;padding:3px 9px;border-radius:6px;border:1.5px solid rgba(134,255,234,.45);background:rgba(16,46,48,.92);color:#d9fff8;font:800 9.5px/1.1 system-ui;letter-spacing:.35px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;font-variant-numeric:tabular-nums}
+.bm-qbtn.rec{border-color:rgba(255,210,76,.62);background:rgba(66,46,12,.92);color:#ffe89a}
+.bm-qbtn:active:not(:disabled){transform:scale(.96)}
+.bm-qbtn:disabled{opacity:.42;cursor:default}
+.bm-timer{font:800 13.5px/1 system-ui;color:#86ffea;background:rgba(0,0,0,.44);padding:5px 8px;border-radius:6px;border:1px solid rgba(134,255,234,.36);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.bm-body{flex:1 1 auto;min-height:0;overflow:hidden;padding:6px 10px;display:flex;flex-direction:column;gap:5px;box-sizing:border-box}
+.bm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.bm-col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bm-cat{font:800 9.5px/1 system-ui;letter-spacing:1px;color:#9ab9cc;text-transform:uppercase;padding-left:2px;margin:0}
+.bm-card{background:rgba(16,29,42,.92);border:1.5px solid rgba(255,255,255,.17);border-radius:8px;padding:6px 8px;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px;cursor:pointer;text-align:left;color:#fff;transition:transform .08s,border-color .1s,background .1s;position:relative;box-sizing:border-box;min-width:0}
 .bm-card:active{transform:scale(.97)}
 .bm-card.own{border-color:#58ffe8;background:rgba(20,66,60,.82)}
 .bm-card.sell{border-color:#ffb020;background:rgba(72,50,18,.84)}
 .bm-card.cant{opacity:.44}
-.bm-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
-.bm-name{font:800 14.5px/1.15 system-ui;color:#f2f9fc;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bm-cost{font:800 13px/1.15 system-ui;color:#ffe27a;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.bm-top{display:flex;justify-content:space-between;align-items:baseline;gap:5px;min-width:0}
+.bm-name{font:800 12.5px/1.15 system-ui;color:#f2f9fc;min-width:0;white-space:nowrap}
+.bm-cost{font:800 11.5px/1.15 system-ui;color:#ffe27a;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
 .bm-cost.sell{color:#ffd57a}.bm-cost.car{color:#86ffea}
-.bm-dmg{font:700 11px/1.25 system-ui;color:#cfe6f5;letter-spacing:.15px}
-.bm-sub{font:600 11px/1.2 system-ui;color:#9cb8cc;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-.bm-eq-sell{background:#ffb020;color:#121820;border:none;border-radius:5px;padding:3px 8px;min-height:24px;font:800 11px system-ui;letter-spacing:.25px;cursor:pointer;white-space:nowrap}
-.bm-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.14);padding:8px 14px;background:#0e1721;position:sticky;bottom:0;z-index:2;min-width:0}
-.bm-hint{font:600 11px system-ui;color:#9cb8cc;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bm-foot .act-btn{min-height:40px;padding:8px 16px;font:800 13px system-ui;letter-spacing:.8px;flex:none}
-@media(max-width:680px){
-  .bm-head{padding:7px 10px;gap:6px}
-  .bm-title{font-size:13px}
-  .bm-title span{font-size:10.5px}
-  .bm-cred{font-size:17px}
-  .bm-timer{font-size:16px;padding:3px 8px}
-  .bm-foot{padding:7px 10px}
-  .bm-hint{font-size:10px}
-  .bm-foot .act-btn{padding:7px 13px;font-size:12px}
+.bm-dmg{font:700 10px/1.2 system-ui;color:#cfe6f5;letter-spacing:.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bm-sub{font:600 9.5px/1.15 system-ui;color:#9cb8cc;display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap}
+.bm-badge{font:800 8px/1 system-ui;letter-spacing:.4px;padding:2px 5px;border-radius:4px;background:rgba(88,255,232,.18);color:#86ffea;border:1px solid rgba(88,255,232,.4)}
+.bm-badge.sell{background:rgba(255,176,32,.2);color:#ffd885;border-color:rgba(255,176,32,.45)}
+.bm-eq-sell{background:#ffb020;color:#121820;border:none;border-radius:4px;padding:2px 6px;min-height:18px;font:800 9px/1 system-ui;letter-spacing:.2px;cursor:pointer;white-space:nowrap}
+.bm-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.14);padding:5px 10px;background:#0e1721;z-index:2;min-width:0;min-height:36px;box-sizing:border-box}
+.bm-hint{font:600 9.5px system-ui;color:#9cb8cc;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-foot .act-btn{min-height:28px;padding:5px 12px;font:800 11px/1 system-ui;letter-spacing:.7px;flex:none}
+@media(max-height:335px){
+  .bm-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+}
+@media(max-width:600px){
+  .bm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bm-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .bm-qbtn{max-width:155px;font-size:8.5px;padding:3px 6px}
+}
+@media(max-height:430px){
+  .bm-head{padding:4px 9px;min-height:33px}
+  .bm-body{padding:5px 9px;gap:4px}
+  .bm-col{gap:3.5px}
+  .bm-card{padding:5px 7px;gap:1.5px}
+  .bm-name{font-size:12px}
+  .bm-cost{font-size:11px}
+  .bm-dmg{font-size:9.5px}
+  .bm-sub{font-size:9px}
+  .bm-foot{padding:4px 9px;min-height:32px}
+  .bm-foot .act-btn{min-height:26px;padding:4px 11px;font-size:10.5px}
 }
 
 /* Hit-zone damage feedback just below crosshair */
@@ -657,6 +676,7 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
     <button id="silentArmBtn">MODE: NORMAL (4s)<span class="kb-hint"> [V]</span></button>
   </div>
   <div id="specNote"></div>
+  <div id="specRow"></div>
 </div>
 
 <!-- Bottom-Center Core HUD Strip -->
@@ -901,7 +921,7 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
         </div>
         <div class="xh-row">
           <div class="xh-lbl"><span>Size</span><small id="xhSizeHint">Arm length (2–18 px)</small></div>
-          <div class="xh-rng"><input type="range" id="xhSize" min="2" max="18" step="1" value="7" aria-label="Crosshair size"><b id="xhSizeVal">7px</b></div>
+          <div class="xh-rng"><input type="range" id="xhSize" min="2" max="18" step="1" value="9" aria-label="Crosshair size"><b id="xhSizeVal">9px</b></div>
         </div>
         <div class="xh-row" id="xhThickRow">
           <div class="xh-lbl"><span>Thickness</span><small>Stroke width (1–6 px)</small></div>
@@ -1007,6 +1027,14 @@ function syncAbilityIcons() {
   if (i1) i1.innerHTML = HUD_ICO[p1] || HUD_ICO.Wall;
   if (n0) n0.textContent = p0;
   if (n1) n1.textContent = p1;
+}
+
+// Safe countdown clock formatter: guarantees 60.0 / 59.4 / 100.0 / 119.4 / 0.0 -> 1:00 / 1:00 / 1:40 / 2:00 / 0:00
+function formatClock(sec) {
+  const total = Math.max(0, Math.ceil(Number.isFinite(sec) ? sec : 0));
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
 // Exact repo asset manifest for GitHub Pages case-sensitivity mismatch checks
@@ -1365,7 +1393,7 @@ const CROSSHAIR_SWATCHES = [
 const CROSSHAIR_DEFAULT = {
   style: 'cross',
   color: '#5affb4',
-  size: 7,
+  size: 9,
   thickness: 2,
   gap: 4,
   outline: true,
@@ -1374,11 +1402,11 @@ const CROSSHAIR_DEFAULT = {
   dot: false
 };
 const CROSSHAIR_PRESETS = [
-  { id: 'default', label: 'Default Cyan', cfg: { style: 'cross',  color: '#5affb4', size: 7, thickness: 2, gap: 4, outline: true, opacity: 1,   dynamic: true, dot: false } },
-  { id: 'prodot',  label: 'Pro Dot',      cfg: { style: 'dot',    color: '#3dff6e', size: 3, thickness: 2, gap: 0, outline: true, opacity: 1,   dynamic: false, dot: false } },
-  { id: 'tsight',  label: 'T-Sight',      cfg: { style: 't',      color: '#ffe247', size: 7, thickness: 2, gap: 3, outline: true, opacity: 1,   dynamic: true, dot: false } },
-  { id: 'smgring', label: 'SMG Circle',   cfg: { style: 'circle', color: '#ffffff', size: 9, thickness: 2, gap: 0, outline: true, opacity: 0.9, dynamic: true, dot: true  } },
-  { id: 'tinyred', label: 'Tiny Red',     cfg: { style: 'cross',  color: '#ff4d4d', size: 4, thickness: 2, gap: 2, outline: true, opacity: 1,   dynamic: true, dot: false } }
+  { id: 'default', label: 'Default Cyan', cfg: { style: 'cross',  color: '#5affb4', size: 9, thickness: 2, gap: 4, outline: true, opacity: 1,   dynamic: true, dot: false } },
+  { id: 'prodot',  label: 'Pro Dot',      cfg: { style: 'dot',    color: '#3dff6e', size: 4, thickness: 2, gap: 0, outline: true, opacity: 1,   dynamic: false, dot: false } },
+  { id: 'tsight',  label: 'T-Sight',      cfg: { style: 't',      color: '#ffe247', size: 9, thickness: 2, gap: 4, outline: true, opacity: 1,   dynamic: true, dot: false } },
+  { id: 'smgring', label: 'SMG Circle',   cfg: { style: 'circle', color: '#ffffff', size: 10, thickness: 2, gap: 0, outline: true, opacity: 0.9, dynamic: true, dot: true  } },
+  { id: 'tinyred', label: 'Tiny Red',     cfg: { style: 'cross',  color: '#ff4d4d', size: 5, thickness: 2, gap: 2, outline: true, opacity: 1,   dynamic: true, dot: false } }
 ];
 const XH_BG_LABELS = { plaster: 'Bright Plaster', garage: 'Dark Garage', sky: 'Mid Sky' };
 function _sanitizeXhHex(c, fallback) {
@@ -1402,8 +1430,10 @@ function sanitizeCrosshairCfg(raw) {
 function loadCrosshair() {
   try {
     const raw = _readLs(CROSSHAIR_LS_KEY, '');
-    if (!raw) return sanitizeCrosshairCfg(CROSSHAIR_DEFAULT);
-    return sanitizeCrosshairCfg(JSON.parse(raw));
+    if (raw) return sanitizeCrosshairCfg(JSON.parse(raw));
+    const st = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
+    if (st && st.crosshair && typeof st.crosshair === 'object') return sanitizeCrosshairCfg(st.crosshair);
+    return sanitizeCrosshairCfg(CROSSHAIR_DEFAULT);
   } catch (_) {
     return sanitizeCrosshairCfg(CROSSHAIR_DEFAULT);
   }
@@ -1413,6 +1443,7 @@ CROSSHAIR.dynamic = !!ovlSettings.dynamicCrosshair;
 let _xhCurSpread = 0, _xhLastSpread = -999, _xhPreviewBg = 'plaster';
 function saveCrosshair() {
   try { _writeLs(CROSSHAIR_LS_KEY, JSON.stringify(CROSSHAIR)); } catch (_) {}
+  try { ovlSettings.crosshair = Object.assign({}, CROSSHAIR); _saveOvlSettings(); } catch (_) {}
 }
 function _xhEl(tag, attrs) {
   const el = document.createElementNS(CROSSHAIR_SVG_NS, tag);
@@ -1609,7 +1640,7 @@ function closeCrosshairEditor() {
     });
   }
   if (colIn) colIn.oninput = e => { CROSSHAIR.color = _sanitizeXhHex(e.target.value, CROSSHAIR.color); applyCrosshair(); syncCrosshairUi(); };
-  if ($('xhSize')) $('xhSize').oninput = e => { CROSSHAIR.size = Math.round(_clampNum(e.target.value, 2, 18, 7)); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhSize')) $('xhSize').oninput = e => { CROSSHAIR.size = Math.round(_clampNum(e.target.value, 2, 18, 9)); applyCrosshair(); syncCrosshairUi(); };
   if ($('xhThick')) $('xhThick').oninput = e => { CROSSHAIR.thickness = Math.round(_clampNum(e.target.value, 1, 6, 2)); applyCrosshair(); syncCrosshairUi(); };
   if ($('xhGap')) $('xhGap').oninput = e => { CROSSHAIR.gap = Math.round(_clampNum(e.target.value, 0, 14, 4)); applyCrosshair(); syncCrosshairUi(); };
   if ($('xhOpacity')) $('xhOpacity').oninput = e => { CROSSHAIR.opacity = Math.round(_clampNum(e.target.value, 0.25, 1, 1) * 100) / 100; applyCrosshair(); syncCrosshairUi(); };
@@ -1621,7 +1652,12 @@ function closeCrosshairEditor() {
     applyCrosshair(); syncCrosshairUi(); syncSettingsUi();
   };
   if ($('xhDot')) $('xhDot').onclick = () => { CROSSHAIR.dot = !CROSSHAIR.dot; applyCrosshair(); syncCrosshairUi(); };
-  if ($('xhReset')) $('xhReset').onclick = () => { Object.assign(CROSSHAIR, sanitizeCrosshairCfg(CROSSHAIR_DEFAULT)); applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhReset')) $('xhReset').onclick = () => {
+    Object.assign(CROSSHAIR, sanitizeCrosshairCfg(CROSSHAIR_DEFAULT));
+    ovlSettings.dynamicCrosshair = CROSSHAIR.dynamic;
+    _saveOvlSettings();
+    applyCrosshair(); syncCrosshairUi(); syncSettingsUi();
+  };
   if ($('xhClose')) $('xhClose').onclick = closeCrosshairEditor;
   if ($('xhDone')) $('xhDone').onclick = closeCrosshairEditor;
   if ($('stCrosshair')) $('stCrosshair').onclick = () => openCrosshairEditor();
@@ -6917,6 +6953,7 @@ let shieldBoughtThisRound = false, shieldBoughtCost = 0;
 let eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
 let eqBoughtThisRound = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
 let credits = 800, lossStreak = 0, shield = 0, buyOpen = false;
+let lastRoundLoadout = null, _rebuySnapPending = false;
 function isDroppableGun(gid) { return !!gid && gid !== 'knife' && gid !== 'classic' && !!GUNS[gid]; }
 function bestOwnedSlot() {
   if (ownedSlot[1]) return 1;
@@ -6936,6 +6973,138 @@ function resetBoughtFlags() {
   shieldBoughtThisRound = false;
   shieldBoughtCost = 0;
   eqBoughtThisRound = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+}
+function snapshotRoundLoadout() {
+  const hasAnyBuy = (ownedSlot[1] && W[1].id && GUNS[W[1].id].cost > 0) ||
+    (ownedSlot[2] && W[2].id && GUNS[W[2].id].cost > 0) ||
+    (ownedSlot[0] && W[0].id && W[0].id !== 'classic' && GUNS[W[0].id].cost > 0) ||
+    shield > 0 || EQ_LIST.some(id => eqCount[id] > 0);
+  if (!hasAnyBuy) return;
+  lastRoundLoadout = {
+    slot0: (ownedSlot[0] && W[0] && W[0].id) ? W[0].id : 'classic',
+    slot1: (ownedSlot[1] && W[1] && W[1].id) ? W[1].id : '',
+    slot2: (ownedSlot[2] && W[2] && W[2].id) ? W[2].id : '',
+    shield: shield >= 50 ? 50 : (shield >= 25 ? 25 : 0),
+    eq: { smoke: eqCount.smoke | 0, flash: eqCount.flash | 0, concuss: eqCount.concuss | 0, grenade: eqCount.grenade | 0 }
+  };
+}
+function _liveWeaponDmg(gid) {
+  const raw = (window.OVERLOAD_WEAPONS && window.OVERLOAD_WEAPONS[gid] && window.OVERLOAD_WEAPONS[gid].dmg) || (GUNS[gid] && GUNS[gid].dmg) || {};
+  const h = raw.head != null ? raw.head : 0;
+  const b = raw.body != null ? raw.body : 0;
+  const l = raw.leg != null ? raw.leg : (raw.legs != null ? raw.legs : 0);
+  return { h, b, l };
+}
+function _computeRebuyPlan() {
+  if (!lastRoundLoadout) return { items: [], cost: 0, affordableCost: 0, canBuy: false, label: 'REBUY · —' };
+  const items = [];
+  let rem = credits, totalNeed = 0, affCost = 0;
+  const pushGun = (slot, gid) => {
+    if (!gid || !GUNS[gid]) return;
+    if (ownedSlot[slot] && W[slot].id === gid) return;
+    const cost = GUNS[gid].cost || 0;
+    if (cost <= 0) return;
+    totalNeed += cost;
+    if (rem >= cost) { items.push({ kind: 'gun', slot, id: gid, cost }); rem -= cost; affCost += cost; }
+  };
+  pushGun(1, lastRoundLoadout.slot1);
+  pushGun(2, lastRoundLoadout.slot2);
+  if (lastRoundLoadout.shield > shield) {
+    const sc = lastRoundLoadout.shield >= 50 ? 1000 : 400;
+    totalNeed += sc;
+    if (rem >= sc) { items.push({ kind: 'shd', amt: lastRoundLoadout.shield, cost: sc }); rem -= sc; affCost += sc; }
+    else if (lastRoundLoadout.shield >= 50 && shield < 25 && rem >= 400) { items.push({ kind: 'shd', amt: 25, cost: 400 }); rem -= 400; affCost += 400; }
+  }
+  pushGun(0, lastRoundLoadout.slot0);
+  EQ_LIST.forEach(id => {
+    const d = EQ_DEFS[id];
+    const want = Math.min(d.max, (lastRoundLoadout.eq && lastRoundLoadout.eq[id]) | 0);
+    for (let i = eqCount[id]; i < want; i++) {
+      totalNeed += d.cost;
+      if (rem >= d.cost) { items.push({ kind: 'eq', id, cost: d.cost }); rem -= d.cost; affCost += d.cost; }
+    }
+  });
+  if (totalNeed === 0) return { items: [], cost: 0, affordableCost: 0, canBuy: false, label: 'REBUY · OWNED' };
+  if (!items.length) return { items: [], cost: totalNeed, affordableCost: 0, canBuy: false, label: `REBUY · ¤${totalNeed}` };
+  return { items, cost: totalNeed, affordableCost: affCost, canBuy: true, label: `REBUY · ¤${affCost}` };
+}
+function _computeRecommendedPlan() {
+  const hasPrimary = !!(ownedSlot[1] || ownedSlot[2]);
+  const items = [];
+  const tags = [];
+  let rem = credits, cost = 0;
+  const addGun = (gid, shortLbl) => {
+    const g = GUNS[gid]; if (!g) return false;
+    if (ownedSlot[g.slot] && W[g.slot].id === gid) return false;
+    if (rem < g.cost) return false;
+    items.push({ kind: 'gun', slot: g.slot, id: gid, cost: g.cost });
+    tags.push(shortLbl || g.n); rem -= g.cost; cost += g.cost; return true;
+  };
+  const addShield = (amt, sc, shortLbl) => {
+    if (shield >= amt || rem < sc) return false;
+    items.push({ kind: 'shd', amt, cost: sc });
+    tags.push(shortLbl); rem -= sc; cost += sc; return true;
+  };
+  const addEq = (id, shortLbl) => {
+    const d = EQ_DEFS[id]; if (!d || eqCount[id] >= d.max || rem < d.cost) return false;
+    items.push({ kind: 'eq', id, cost: d.cost });
+    tags.push(shortLbl || d.short); rem -= d.cost; cost += d.cost; return true;
+  };
+  if (credits >= 3900) {
+    if (!hasPrimary) addGun('vandal', 'Vandal');
+    addShield(50, 1000, 'Hvy');
+    if (rem >= 200) addEq('smoke', 'SMK');
+    if (rem >= 250) addEq('flash', 'FLS');
+  } else if (credits >= 2000) {
+    if (!hasPrimary) addGun('spectre', 'Spectre');
+    addShield(25, 400, 'Lgt');
+    if (rem >= 200) addEq('smoke', 'SMK');
+  } else if (credits >= 1200) {
+    if (!hasPrimary && W[0].id === 'classic') addGun('sheriff', 'Sheriff');
+    addShield(25, 400, 'Lgt');
+  } else if (hasPrimary && shield < 25 && credits >= 400) {
+    addShield(25, 400, 'Lgt');
+  }
+  if (!items.length) {
+    return { items: [], cost: 0, canBuy: false, label: `SAVE (¤${credits})` };
+  }
+  return { items, cost, canBuy: true, label: `REC: ${tags.slice(0, 3).join('+')} · ¤${cost}` };
+}
+function _applyBuyPlan(plan) {
+  if (!plan || !plan.canBuy || !plan.items.length) { tone(0.12); return; }
+  let changedGun = false, changedShield = false, changedEq = false;
+  plan.items.forEach(it => {
+    if (it.kind === 'gun') {
+      if (credits < it.cost) return;
+      addCredits(-it.cost);
+      setSlotWeapon(it.slot, it.id, true);
+      boughtThisRound[it.slot] = it.cost > 0;
+      changedGun = true;
+    } else if (it.kind === 'shd') {
+      if (credits < it.cost) return;
+      addCredits(-it.cost);
+      shield = it.amt; shieldBoughtThisRound = true; shieldBoughtCost = it.cost;
+      changedShield = true;
+    } else if (it.kind === 'eq') {
+      const d = EQ_DEFS[it.id];
+      if (!d || eqCount[it.id] >= d.max || credits < it.cost) return;
+      addCredits(-it.cost);
+      eqCount[it.id]++; eqBoughtThisRound[it.id]++;
+      changedEq = true;
+    }
+  });
+  if (changedShield) {
+    if (myActor) myActor.shield = shield;
+    if (NET.role === 'client') netSendHost({ t: 'buyShield', shield });
+  }
+  if (changedGun) equip(bestOwnedSlot());
+  if (changedGun || changedEq) {
+    syncClientLoadout();
+    if (typeof sendImmediateWeaponSync === 'function') sendImmediateWeaponSync();
+  }
+  renderEqStrip();
+  hitTick(false);
+  renderBuyMenu();
 }
 function syncClientLoadout() {
   if (NET.role !== 'client' || menu || isFFA()) return;
@@ -6981,7 +7150,7 @@ function setSlotWeapon(slotIdx, gunId, unlock = true, ammoOverride = null) {
   if (typeof wwOpts !== 'undefined' && wwOpts[slotIdx]) wwOpts[slotIdx].textContent = ownedSlot[slotIdx] ? def.n.toUpperCase() : 'LOCKED';
 }
 function resetLoadoutForNewHalf() {
-  credits = 800; lossStreak = 0; shield = 0;
+  credits = 800; lossStreak = 0; shield = 0; lastRoundLoadout = null;
   eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
   resetBoughtFlags();
   setSlotWeapon(0, 'classic', true);
@@ -7013,7 +7182,7 @@ function unlockAllForDM() {
   renderEqStrip();
 }
 
-// === VALORANT-STYLE 30s BUY PHASE SHOP (CLICK-TO-SELL & REFUND + EQUIPMENT) ===
+// === VALORANT-STYLE 30s BUY PHASE SHOP (NO-SCROLL FIT, LIVE H/B/L, REBUY & RECOMMENDED) ===
 function renderBuyMenu() {
   const bm = $('buyModal');
   if (!buyOpen || menu || isFFA() || wait <= 0 || hp <= 0) { buyOpen = false; bm.style.display = 'none'; renderEqStrip(); return; }
@@ -7024,13 +7193,15 @@ function renderBuyMenu() {
     const carried = own && !boughtThisRound[g.slot] && g.cost > 0;
     const slotRefund = boughtThisRound[g.slot] ? (W[g.slot].cost || 0) : 0;
     const afford = (credits + slotRefund) >= g.cost;
+    const dmg = _liveWeaponDmg(gid);
     const label = boughtNow ? `SELL +¤${g.cost}` : carried ? 'CARRIED' : own ? 'EQUIPPED' : (g.cost ? '¤' + g.cost : 'FREE');
     const cls = boughtNow ? 'sell' : own ? 'own' : !afford ? 'cant' : '';
     const costCls = boughtNow ? 'sell' : carried ? 'car' : '';
+    const badge = boughtNow ? '<span class="bm-badge sell">REFUND</span>' : own ? '<span class="bm-badge">OWNED</span>' : '';
     return `<button class="bm-card ${cls}" data-buy="${gid}">
       <div class="bm-top"><span class="bm-name">${g.n}</span><span class="bm-cost ${costCls}">${label}</span></div>
-      <div class="bm-dmg">H:${g.dmg.head} · B:${g.dmg.body} · L:${g.dmg.legs}</div>
-      <div class="bm-sub"><span>Mag ${g.m} · ${g.auto ? 'Auto' : 'Semi'}</span>${boughtNow ? '<span>REFUND</span>' : ''}</div>
+      <div class="bm-dmg">H ${dmg.h} · B ${dmg.b} · L ${dmg.l}</div>
+      <div class="bm-sub"><span>Mag ${g.m} · ${g.auto ? 'Auto' : 'Semi'}</span>${badge}</div>
     </button>`;
   };
   const shCard = (amt, cost, name) => {
@@ -7039,13 +7210,14 @@ function renderBuyMenu() {
     const higherOwn = shield > amt;
     const refundAvail = shieldBoughtThisRound ? shieldBoughtCost : 0;
     const afford = (credits + refundAvail) >= cost;
-    const label = boughtThisAmt ? `SELL +¤${cost}` : (exactOwn || higherOwn) ? 'CARRIED' : '¤' + cost;
+    const label = boughtThisAmt ? `SELL +¤${cost}` : (exactOwn || higherOwn) ? 'OWNED' : '¤' + cost;
     const cls = boughtThisAmt ? 'sell' : (exactOwn || higherOwn) ? 'own' : !afford ? 'cant' : '';
     const costCls = boughtThisAmt ? 'sell' : (exactOwn || higherOwn) ? 'car' : '';
+    const badge = boughtThisAmt ? '<span class="bm-badge sell">REFUND</span>' : (exactOwn || higherOwn) ? '<span class="bm-badge">ACTIVE</span>' : '';
     return `<button class="bm-card ${cls}" data-shd="${amt}" data-scost="${cost}">
       <div class="bm-top"><span class="bm-name">${name}</span><span class="bm-cost ${costCls}">${label}</span></div>
-      <div class="bm-dmg">+${amt} Armor (66% Absorb)</div>
-      <div class="bm-sub"><span>Current Shield: ${shield}</span>${boughtThisAmt ? '<span>REFUND</span>' : ''}</div>
+      <div class="bm-dmg">+${amt} Armor · 66% Absorb</div>
+      <div class="bm-sub"><span>Shield: ${shield}</span>${badge}</div>
     </button>`;
   };
   const eqCard = id => {
@@ -7055,37 +7227,50 @@ function renderBuyMenu() {
     const label = isSellPrimary ? `SELL +¤${d.cost}` : atMax ? 'MAXED' : `¤${d.cost}`;
     const cls = isSellPrimary ? 'sell' : cnt > 0 ? 'own' : !canBuy ? 'cant' : '';
     const costCls = isSellPrimary ? 'sell' : (atMax && !canSell) ? 'car' : '';
+    const rightTag = canSell && !isSellPrimary ? `<button class="bm-eq-sell" data-eqsell="${id}">SELL +¤${d.cost}</button>` : (cnt > 0 && !canSell ? '<span class="bm-badge">CARRIED</span>' : (atMax ? '<span class="bm-badge">OWNED</span>' : ''));
     return `<div class="bm-card ${cls}" data-eqbuy="${id}" role="button" tabindex="0">
       <div class="bm-top"><span class="bm-name"><span class="kb-hint">[${d.keyLbl}] </span>${d.n}</span><span class="bm-cost ${costCls}">${label}</span></div>
       <div class="bm-dmg">${d.desc}</div>
-      <div class="bm-sub"><span>Owned: ${cnt}/${d.max}</span>${canSell && !isSellPrimary ? `<button class="bm-eq-sell" data-eqsell="${id}">SELL +¤${d.cost}</button>` : (cnt > 0 && !canSell ? '<span style="color:#86ffea">CARRIED</span>' : '')}</div>
+      <div class="bm-sub"><span>Owned: ${cnt}/${d.max}</span>${rightTag}</div>
     </div>`;
   };
   const canSkip = (NET.role === 'offline' || NET.role === 'host');
+  const rebuyPlan = _computeRebuyPlan();
+  const recPlan = _computeRecommendedPlan();
   bm.innerHTML = `<div class="bm-box">
     <div class="bm-head">
-      <div class="bm-title">ARMORY SHOP <span>· ${attack ? 'ATTACK' : 'DEFEND'}</span></div>
-      <div class="bm-cred">¤ ${credits.toLocaleString()}</div>
-      <div class="bm-timer" id="bmTimer">BUY ${Math.max(0, Math.ceil(wait))}s</div>
+      <div class="bm-hleft">
+        <div class="bm-title">ARMORY <span>· ${attack ? 'ATK' : 'DEF'}</span></div>
+        <div class="bm-cred">¤ ${credits.toLocaleString()}</div>
+      </div>
+      <div class="bm-qbar">
+        <button class="bm-qbtn" id="bmRebuy" ${rebuyPlan.canBuy ? '' : 'disabled'} title="Buy previous round loadout">${rebuyPlan.label}</button>
+        <button class="bm-qbtn rec" id="bmRec" ${recPlan.canBuy ? '' : 'disabled'} title="Eco-aware recommended buy">${recPlan.label}</button>
+      </div>
+      <div class="bm-timer" id="bmTimer">BUY ${formatClock(wait)}</div>
     </div>
     <div class="bm-body">
       <div class="bm-grid">
         <div class="bm-col"><div class="bm-cat">SIDEARMS</div>${gunCard('classic')}${gunCard('sheriff')}</div>
-        <div class="bm-col"><div class="bm-cat">PRIMARY</div>${gunCard('spectre')}${gunCard('vandal')}</div>
+        <div class="bm-col"><div class="bm-cat">SMG / RIFLES</div>${gunCard('spectre')}${gunCard('vandal')}</div>
         <div class="bm-col"><div class="bm-cat">SNIPERS</div>${gunCard('marshal')}${gunCard('operator')}</div>
         <div class="bm-col"><div class="bm-cat">SHIELDS</div>${shCard(25, 400, 'Light Shield')}${shCard(50, 1000, 'Heavy Shield')}</div>
       </div>
-      <div class="bm-cat" style="margin-top:2px">EQUIPMENT · FRIENDLY FIRE ON<span class="kb-hint"> · KEYS 5–8</span></div>
+      <div class="bm-cat" style="margin-top:2px">EQUIPMENT &amp; UTILITY · FRIENDLY FIRE ON<span class="kb-hint"> · KEYS 5–8</span></div>
       <div class="bm-grid">${EQ_LIST.map(eqCard).join('')}</div>
     </div>
     <div class="bm-foot">
-      <span class="bm-hint">Tap items bought this round to SELL &amp; REFUND<span class="kb-hint"> · Gun: G · Core: H</span> · FF ON</span>
-      <div style="display:flex;gap:8px;flex:none">
+      <span class="bm-hint">Tap newly bought items to SELL &amp; REFUND · Live H/B/L dmg from weapons.js</span>
+      <div style="display:flex;gap:6px;flex:none">
         ${canSkip ? `<button class="act-btn sec" id="bmSkip">SKIP BUY</button>` : ''}
         <button class="act-btn pri" id="bmClose">CLOSE<span class="kb-hint"> (B)</span></button>
       </div>
     </div>
   </div>`;
+  const rbBtn = $('bmRebuy');
+  if (rbBtn) rbBtn.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); _applyBuyPlan(rebuyPlan); };
+  const rcBtn = $('bmRec');
+  if (rcBtn) rcBtn.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); _applyBuyPlan(recPlan); };
   bm.querySelectorAll('[data-buy]').forEach(el => el.onpointerdown = e => {
     e.preventDefault(); e.stopPropagation();
     const g = GUNS[el.dataset.buy]; if (!g) return;
@@ -7097,6 +7282,7 @@ function renderBuyMenu() {
         else { ownedSlot[g.slot] = false; if (typeof wwOpts !== 'undefined' && wwOpts[g.slot]) wwOpts[g.slot].textContent = 'LOCKED'; }
         equip(bestOwnedSlot());
         syncClientLoadout();
+        if (typeof sendImmediateWeaponSync === 'function') sendImmediateWeaponSync();
         hitTick(false);
         renderBuyMenu();
         return;
@@ -7111,6 +7297,7 @@ function renderBuyMenu() {
     boughtThisRound[g.slot] = g.cost > 0;
     equip(g.slot);
     syncClientLoadout();
+    if (typeof sendImmediateWeaponSync === 'function') sendImmediateWeaponSync();
     hitTick(false);
     renderBuyMenu();
   });
@@ -7158,6 +7345,7 @@ function renderBuyMenu() {
   const sk = $('bmSkip');
   if (sk) sk.onpointerdown = e => {
     e.preventDefault(); e.stopPropagation();
+    snapshotRoundLoadout();
     wait = 0.05; buyOpen = false; bm.style.display = 'none'; renderEqStrip();
     if (NET.role === 'host') NET.snapT = 0; // push immediate snapshot to clients
   };
@@ -9137,6 +9325,7 @@ button('w',  'WALK',     'walk',   '', () => { walkToggle ^= 1; btn.w.classList.
 button('j',  'JMP',      'jump',   '', () => { jumpQ = true; }, 'b-jmp');
 button('s',  'ADS',      'ads',    '', () => { toggleAds(); }, 'b-ads');
 button('sp', 'NEXT',     'spec',   'display:none', () => nextSpec(), 'b-row b-sp');
+button('spv', 'VIEW: 3P', 'ads',    'display:none', () => toggleSpecView(), 'b-row b-sp');
 button('d',  'DROP GUN', 'drop',   '', () => { if (cur !== 3 && isDroppableGun(W[cur].id)) dropEquippedGun(); }, 'b-row b-dropgun');
 button('a',  'HOLD: ARM','arm',    '', e => { useId = e.pointerId; onUsePressed(); }, 'b-row b-obj');
 if (btn.d) {
@@ -9148,7 +9337,12 @@ if (btn.d) {
 }
 if ($('midBotStack')) {
   if (btn.a) $('midBotStack').insertBefore(btn.a, $('specNote'));
-  if (btn.sp) $('midBotStack').appendChild(btn.sp);
+  if ($('specRow')) {
+    if (btn.sp) $('specRow').appendChild(btn.sp);
+    if (btn.spv) $('specRow').appendChild(btn.spv);
+  } else if (btn.sp) {
+    $('midBotStack').appendChild(btn.sp);
+  }
 }
 $('pickupBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; pickupNearestGun(); };
 $('dropCoreBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (hudEditOpen) return; dropCoreAction(); };
@@ -10958,11 +11152,21 @@ addEventListener('keydown', unlockAudio, true);
 (function preloadAudioAssets() {
   if (typeof fetch !== 'function') return;
   const exts = ['.mp3', '.wav'];
+  const existingAudio = new Set((typeof ASSET_MANIFEST !== 'undefined' && Array.isArray(ASSET_MANIFEST.audio)) ? ASSET_MANIFEST.audio : []);
   const probeKey = key => {
     const names = AUDIO_ALIASES[key] || [key];
     const candidates = [];
     for (let i = 0; i < names.length; i++) {
-      for (let j = 0; j < exts.length; j++) candidates.push(`./assets/audio/${names[i]}${exts[j]}`);
+      for (let j = 0; j < exts.length; j++) {
+        const fname = `${names[i]}${exts[j]}`;
+        if (!existingAudio.size || existingAudio.has(fname)) {
+          candidates.push(`./assets/audio/${fname}`);
+        }
+      }
+    }
+    if (!candidates.length) {
+      AUDIO_STATUS[key] = 'missing';
+      return;
     }
     const tryIdx = idx => {
       if (idx >= candidates.length) {
@@ -11713,8 +11917,7 @@ function isArmedVisibleToMe() {
 function renderTopBar() {
   const clk = $('clk');
   const visArmed = isArmedVisibleToMe();
-  const m = Math.max(0, Math.floor(clock / 60)), s = Math.max(0, Math.ceil(clock % 60));
-  clk.textContent = visArmed ? `${Math.max(0, Math.ceil(clock))}s` : `${m}:${s < 10 ? '0' : ''}${s}`;
+  clk.textContent = visArmed ? (clock >= 60 ? formatClock(clock) : `${Math.max(0, Math.ceil(clock))}s`) : formatClock(clock);
   clk.classList.toggle('armed', visArmed);
 
   if (isFFA()) {
@@ -12327,19 +12530,20 @@ function updateLootAndUI(dt) {
 }
 
 const M = document.createElement('canvas'), g2 = M.getContext('2d');
-M.width = 336; M.height = 376; M.id = 'minimapC';
+M.width = 384; M.height = 384; M.id = 'minimapC';
 ($('leftCol') || document.body).prepend(M);
 const miniBg = document.createElement('canvas'); miniBg.width = M.width; miniBg.height = M.height;
 let mapMiniProj = { sc: 4, ox: 0, oz: 0, X: x => (x + 42) * 4, Z: z => (z + 47) * 4 };
 function bakeMinimap() {
-  const cw = 336, ch = 376;
+  const cw = 384, ch = 384;
   if (activeMapMeta && activeMapMeta.gridBased) {
-    M.width = MAP_W * 4; M.height = MAP_D * 4;
-    miniBg.width = M.width; miniBg.height = M.height;
-    const sc = 4;
-    const X = x => (x - MAP_MIN_X) * sc, Z = z => (z - MAP_MIN_Z) * sc;
-    mapMiniProj = { sc, ox: 0, oz: 0, X, Z };
-    const mg = miniBg.getContext('2d'); mg.fillStyle = '#0e151d'; mg.fillRect(0, 0, M.width, M.height);
+    const pad = 12;
+    const sc = Math.min((cw - pad * 2) / Math.max(1, MAP_W), (ch - pad * 2) / Math.max(1, MAP_D));
+    const ox = (cw - MAP_W * sc) * 0.5, oz = (ch - MAP_D * sc) * 0.5;
+    M.width = cw; M.height = ch; miniBg.width = cw; miniBg.height = ch;
+    const X = x => ox + (x - MAP_MIN_X) * sc, Z = z => oz + (z - MAP_MIN_Z) * sc;
+    mapMiniProj = { sc, ox, oz, X, Z };
+    const mg = miniBg.getContext('2d'); mg.fillStyle = '#0e151d'; mg.fillRect(0, 0, cw, ch);
     const ZCOL = { S:'#4b8473', G:'#4b8473', c:'#4b8473', w:'#4b8473', D:'#966762', A:'#b58a6d', B:'#b58a6d', C:'#b58a6d', T:'#966762', k:'#966762', l:'#966762', b:'#966762', v:'#966762', g:'#966762' };
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const cellCh = cell(r, c); if (cellCh === '#') continue;
@@ -12502,7 +12706,7 @@ function radar(force = false) {
         if (a.down || (!isFFA() && a.team === myTeam)) return;
         dot(a.g.position.x, a.g.position.z, 1.55, '#00ffff');
         g2.strokeStyle = '#58ffe8'; g2.lineWidth = 2.5;
-        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.8 * 4, 0, 7); g2.stroke();
+        g2.beginPath(); g2.arc(X(a.g.position.x), Z(a.g.position.z), 2.8 * sc, 0, 7); g2.stroke();
       });
     }
   }
@@ -12510,7 +12714,7 @@ function radar(force = false) {
     dot(pos.x, pos.z, 1.25, '#ffe27a');
     if (!isFFA() && !armed && coreCarrierId === myId) {
       g2.strokeStyle = '#ffd24c'; g2.lineWidth = 3;
-      g2.beginPath(); g2.arc(X(pos.x), Z(pos.z), 2.2 * 4, 0, 7); g2.stroke();
+      g2.beginPath(); g2.arc(X(pos.x), Z(pos.z), 2.2 * sc, 0, 7); g2.stroke();
     }
     g2.strokeStyle = '#ffe27a'; g2.lineWidth = 3; g2.beginPath();
     g2.moveTo(X(pos.x), Z(pos.z)); g2.lineTo(X(pos.x - Math.sin(yaw) * 4.4), Z(pos.z - Math.cos(yaw) * 4.4)); g2.stroke();
@@ -12908,7 +13112,9 @@ addEventListener('keyup', e => { if (hold && hold.id === e.code) placeWall(); })
 // =========================================================================
 let useId = null, wait = 0, over = 0, clock = 100, armed = null, prog = 0, bp = 0, hp = 100, siteIdx = 0;
 let beep = 0, defTick = 0, wasDefusing = false, lastEnemyCall = 0, attackTeam = 0, attack = true, score = [0, 0];
-let last = performance.now(), time = 0, specIdx = 0, specBot = null, specGun = false, camYaw = 0, lastClockSec = -1;
+let last = performance.now(), time = 0, specIdx = 0, specBot = null, specGun = false, specViewMode = '3p', camYaw = 0, lastClockSec = -1;
+const _specCamPos = new T.Vector3();
+let _specCamYaw = 0, _specCamInit = false, _specLastBot = null;
 
 // Phase 2 State: Overload Core, Plant/Defuse Mind Games & Status Effects
 let coreCarrierId = '', coreDropped = null, coreDropCd = {}, droppedCoreField = null;
@@ -13195,11 +13401,14 @@ function startRoundHost(skipBroadcast = false) {
   resetBoughtFlags();
   if (m.ffa) unlockAllForDM();
   else if (n === 0 || n === 3) resetLoadoutForNewHalf();
-  else if (wasDead) resetLoadoutOnDeath();
+  else {
+    snapshotRoundLoadout();
+    if (wasDead) resetLoadoutOnDeath();
+  }
   W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
   cancelWall(); clearFxPools(); updateFields();
-  used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; feed.length = 0; renderFeed();
+  used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; _specCamInit = false; _specLastBot = null; _rebuySnapPending = !m.ffa; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0; blindLight.intensity = 0;
   sites.forEach(s => s[3].visible = false);
   SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
@@ -13283,11 +13492,14 @@ function applyClientRound(msg) {
   resetBoughtFlags();
   if (m.ffa) unlockAllForDM();
   else if (n === 0 || n === 3) resetLoadoutForNewHalf();
-  else if (wasDead) resetLoadoutOnDeath();
+  else {
+    snapshotRoundLoadout();
+    if (wasDead) resetLoadoutOnDeath();
+  }
   W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
   cancelWall(); clearFxPools();
-  used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; feed.length = 0; renderFeed();
+  used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; _specCamInit = false; _specLastBot = null; _rebuySnapPending = !m.ffa; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0;
   sites.forEach(s => s[3].visible = false);
   SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
@@ -13676,6 +13888,12 @@ function nextSpec() {
   if (!alive.length) return;
   specIdx = (alive.indexOf(specBot) + 1) % alive.length; specBot = alive[specIdx];
 }
+function toggleSpecView() {
+  specViewMode = (specViewMode === '3p') ? '1p' : '3p';
+  _specCamInit = false;
+  if (btn.spv) setBtnContent(btn.spv, 'ads', specViewMode === '3p' ? 'VIEW: 3P' : 'VIEW: 1P');
+  if (specViewMode === '3p' && specGun) { specGun = false; model(); }
+}
 
 $('topBar').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); boardOpen = !boardOpen; renderBoard(); };
 $('board').onpointerdown = e => { if (e.target === $('board')) { e.preventDefault(); boardOpen = false; renderBoard(); } };
@@ -13687,7 +13905,11 @@ function setHudMode(alive) {
   const showC = alive && inGame;
   const showBuyBtn = alive && inGame && !isFFA() && wait > 0 && over <= 0;
   $('buyBtn').style.display = showBuyBtn ? 'flex' : 'none';
-  if (showBuyBtn) { const bl = $('buyLbl'); if (bl) bl.textContent = `BUY SHOP · ${Math.ceil(wait)}s · ¤${credits}`; }
+  if (showBuyBtn) { const bl = $('buyLbl'); if (bl) bl.textContent = `BUY · ${formatClock(wait)} · ¤${credits}`; }
+  if (_rebuySnapPending && !isFFA() && wait <= 0 && over <= 0) {
+    _rebuySnapPending = false;
+    snapshotRoundLoadout();
+  }
   if (buyOpen && (wait <= 0 || !alive || over > 0)) { buyOpen = false; $('buyModal').style.display = 'none'; renderEqStrip(); }
   if (buyOpen || !alive || !canAds()) exitAds();
   combatIds.forEach(k => { if (btn[k]) btn[k].style.display = showC ? 'flex' : 'none'; });
@@ -13710,7 +13932,12 @@ function setHudMode(alive) {
   $('xhair').style.display = showC && !snpScope ? 'block' : 'none';
   $('scopeOv').style.display = snpScope ? 'block' : 'none';
   const showSpec = !alive && !isFFA() && inGame && over <= 0 && activeActors.some(b => b.team === myTeam && !b.down);
-  btn.sp.style.display = showSpec ? 'flex' : 'none';
+  if ($('specRow')) $('specRow').style.display = showSpec ? 'flex' : 'none';
+  if (btn.sp) btn.sp.style.display = showSpec ? 'flex' : 'none';
+  if (btn.spv) {
+    btn.spv.style.display = showSpec ? 'flex' : 'none';
+    setBtnContent(btn.spv, 'ads', specViewMode === '3p' ? 'VIEW: 3P' : 'VIEW: 1P');
+  }
   $('specNote').style.display = showSpec ? 'block' : 'none';
   if (!showC) { $('plantPrompt').style.display = 'none'; $('statusPill').style.display = 'none'; }
 }
@@ -14313,7 +14540,7 @@ function step(dt) {
             getActorMuzzleWorldPos(b, V1);
             if (bGunId !== 'knife') triggerActorMuzzleFlash(b);
             playGunshot3D(bGunId, V1.x, V1.y, V1.z, false, b._burstN);
-            if (b === specBot && hp <= 0) { recoilKickZ = 0.055; recoilKickRot = 0.045; triggerMuzzleFlash(bGunId); }
+            if (b === specBot && hp <= 0 && specViewMode === '1p') { recoilKickZ = 0.055; recoilKickRot = 0.045; triggerMuzzleFlash(bGunId); }
             const spr = bConc ? 2.3 : 1.0;
             V2.set(tx + (Math.random() - 0.5) * 0.45 * spr, ty + (Math.random() - 0.5) * 0.3 * spr, tz + (Math.random() - 0.5) * 0.45 * spr);
             addTracer(V1, V2, isFFA() || b.team !== myTeam, bGunId);
@@ -14486,7 +14713,7 @@ function step(dt) {
     spEl.textContent = slowT > 0 ? `SLOWED (${slowT.toFixed(1)}s)` : `REVEALED (${myReconT.toFixed(1)}s)`;
   } else spEl.style.display = 'none';
 
-  const secNow = Math.ceil(clock);
+  const secNow = Math.max(0, Math.ceil(clock));
   if (secNow !== lastClockSec) { lastClockSec = secNow; renderTopBar(); }
   $('zonePill').textContent = getCalloutAt(pos.x, pos.z);
   if (boardOpen) renderBoard();
@@ -14771,7 +14998,8 @@ function loop(now) {
 
     const low = crouch || keys.KeyC;
     const sb = getSpec();
-    activeActors.forEach(b => { if (!b.down || b.fallT > 0) b.g.visible = (b !== sb); });
+    const isSpec3p = (hp <= 0 && !!sb && specViewMode === '3p');
+    activeActors.forEach(b => { if (!b.down || b.fallT > 0) b.g.visible = (b !== sb || isSpec3p); });
     updatePassCVisuals();
 
     if (hp > 0) {
@@ -14782,12 +15010,72 @@ function loop(now) {
       const shkY = shakeT > 0 ? (Math.random() - 0.5) * shakeAmp * (shakeT * 2.4) : 0;
       C.position.set(pos.x, C.position.y + (eyeTarget - C.position.y) * Math.min(1, rawDt * 18), pos.z);
       C.rotation.set(pitch + rx + concWobP + shkY, yaw + ry + shkX, camRoll + concWobR); camYaw = yaw;
+      _specCamInit = false; _specLastBot = null;
       if (specGun) { specGun = false; model(); }
     } else if (sb) {
-      C.position.set(sb.g.position.x, sb.g.position.y + CHAR_EYE_STAND, sb.g.position.z);
-      camYaw = sb.g.rotation.y + Math.PI; C.rotation.set(0, camYaw, 0); exitAds();
-      $('specNote').textContent = `SPECTATING ${sb.name.toUpperCase()} · ${sb.hp} HP (TAP TO SWITCH)`;
-      if (!specGun || specGun !== (sb.w || sb.gunId || 'vandal')) { specGun = (sb.w || sb.gunId || 'vandal'); model(); }
+      exitAds();
+      const targetYaw = sb.g.rotation.y + Math.PI;
+      if (specViewMode === '3p') {
+        const fx = -Math.sin(targetYaw), fz = -Math.cos(targetYaw);
+        const rxDir = Math.cos(targetYaw), rzDir = -Math.sin(targetYaw);
+        // Shoulder pivot at y + 1.55m -> ideal over-the-shoulder offset (back 2.25m, right 0.42m, up 1.72m)
+        const pvX = sb.g.position.x + rxDir * 0.14;
+        const pvY = sb.g.position.y + 1.55;
+        const pvZ = sb.g.position.z + rzDir * 0.14;
+        const idealX = sb.g.position.x - fx * 2.25 + rxDir * 0.42;
+        const idealY = sb.g.position.y + 1.72;
+        const idealZ = sb.g.position.z - fz * 2.25 + rzDir * 0.42;
+        const dxR = idealX - pvX, dyR = idealY - pvY, dzR = idealZ - pvZ;
+        const rLen = Math.hypot(dxR, dyR, dzR) || 1;
+        const hitD = raycastEnv(pvX, pvY, pvZ, dxR / rLen, dyR / rLen, dzR / rLen, rLen, false);
+        const safeDist = (hitD >= 0 && hitD < rLen) ? Math.max(0.22, hitD - 0.25) : rLen;
+        const goalX = pvX + (dxR / rLen) * safeDist;
+        const goalZ = pvZ + (dzR / rLen) * safeDist;
+        const minCamY = getFloorY(goalX, goalZ, pvY) + 0.25;
+        const goalY = Math.max(minCamY, pvY + (dyR / rLen) * safeDist);
+        if (!_specCamInit) {
+          _specCamPos.set(goalX, goalY, goalZ);
+          _specCamYaw = targetYaw;
+          _specCamInit = true;
+        } else {
+          const damp = 1 - Math.exp((_specLastBot !== sb ? -10 : -14) * rawDt);
+          _specCamPos.x += (goalX - _specCamPos.x) * damp;
+          _specCamPos.y += (goalY - _specCamPos.y) * damp;
+          _specCamPos.z += (goalZ - _specCamPos.z) * damp;
+          let dYaw = targetYaw - _specCamYaw;
+          while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          _specCamYaw += dYaw * damp;
+        }
+        _specLastBot = sb;
+        C.position.copy(_specCamPos);
+        camYaw = _specCamYaw;
+        C.rotation.set(-0.06, _specCamYaw, 0);
+        if (specGun) { specGun = false; model(); }
+      } else {
+        // 1st-person spectate (ally mesh hidden so camera never clips inside helmet)
+        const goalX = sb.g.position.x, goalY = sb.g.position.y + CHAR_EYE_STAND, goalZ = sb.g.position.z;
+        if (!_specCamInit || _specLastBot !== sb) {
+          _specCamPos.set(goalX, goalY, goalZ);
+          _specCamYaw = targetYaw;
+          _specCamInit = true;
+        } else {
+          const damp = 1 - Math.exp(-16 * rawDt);
+          _specCamPos.x += (goalX - _specCamPos.x) * damp;
+          _specCamPos.y += (goalY - _specCamPos.y) * damp;
+          _specCamPos.z += (goalZ - _specCamPos.z) * damp;
+          let dYaw = targetYaw - _specCamYaw;
+          while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          _specCamYaw += dYaw * damp;
+        }
+        _specLastBot = sb;
+        C.position.copy(_specCamPos);
+        camYaw = _specCamYaw;
+        C.rotation.set(0, _specCamYaw, 0);
+        if (!specGun || specGun !== (sb.w || sb.gunId || 'vandal')) { specGun = (sb.w || sb.gunId || 'vandal'); model(); }
+      }
+      $('specNote').textContent = `SPECTATING ${sb.name.toUpperCase()} · ${sb.hp} HP · ${specViewMode.toUpperCase()}`;
     }
 
     const baseFov = ovlSettings.fov;
@@ -14819,7 +15107,7 @@ function loop(now) {
     const eqEase = equipAnim * equipAnim;
     const rldPulse = re ? Math.sin(Math.min(1, re / Math.max(0.2, W[cur].rl || 1)) * Math.PI) * 0.018 : 0;
 
-    // Fixed comfortable viewmodel FOV (independent of 50-70° slider so hands/optics always frame cleanly)
+    // Fixed comfortable viewmodel FOV (independent of 65-95° slider so hands/optics always frame cleanly)
     const targetVmFov = 58 - adsBlend * 6;
     if (Math.abs(vmCam.fov - targetVmFov) > 0.05) {
       vmCam.fov = targetVmFov;
@@ -14832,15 +15120,16 @@ function loop(now) {
     const crouchBobMult = (hp > 0 && low) ? 0.42 : 1.0;
     const bobAmp = ((spd > 0.4 && onGround) ? Math.min(1, spd / 5.2) : 0) * crouchBobMult * (1 - adsBlend * 0.78);
     const swayMult = 1 - adsBlend * 0.70;
-    gun.visible = hp > 0 ? !sniperZoom : !!sb;
+    gun.visible = hp > 0 ? !sniperZoom : (!!sb && specViewMode === '1p');
     const slashArc = Math.sin(knifeSlashT * Math.PI);
-    const gScale = 0.90;
+    // Slightly sleeker (-10% scale), lowered, nudged right & forward for unobstructed crosshair sightlines
+    const gScale = 0.81;
     gun.scale.setScalar(gScale);
 
     // Base hipfire pose (bounded so weapon never clips near plane or center sightline)
-    const hipX = 0.015;
-    const hipY = 0.024;
-    const hipZ = -0.075;
+    const hipX = 0.036;
+    const hipY = -0.010;
+    const hipZ = -0.105;
     // Exact reflex optic ADS centering around the active crosshair when optic exists on vandal/spectre
     let adsX = hipX - 0.115, adsY = hipY + 0.048, adsZ = hipZ + 0.065;
     if (_activeOpticCenter && (rifleZoom || adsBlend > 0.002)) {
@@ -14916,7 +15205,7 @@ function loop(now) {
     const inSmoke = hp > 0 && smokes.some(sm => Math.hypot(C.position.x - sm.position.x, C.position.y - sm.position.y, C.position.z - sm.position.z) < 2.95);
     $('smokeVig').style.opacity = inSmoke ? '0.94' : '0';
 
-    if (buyOpen) { const bt = $('bmTimer'); if (bt) bt.textContent = `BUY ${Math.max(0, Math.ceil(wait))}s`; }
+    if (buyOpen) { const bt = $('bmTimer'); if (bt) bt.textContent = `BUY ${formatClock(wait)}`; }
     const hpEl = $('hpVal'); hpEl.textContent = Math.max(0, hp); hpEl.classList.toggle('low', hp <= 35);
     $('shdVal').textContent = Math.max(0, shield);
     $('credHud').style.display = isFFA() ? 'none' : 'inline';

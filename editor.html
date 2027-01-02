@@ -1,0 +1,2791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>OVERLOAD — Tactical Map Studio</title>
+<style>
+:root{
+  --bg:#090f16;
+  --panel:#0e1722;
+  --panel2:#131f2e;
+  --line:rgba(255,255,255,.11);
+  --line2:rgba(255,255,255,.2);
+  --txt:#e8f1f8;
+  --mut:#89a3b8;
+  --acc:#3ce8d4;
+  --accBg:rgba(24,86,80,.62);
+  --gold:#ffd24c;
+  --red:#ff5e57;
+  --amber:#ffb020;
+  --green:#45e394;
+  --purple:#b388ff;
+  --safeT:env(safe-area-inset-top,0px);
+  --safeR:env(safe-area-inset-right,0px);
+  --safeB:env(safe-area-inset-bottom,0px);
+  --safeL:env(safe-area-inset-left,0px);
+  --topH:42px;
+  --railW:52px;
+  --propW:242px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;height:100dvh;
+  overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  overscroll-behavior:none;
+  user-select:none;-webkit-user-select:none;
+  touch-action:none;
+}
+button,input,select,textarea{font-family:inherit;color:inherit}
+#app{
+  position:fixed;inset:0;width:100%;height:100dvh;
+  display:flex;flex-direction:column;
+  padding:var(--safeT) var(--safeR) var(--safeB) var(--safeL);
+  background:var(--bg);
+}
+
+/* TOP ACTION BAR */
+#topBar{
+  height:var(--topH);flex:0 0 var(--topH);
+  display:flex;align-items:center;gap:5px;
+  padding:0 7px;
+  background:linear-gradient(180deg,#121d2b 0%,#0c141e 100%);
+  border-bottom:1px solid var(--line);
+  overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;
+  touch-action:pan-x;
+  z-index:20;
+}
+#topBar::-webkit-scrollbar{display:none}
+.tb-sep{width:1px;height:20px;background:var(--line);flex:0 0 1px;margin:0 1px}
+.tb-btn{
+  flex:0 0 auto;height:28px;padding:0 8px;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:6px;
+  color:#c8dae8;font-size:10.5px;font-weight:800;letter-spacing:.45px;
+  cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s;
+}
+.tb-btn:active{transform:scale(.97)}
+.tb-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+.tb-btn.gold{background:rgba(92,70,18,.68);border-color:rgba(255,210,76,.62);color:#ffe896}
+.tb-btn.play{
+  background:linear-gradient(135deg,#1cb5a3,#0f7b72);
+  border-color:#68fff0;color:#05201d;
+  font-weight:900;letter-spacing:.6px;padding:0 11px;
+  box-shadow:0 0 12px rgba(60,232,212,.28);
+}
+.tb-btn.icon{width:28px;padding:0;font-size:13px}
+.tb-btn:disabled{opacity:.35;pointer-events:none}
+.tb-brand{
+  display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;
+  height:28px;padding:0 8px;border-radius:6px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  cursor:pointer;max-width:165px;
+}
+.tb-logo{font-size:10px;font-weight:900;letter-spacing:1.1px;color:var(--acc)}
+.tb-mname{font-size:11px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+  font-size:9.5px;font-weight:900;line-height:1;
+}
+.tb-badge.ok{background:rgba(69,227,148,.2);color:var(--green);border:1px solid rgba(69,227,148,.5)}
+.tb-badge.warn{background:rgba(255,176,32,.2);color:var(--amber);border:1px solid rgba(255,176,32,.6)}
+.tb-badge.err{background:rgba(255,94,87,.22);color:#ff948d;border:1px solid rgba(255,94,87,.65)}
+.tb-seg{display:inline-flex;flex:0 0 auto;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:6px;padding:1px;gap:1px}
+.tb-seg button{
+  height:24px;padding:0 6px;border:none;border-radius:4px;background:transparent;
+  color:var(--mut);font-size:9.5px;font-weight:800;letter-spacing:.35px;cursor:pointer;white-space:nowrap;
+}
+.tb-seg button.act{background:rgba(60,232,212,.22);color:#9dfff2}
+.tb-spacer{flex:1 1 auto;min-width:4px}
+
+/* WORKSPACE */
+#workspace{
+  flex:1 1 auto;min-height:0;position:relative;
+  display:flex;overflow:hidden;
+}
+
+/* LEFT TOOL RAIL */
+#toolRail{
+  width:var(--railW);flex:0 0 var(--railW);
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:5px 4px;
+  overflow-y:auto;overflow-x:hidden;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;z-index:12;
+}
+#toolRail::-webkit-scrollbar{display:none}
+.tl-btn{
+  width:42px;min-height:38px;flex:0 0 auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border-radius:7px;border:1px solid transparent;
+  background:transparent;color:#9eb5c8;cursor:pointer;
+  padding:3px 2px;
+}
+.tl-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tl-btn span{font-size:7.6px;font-weight:800;letter-spacing:.3px;line-height:1;text-transform:uppercase}
+.tl-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6;box-shadow:inset 0 0 8px rgba(60,232,212,.15)}
+.tl-btn.erase.act{background:rgba(110,28,28,.65);border-color:var(--red);color:#ffb3ae}
+.tl-sep{width:28px;height:1px;background:var(--line);flex:0 0 1px;margin:2px 0}
+
+/* DECOR SUB-PICKER POPOVER */
+#decorPop{
+  position:absolute;left:calc(var(--railW) + 6px);bottom:12px;
+  display:none;flex-direction:column;gap:4px;
+  background:rgba(14,23,34,.96);border:1px solid var(--line2);border-radius:9px;
+  padding:6px;z-index:25;box-shadow:0 10px 26px rgba(0,0,0,.55);
+  min-width:128px;
+}
+#decorPop.open{display:flex}
+.dp-btn{
+  height:32px;padding:0 9px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:#dceaf4;
+  font-size:10.5px;font-weight:800;letter-spacing:.35px;
+  display:flex;align-items:center;gap:7px;cursor:pointer;text-align:left;
+}
+.dp-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+.dp-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+
+/* CENTER VIEWPORT */
+#viewport{
+  flex:1 1 auto;min-width:0;min-height:0;
+  position:relative;overflow:hidden;
+  background:#0a1017;
+  touch-action:none;
+}
+#bpCanvas,#previewCanvas{
+  position:absolute;inset:0;width:100%;height:100%;
+  display:block;touch-action:none;
+}
+#previewCanvas{display:none;background:#101a26}
+#viewport.mode3d #bpCanvas{display:none}
+#viewport.mode3d #previewCanvas{display:block}
+
+/* HUD PILLS OVER CANVAS */
+#dimPill{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  padding:3px 9px;border-radius:12px;
+  background:rgba(7,12,18,.88);border:1px solid rgba(60,232,212,.55);
+  color:#9dfff2;font-size:11px;font-weight:800;letter-spacing:.4px;
+  pointer-events:none;display:none;z-index:10;white-space:nowrap;
+}
+#statusPill{
+  position:absolute;bottom:7px;left:8px;
+  padding:3px 8px;border-radius:6px;
+  background:rgba(9,15,22,.78);border:1px solid rgba(255,255,255,.1);
+  color:#8ea8bc;font-size:9.5px;font-weight:700;letter-spacing:.3px;
+  pointer-events:none;z-index:9;white-space:nowrap;
+}
+#toast{
+  position:absolute;top:40px;left:50%;transform:translateX(-50%);
+  padding:5px 12px;border-radius:14px;
+  background:rgba(14,24,34,.95);border:1px solid var(--acc);
+  color:#d9fff9;font-size:11px;font-weight:800;letter-spacing:.35px;
+  pointer-events:none;opacity:0;transition:opacity .18s;z-index:50;white-space:nowrap;
+  box-shadow:0 6px 20px rgba(0,0,0,.45);
+}
+#toast.show{opacity:1}
+
+/* 3D CONTROLS OVERLAY */
+#view3dHud{
+  position:absolute;right:8px;bottom:8px;
+  display:none;flex-direction:column;gap:5px;align-items:flex-end;
+  z-index:14;
+}
+#viewport.mode3d #view3dHud{display:flex}
+.v3-row{display:flex;gap:5px}
+.v3-btn{
+  height:30px;padding:0 9px;border-radius:7px;
+  background:rgba(11,19,29,.88);border:1px solid var(--line2);
+  color:#dceaf4;font-size:10px;font-weight:800;letter-spacing:.4px;
+  cursor:pointer;white-space:nowrap;
+}
+.v3-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+#fpPad{
+  position:absolute;left:10px;bottom:34px;
+  display:none;grid-template-columns:36px 36px 36px;grid-template-rows:34px 34px;gap:4px;
+  z-index:14;
+}
+#fpPad.show{display:grid}
+#fpPad button{
+  border-radius:7px;border:1px solid var(--line2);
+  background:rgba(12,20,30,.78);color:#e6f4ff;font-size:13px;font-weight:900;
+  cursor:pointer;touch-action:none;
+}
+#fpPad button:active{background:var(--accBg);border-color:var(--acc)}
+
+/* RIGHT PROPERTIES DRAWER (AUTO-COLLAPSIBLE) */
+#propDrawer{
+  width:var(--propW);flex:0 0 var(--propW);
+  background:var(--panel);border-left:1px solid var(--line);
+  display:none;flex-direction:column;
+  min-height:0;z-index:16;
+}
+#propDrawer.open{display:flex}
+@media (max-width:740px){
+  #propDrawer{
+    position:absolute;top:0;right:0;bottom:0;
+    width:min(248px,76vw);
+    box-shadow:-12px 0 32px rgba(0,0,0,.55);
+  }
+}
+.pd-hdr{
+  height:34px;flex:0 0 34px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 8px 0 10px;border-bottom:1px solid var(--line);
+  background:var(--panel2);
+}
+.pd-title{font-size:10.5px;font-weight:900;letter-spacing:.7px;color:var(--acc);text-transform:uppercase}
+.pd-close{
+  width:26px;height:26px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:#dceaf4;font-size:16px;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.pd-body{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  padding:8px;display:flex;flex-direction:column;gap:8px;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.pd-sec{display:flex;flex-direction:column;gap:4px}
+.pd-lbl{font-size:9px;font-weight:800;letter-spacing:.65px;color:var(--mut);text-transform:uppercase}
+.step-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.step-box{
+  display:flex;flex-direction:column;gap:2px;
+  background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:6px;padding:3px 4px;
+}
+.step-box .sk{font-size:8.5px;font-weight:800;color:#7e98ad;letter-spacing:.5px;text-transform:uppercase;padding-left:2px}
+.step-row{display:flex;align-items:center;gap:2px}
+.step-btn{
+  width:28px;height:28px;flex:0 0 28px;
+  border-radius:5px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.07);color:#eef6fc;
+  font-size:15px;font-weight:800;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.step-btn:active{background:var(--accBg);border-color:var(--acc)}
+.step-val{
+  flex:1 1 auto;min-width:0;text-align:center;
+  font-size:11px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;
+}
+.chip-row{display:flex;flex-wrap:wrap;gap:4px}
+.opt-chip{
+  flex:1 1 auto;min-width:34px;height:28px;padding:0 7px;
+  border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:#bfd2e0;
+  font-size:10px;font-weight:800;letter-spacing:.35px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.opt-chip.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+.mat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.mat-chip{
+  height:30px;border-radius:5px;border:2px solid rgba(255,255,255,.14);
+  cursor:pointer;position:relative;overflow:hidden;padding:0;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.mat-chip span{
+  width:100%;font-size:6.8px;font-weight:800;letter-spacing:.15px;
+  color:#fff;background:rgba(0,0,0,.58);padding:1px 0;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mat-chip.act{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 10px rgba(60,232,212,.35)}
+.pd-in{
+  width:100%;height:30px;border-radius:6px;border:1px solid var(--line2);
+  background:#081018;color:#fff;padding:0 8px;font-size:11.5px;font-weight:700;
+  user-select:text;-webkit-user-select:text;touch-action:auto;
+}
+.pd-foot{
+  flex:0 0 auto;display:flex;gap:5px;padding:7px 8px;
+  border-top:1px solid var(--line);background:var(--panel2);
+}
+.pd-act{
+  flex:1;height:32px;border-radius:6px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.06);color:#e4f1fb;
+  font-size:10px;font-weight:900;letter-spacing:.45px;cursor:pointer;
+}
+.pd-act.del{background:rgba(125,30,30,.58);border-color:rgba(255,94,87,.65);color:#ffb0ab}
+
+/* VALIDATION REPORT PANEL */
+#valPanel{
+  position:absolute;top:8px;right:8px;width:min(300px,82vw);max-height:66%;
+  display:none;flex-direction:column;
+  background:rgba(11,18,27,.97);border:1px solid var(--line2);border-radius:10px;
+  box-shadow:0 14px 36px rgba(0,0,0,.6);z-index:26;overflow:hidden;
+}
+#valPanel.open{display:flex}
+.vp-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel2);
+  font-size:10.5px;font-weight:900;letter-spacing:.6px;
+}
+.vp-list{
+  overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.vp-item{
+  display:flex;align-items:flex-start;gap:7px;padding:6px 8px;border-radius:7px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  text-align:left;cursor:pointer;font-size:10.5px;line-height:1.3;
+}
+.vp-item.err{border-color:rgba(255,94,87,.5);background:rgba(255,94,87,.09)}
+.vp-item.warn{border-color:rgba(255,176,32,.45);background:rgba(255,176,32,.08)}
+.vp-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;margin-top:3px}
+.vp-item.err .vp-dot{background:var(--red)}
+.vp-item.warn .vp-dot{background:var(--amber)}
+.vp-ok{padding:12px;text-align:center;color:var(--green);font-weight:800;font-size:11.5px}
+
+/* MODALS */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(4,8,13,.76);
+  display:none;align-items:center;justify-content:center;
+  padding:calc(var(--safeT) + 10px) calc(var(--safeR) + 10px) calc(var(--safeB) + 10px) calc(var(--safeL) + 10px);
+  z-index:60;
+}
+.modal-bg.open{display:flex}
+.modal{
+  width:min(480px,96vw);max-height:92dvh;
+  display:flex;flex-direction:column;
+  background:#101a26;border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 20px 50px rgba(0,0,0,.65);overflow:hidden;
+}
+.m-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;border-bottom:1px solid var(--line);background:#142131;
+}
+.m-hdr b{font-size:12px;letter-spacing:.7px;color:var(--acc)}
+.m-body{
+  padding:11px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.m-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-field{display:flex;flex-direction:column;gap:3px}
+.m-field label{font-size:9px;font-weight:800;letter-spacing:.55px;color:var(--mut);text-transform:uppercase}
+.m-field input,.m-field select{
+  height:32px;border-radius:6px;border:1px solid var(--line2);
+  background:#09111a;color:#fff;padding:0 8px;font-size:12px;font-weight:700;
+  user-select:text;-webkit-user-select:text;touch-action:auto;
+}
+.m-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.m-card-btn{
+  padding:9px 10px;border-radius:8px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.04);color:#e6f2fb;
+  text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;
+}
+.m-card-btn:hover{border-color:var(--acc);background:rgba(24,86,80,.35)}
+.m-card-btn b{font-size:11px;color:#fff}
+.m-card-btn small{font-size:9.5px;color:var(--mut)}
+.m-ta{
+  width:100%;height:110px;border-radius:7px;border:1px solid var(--line2);
+  background:#070d14;color:#a8f7eb;padding:8px;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;
+  resize:vertical;user-select:text;-webkit-user-select:text;touch-action:auto;
+}
+.m-err{font-size:10.5px;color:#ff8f89;font-weight:700;display:none}
+.m-foot{
+  display:flex;justify-content:flex-end;gap:7px;padding:8px 12px;
+  border-top:1px solid var(--line);background:#142131;
+}
+.m-act{
+  height:31px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.07);color:#e5f2fc;font-size:10.5px;font-weight:800;cursor:pointer;
+}
+.m-act.pri{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP ACTION BAR -->
+  <header id="topBar">
+    <button class="tb-brand" id="btnSettings" title="Map Settings">
+      <span class="tb-logo">OVL</span>
+      <span class="tb-mname" id="mapNameLbl">Untitled</span>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn icon" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
+    <button class="tb-btn icon" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
+    <button class="tb-btn" id="btnSnap" title="Grid Snap">SNAP: 1.0m</button>
+    <div class="tb-sep"></div>
+    <div class="tb-seg" id="layerSeg" title="Layer Filter">
+      <button data-layer="all" class="act">ALL</button>
+      <button data-layer="l1">L1 GROUND</button>
+      <button data-layer="l2">L2 UPPER</button>
+      <button data-layer="roofs">ROOFS</button>
+    </div>
+    <div class="tb-spacer"></div>
+    <div class="tb-seg" id="viewSeg" title="View Mode">
+      <button data-view="2d" class="act">2D</button>
+      <button data-view="3d">3D</button>
+    </div>
+    <button class="tb-btn" id="btnValidate" title="Validate Map">
+      <span>VALIDATE</span>
+      <span class="tb-badge ok" id="valBadge">✓</span>
+    </button>
+    <button class="tb-btn gold" id="btnFile" title="Templates & JSON">FILE / JSON</button>
+    <button class="tb-btn play" id="btnPlaytest" title="Playtest in Overload">PLAYTEST ▶</button>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="workspace">
+    <!-- LEFT TOOL RAIL -->
+    <nav id="toolRail" aria-label="Editor Tools">
+      <button class="tl-btn act" data-tool="select" title="Select / Move / Resize (V)">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10.5 20z"/></svg><span>Select</span>
+      </button>
+      <div class="tl-sep"></div>
+      <button class="tl-btn" data-tool="wall" title="Wall (W)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/></svg><span>Wall</span>
+      </button>
+      <button class="tl-btn" data-tool="floor" title="Floor / Platform (F)">
+        <svg viewBox="0 0 24 24"><polygon points="12 3 21 8 12 13 3 8 12 3"/><path d="M3 13l9 5 9-5"/></svg><span>Floor</span>
+      </button>
+      <button class="tl-btn" data-tool="ramp" title="Ramp (R)">
+        <svg viewBox="0 0 24 24"><polygon points="3 18 21 18 21 7"/><path d="M7 13l6-4m0 0h-3m3 0v3"/></svg><span>Ramp</span>
+      </button>
+      <button class="tl-btn" data-tool="crate" title="Cover Crate (C)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 4l16 16M20 4L4 20"/></svg><span>Crate</span>
+      </button>
+      <button class="tl-btn" data-tool="door" title="Blast Door (B)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M9 12h.01M15 12h.01"/></svg><span>Door</span>
+      </button>
+      <div class="tl-sep"></div>
+      <button class="tl-btn" data-tool="site" title="Bomb Site (A/B/C)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2"/><path d="M9 16l3-8 3 8M10.2 13.5h3.6"/></svg><span>Site</span>
+      </button>
+      <button class="tl-btn" data-tool="spawn" title="Spawn Point (S)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg><span>Spawn</span>
+      </button>
+      <button class="tl-btn" data-tool="callout" title="Callout Zone">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg><span>Callout</span>
+      </button>
+      <button class="tl-btn" data-tool="decor" id="btnDecorTool" title="Decor Sub-Picker">
+        <svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.2L20 9l-4 4 1 5.8-5-2.7-5 2.7 1-5.8-4-4 5.6-.8z"/></svg><span>Decor</span>
+      </button>
+      <div class="tl-sep"></div>
+      <button class="tl-btn erase" data-tool="erase" title="Erase (E)">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Erase</span>
+      </button>
+    </nav>
+
+    <!-- DECOR SUB-PICKER -->
+    <div id="decorPop">
+      <button class="dp-btn act" data-decor="lanterns"><span class="dp-dot" style="background:#ffbe55"></span>Lantern</button>
+      <button class="dp-btn" data-decor="flags"><span class="dp-dot" style="background:#ff6f61"></span>Prayer Flag</button>
+      <button class="dp-btn" data-decor="grassZones"><span class="dp-dot" style="background:#6da353"></span>Grass Zone</button>
+    </div>
+
+    <!-- CENTER VIEWPORT -->
+    <main id="viewport">
+      <canvas id="bpCanvas"></canvas>
+      <canvas id="previewCanvas"></canvas>
+      <div id="dimPill"></div>
+      <div id="statusPill">x: 0.0 · z: 0.0 · 100%</div>
+      <div id="toast"></div>
+
+      <!-- 3D CONTROLS -->
+      <div id="view3dHud">
+        <div class="v3-row">
+          <button class="v3-btn" id="btn3dFp">EYE 1.6m</button>
+          <button class="v3-btn" id="btn3dReset">RESET CAM</button>
+        </div>
+      </div>
+      <div id="fpPad" aria-label="First Person Move Pad">
+        <div></div><button data-mv="f">▲</button><div></div>
+        <button data-mv="l">◀</button><button data-mv="b">▼</button><button data-mv="r">▶</button>
+      </div>
+
+      <!-- VALIDATION PANEL -->
+      <section id="valPanel" aria-label="Validation Report">
+        <div class="vp-hdr">
+          <span id="valTitle">VALIDATION REPORT</span>
+          <button class="pd-close" id="btnValClose">×</button>
+        </div>
+        <div class="vp-list" id="valList"></div>
+      </section>
+    </main>
+
+    <!-- AUTO-COLLAPSIBLE RIGHT PROPERTIES DRAWER -->
+    <aside id="propDrawer" aria-label="Object Properties">
+      <div class="pd-hdr">
+        <span class="pd-title" id="pdTitle">PROPERTIES</span>
+        <button class="pd-close" id="btnPropClose">×</button>
+      </div>
+      <div class="pd-body" id="pdBody"></div>
+      <div class="pd-foot">
+        <button class="pd-act" id="btnDup">DUPLICATE</button>
+        <button class="pd-act del" id="btnDel">DELETE</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- MAP SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="m-hdr"><b>MAP SETTINGS (ovl_map_v1)</b><button class="pd-close" data-close="settingsModal">×</button></div>
+    <div class="m-body">
+      <div class="m-grid">
+        <div class="m-field"><label>ID (URL-safe)</label><input id="setId" placeholder="my_map"></div>
+        <div class="m-field"><label>Name</label><input id="setName" placeholder="My Map"></div>
+      </div>
+      <div class="m-field"><label>Subtitle</label><input id="setSubtitle" placeholder="2-Site Tactical Courtyard"></div>
+      <div class="m-grid">
+        <div class="m-field">
+          <label>Theme</label>
+          <select id="setTheme">
+            <option value="alpine">alpine</option>
+            <option value="desert">desert</option>
+            <option value="industrial">industrial</option>
+            <option value="snow">snow</option>
+          </select>
+        </div>
+        <div class="m-field">
+          <label>Default Lighting</label>
+          <select id="setLight">
+            <option value="DAY">DAY</option>
+            <option value="GOLDEN">GOLDEN</option>
+            <option value="TWILIGHT">TWILIGHT</option>
+          </select>
+        </div>
+      </div>
+      <div class="m-grid">
+        <div class="m-field"><label>Bounds minX</label><input id="setMinX" type="number" step="1"></div>
+        <div class="m-field"><label>Bounds maxX</label><input id="setMaxX" type="number" step="1"></div>
+        <div class="m-field"><label>Bounds minZ</label><input id="setMinZ" type="number" step="1"></div>
+        <div class="m-field"><label>Bounds maxZ</label><input id="setMaxZ" type="number" step="1"></div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="m-act" data-close="settingsModal">CANCEL</button>
+      <button class="m-act pri" id="btnSaveSettings">APPLY</button>
+    </div>
+  </div>
+</div>
+
+<!-- FILE / JSON MODAL -->
+<div class="modal-bg" id="fileModal">
+  <div class="modal">
+    <div class="m-hdr"><b>FILE / JSON & TEMPLATES</b><button class="pd-close" data-close="fileModal">×</button></div>
+    <div class="m-body">
+      <div class="pd-lbl">Starter Templates</div>
+      <div class="m-btn-grid">
+        <button class="m-card-btn" id="tplBlank"><b>Blank Grid (48m × 44m)</b><small>Outer walls, 5v5 spawns, Site A</small></button>
+        <button class="m-card-btn" id="tplComp"><b>2-Site Competitive Starter</b><small>3-lane blockout + Mid + A/B</small></button>
+        <button class="m-card-btn" id="tplBazaar" style="grid-column:span 2"><b>Load Bazaar (Remix)</b><small>Fetch ./maps/bazaar.json into the editor</small></button>
+      </div>
+      <div class="pd-lbl" style="margin-top:4px">Export</div>
+      <div class="m-btn-grid">
+        <button class="m-act pri" id="btnCopyJson">COPY JSON</button>
+        <button class="m-act pri" id="btnDownloadJson">DOWNLOAD .JSON</button>
+      </div>
+      <div class="pd-lbl" style="margin-top:4px">Import JSON (Paste or Pick File)</div>
+      <textarea class="m-ta" id="jsonTa" placeholder='Paste ovl_map_v1 JSON here...'></textarea>
+      <div class="m-err" id="jsonErr"></div>
+      <div class="m-btn-grid">
+        <button class="m-act" id="btnPickFile">PICK .JSON FILE</button>
+        <button class="m-act pri" id="btnImportText">IMPORT PASTED JSON</button>
+      </div>
+      <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+      <a href="./index.html" class="m-act" style="text-align:center;line-height:31px;text-decoration:none;margin-top:2px">← BACK TO GAME LOBBY</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+// =========================================================================
+// 1. CONSTANTS, SCHEMA DEFAULTS & MATERIAL PALETTE (MATCHES index.html)
+// =========================================================================
+const DRAFT_KEY = 'ovl_editor_draft_map';
+const HISTORY_MAX = 30;
+const RAD = 0.36, STEP_H = 0.72, PLAYER_H = 1.78;
+
+const BASE_MAT_COLORS = {
+  plaster:        '#e6d6bc',
+  redWall:        '#b55343',
+  blueWall:       '#5c7f99',
+  stoneFloor:     '#9a9890',
+  stoneBase:      '#7d7a72',
+  dirtFloor:      '#a68b67',
+  grassFloor:     '#65824b',
+  woodFloor:      '#9c734c',
+  woodBeam:       '#6e4b32',
+  redTimber:      '#8c3528',
+  woodCrate:      '#b08550',
+  roofTile:       '#536170',
+  terracottaRoof: '#b85b3f',
+  kingdomMetal:   '#465461',
+  radGreen:       '#33b88c',
+  hay:            '#d1b15e',
+  cyanDoor:       '#2fd0c8'
+};
+
+const SWATCH_MATS = [
+  'plaster','redWall','blueWall','stoneFloor',
+  'stoneBase','dirtFloor','grassFloor','woodFloor',
+  'woodBeam','redTimber','woodCrate','roofTile',
+  'kingdomMetal','terracottaRoof','radGreen','hay'
+];
+
+// Matches MAP_THEME_TINTS in index.html
+const THEME_TINTS = {
+  alpine: { sky: '#9ec4eb', fog: '#d6e6f5', tints: {} },
+  desert: {
+    sky: '#e8b98a', fog: '#dfc0a0',
+    tints: {
+      plaster:'#f0dcc0', stoneBase:'#d9b892', redWall:'#c97b59', blueWall:'#7ea0ad',
+      stoneFloor:'#d9be98', dirtFloor:'#c89d6c', grassFloor:'#bda673', woodFloor:'#c49c6e',
+      roofTile:'#c27b56', terracottaRoof:'#c96d4b', woodBeam:'#8f6948', redTimber:'#9c4c36'
+    }
+  },
+  industrial: {
+    sky: '#7f93a6', fog: '#94a2ae',
+    tints: {
+      plaster:'#bec7ce', stoneBase:'#7e8892', redWall:'#8f645c', blueWall:'#5c758c',
+      stoneFloor:'#7c8690', dirtFloor:'#6c757e', grassFloor:'#697a5e', woodFloor:'#7c7268',
+      roofTile:'#5c6773', terracottaRoof:'#7a655e', woodBeam:'#5c6168', redTimber:'#734b46'
+    }
+  },
+  snow: {
+    sky: '#c6dbf0', fog: '#dce8f4',
+    tints: {
+      plaster:'#eaf0f6', stoneBase:'#aab7c4', redWall:'#a86c68', blueWall:'#7f9db5',
+      stoneFloor:'#dce6f0', dirtFloor:'#c9d4df', grassFloor:'#d4e2ea', woodFloor:'#9e8c7e',
+      roofTile:'#c6d4e2', terracottaRoof:'#9a7b78', woodBeam:'#6f6868', redTimber:'#8a4e4e'
+    }
+  }
+};
+
+// Matches LIGHT_PRESETS in index.html
+const LIGHT_CFG = {
+  DAY:      { sun: 0xfff0d6, sunInt: 1.25, sunPos: [-54,48,36], hemiSky: 0x9ec4eb, hemiGnd: 0x6f6152, hemiInt: 0.72, bg: 0x8fb8de, fog: 0xd6e6f5 },
+  GOLDEN:   { sun: 0xffad60, sunInt: 1.35, sunPos: [-76,23,28], hemiSky: 0xf2ab78, hemiGnd: 0x52424d, hemiInt: 0.68, bg: 0xc98e68, fog: 0xd8a682 },
+  TWILIGHT: { sun: 0x9ab8f2, sunInt: 0.72, sunPos: [48,44,-36], hemiSky: 0x5c7bb2, hemiGnd: 0x2c3346, hemiInt: 0.68, bg: 0x1b2944, fog: 0x233352 }
+};
+
+function hexToRgb(h) {
+  const n = parseInt(h.replace('#',''), 16);
+  return [(n>>16)&255, (n>>8)&255, n&255];
+}
+function getMatColor(matKey, theme) {
+  const base = BASE_MAT_COLORS[matKey] || BASE_MAT_COLORS.plaster;
+  const th = THEME_TINTS[theme || (mapData && mapData.theme) || 'alpine'];
+  if (!th || !th.tints[matKey]) return base;
+  const a = hexToRgb(base), b = hexToRgb(th.tints[matKey]);
+  const r = Math.round(a[0]*b[0]/255), g = Math.round(a[1]*b[1]/255), bl = Math.round(a[2]*b[2]/255);
+  return '#' + ((1<<24)|(r<<16)|(g<<8)|bl).toString(16).slice(1);
+}
+function r2(n) { return Math.round(n * 100) / 100; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function snapVal(v) { return Math.round(v / snap) * snap; }
+function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+// =========================================================================
+// 2. STARTER TEMPLATES (STRICT ovl_map_v1 SCHEMA)
+// =========================================================================
+function tplBlankGrid() {
+  return {
+    version: 1,
+    id: 'blank_arena',
+    name: 'Blank Arena',
+    subtitle: 'Custom Tactical Arena',
+    theme: 'alpine',
+    defaultLighting: 'DAY',
+    bounds: { minX: -24, maxX: 24, minZ: -22, maxZ: 22 },
+    floors: [
+      { x: -22, z: -20, w: 44, d: 40, y: 0, h: 0.3, mat: 'stoneFloor', solidBase: false }
+    ],
+    walls: [
+      { x: -24, z: -22, w: 48, d: 2, y: 0, h: 5.5, mat: 'plaster', trim: true, windows: true },
+      { x: -24, z: 20,  w: 48, d: 2, y: 0, h: 5.5, mat: 'plaster', trim: true, windows: true },
+      { x: -24, z: -20, w: 2, d: 40, y: 0, h: 5.5, mat: 'plaster', trim: true, windows: true },
+      { x: 22,  z: -20, w: 2, d: 40, y: 0, h: 5.5, mat: 'plaster', trim: true, windows: true }
+    ],
+    ramps: [],
+    crates: [
+      { x: -1, z: -1, w: 2, d: 2, y: 0, h: 1.8, mat: 'woodCrate' }
+    ],
+    doors: [],
+    roofs: [],
+    sites: [
+      { id: 'A', x: -3, z: -9, w: 6, d: 6, y: 0 }
+    ],
+    spawns: {
+      atk: [
+        { x: -6, z: 16, y: 0, yaw: 0 },
+        { x: -3, z: 16, y: 0, yaw: 0 },
+        { x: 0,  z: 17, y: 0, yaw: 0 },
+        { x: 3,  z: 16, y: 0, yaw: 0 },
+        { x: 6,  z: 16, y: 0, yaw: 0 }
+      ],
+      def: [
+        { x: -6, z: -16, y: 0, yaw: 3.14159 },
+        { x: -3, z: -16, y: 0, yaw: 3.14159 },
+        { x: 0,  z: -17, y: 0, yaw: 3.14159 },
+        { x: 3,  z: -16, y: 0, yaw: 3.14159 },
+        { x: 6,  z: -16, y: 0, yaw: 3.14159 }
+      ],
+      dm: [
+        { x: 0,   z: 15,  y: 0, yaw: 0 },
+        { x: 0,   z: -15, y: 0, yaw: 3.14159 },
+        { x: -16, z: 0,   y: 0, yaw: -1.5708 },
+        { x: 16,  z: 0,   y: 0, yaw: 1.5708 }
+      ]
+    },
+    callouts: [
+      { name: 'MID ARENA', x: -12, z: -10, w: 24, d: 20 }
+    ],
+    decor: { lanterns: [], flags: [], grassZones: [] }
+  };
+}
+
+function tplTwoSiteStarter() {
+  return {
+    version: 1,
+    id: 'citadel_starter',
+    name: 'Citadel',
+    subtitle: '2-Site 3-Lane Blockout',
+    theme: 'alpine',
+    defaultLighting: 'DAY',
+    bounds: { minX: -26, maxX: 26, minZ: -24, maxZ: 24 },
+    floors: [
+      { x: -24, z: -22, w: 48, d: 44, y: 0, h: 0.3, mat: 'stoneFloor', solidBase: false },
+      { x: -8,  z: -10, w: 16, d: 20, y: 0.02, h: 0.1, mat: 'dirtFloor', solidBase: false },
+      { x: 12,  z: -8,  w: 11, d: 12, y: 1.5, h: 0.3, mat: 'woodFloor', solidBase: true }
+    ],
+    walls: [
+      { x: -26, z: -24, w: 52, d: 2, y: 0, h: 6.0, mat: 'plaster', trim: true, windows: true },
+      { x: -26, z: 22,  w: 52, d: 2, y: 0, h: 6.0, mat: 'plaster', trim: true, windows: true },
+      { x: -26, z: -22, w: 2, d: 44, y: 0, h: 6.0, mat: 'plaster', trim: true, windows: true },
+      { x: 24,  z: -22, w: 2, d: 44, y: 0, h: 6.0, mat: 'plaster', trim: true, windows: true },
+
+      { x: -11, z: -13, w: 1.5, d: 10, y: 0, h: 5.2, mat: 'plaster', trim: true, windows: true },
+      { x: -11, z: 1,   w: 1.5, d: 10, y: 0, h: 5.2, mat: 'plaster', trim: true, windows: true },
+      { x: -11, z: -3,  w: 1.5, d: 4,  y: 3.4, h: 1.8, mat: 'plaster', trim: false, windows: false },
+
+      { x: 9.5, z: -13, w: 1.5, d: 10, y: 0, h: 5.2, mat: 'redWall', trim: true, windows: true },
+      { x: 9.5, z: 1,   w: 1.5, d: 10, y: 0, h: 5.2, mat: 'redWall', trim: true, windows: true },
+
+      { x: -5,  z: 10,  w: 10, d: 1.5, y: 0, h: 4.5, mat: 'blueWall', trim: true, windows: false },
+      { x: -5,  z: -12, w: 10, d: 1.5, y: 0, h: 4.5, mat: 'blueWall', trim: true, windows: false }
+    ],
+    ramps: [
+      { x: 15, z: 4,   w: 5, d: 5, y0: 0, y1: 1.5, dir: '-z', mat: 'stoneBase' },
+      { x: 15, z: -13, w: 5, d: 5, y0: 0, y1: 1.5, dir: '+z', mat: 'stoneBase' }
+    ],
+    crates: [
+      { x: -18, z: -2,  w: 2.0, d: 2.0, y: 0,   h: 1.8, mat: 'woodCrate' },
+      { x: -15, z: -7,  w: 1.8, d: 1.8, y: 0,   h: 1.5, mat: 'radGreen' },
+      { x: -1,  z: -1,  w: 2.4, d: 2.0, y: 0,   h: 2.0, mat: 'stoneBase' },
+      { x: 18,  z: -6,  w: 2.0, d: 2.0, y: 1.5, h: 1.7, mat: 'radGreen' },
+      { x: 13,  z: 0,   w: 1.8, d: 1.8, y: 1.5, h: 1.4, mat: 'woodCrate' }
+    ],
+    doors: [
+      { x: -10.5, z: -3, w: 0.4, d: 4.0, y: 0, h: 3.4, axis: 'z', hp: 60 }
+    ],
+    roofs: [
+      { x: -24, z: -22, w: 13, d: 5, y: 5.2, h: 0.35, mat: 'roofTile', rafters: true },
+      { x: 11,  z: -8,  w: 13, d: 4, y: 5.6, h: 0.35, mat: 'terracottaRoof', rafters: true }
+    ],
+    sites: [
+      { id: 'A', x: -21, z: -5, w: 5.5, d: 5.5, y: 0 },
+      { id: 'B', x: 15,  z: -5, w: 5.5, d: 5.5, y: 1.5 }
+    ],
+    spawns: {
+      atk: [
+        { x: -6, z: 18, y: 0, yaw: 0 },
+        { x: -3, z: 18, y: 0, yaw: 0 },
+        { x: 0,  z: 19, y: 0, yaw: 0 },
+        { x: 3,  z: 18, y: 0, yaw: 0 },
+        { x: 6,  z: 18, y: 0, yaw: 0 }
+      ],
+      def: [
+        { x: -6, z: -18, y: 0, yaw: 3.14159 },
+        { x: -3, z: -18, y: 0, yaw: 3.14159 },
+        { x: 0,  z: -19, y: 0, yaw: 3.14159 },
+        { x: 3,  z: -18, y: 0, yaw: 3.14159 },
+        { x: 6,  z: -18, y: 0, yaw: 3.14159 }
+      ],
+      dm: [
+        { x: 0,   z: 18,  y: 0,   yaw: 0 },
+        { x: 0,   z: -18, y: 0,   yaw: 3.14159 },
+        { x: -18, z: 4,   y: 0,   yaw: 0 },
+        { x: 18,  z: -2,  y: 1.5, yaw: 1.5708 },
+        { x: -16, z: 15,  y: 0,   yaw: 0 },
+        { x: 16,  z: 15,  y: 0,   yaw: 0 }
+      ]
+    },
+    callouts: [
+      { name: 'ATTACKER SPAWN', x: -12, z: 12, w: 24, d: 10 },
+      { name: 'DEFENDER SPAWN', x: -12, z: -22, w: 24, d: 10 },
+      { name: 'A SITE', x: -24, z: -10, w: 13, d: 14 },
+      { name: 'MID COURTYARD', x: -9.5, z: -10.5, w: 19, d: 20.5 },
+      { name: 'B SITE', x: 11, z: -8, w: 13, d: 12 }
+    ],
+    decor: {
+      lanterns: [
+        { x: -18, z: -6, y: 3.4 },
+        { x: 0,   z: 8,  y: 3.6 },
+        { x: 18,  z: -7, y: 4.5 }
+      ],
+      flags: [
+        { x1: -9.5, z1: -2, y1: 5.0, x2: 9.5, z2: -2, y2: 5.0 }
+      ],
+      grassZones: [
+        { x: -8, z: -8, w: 16, d: 14, y: 0 }
+      ]
+    }
+  };
+}
+
+// =========================================================================
+// 3. STATE, HISTORY & AUTO-SAVE
+// =========================================================================
+let mapData = null;
+let snap = 1.0;
+let layerFilter = 'all'; // 'all' | 'l1' | 'l2' | 'roofs'
+let viewMode = '2d';     // '2d' | '3d'
+let activeTool = 'select';
+let decorType = 'lanterns'; // 'lanterns' | 'flags' | 'grassZones'
+let selection = null;    // { col, sub?, idx }
+let history = [];
+let histIdx = -1;
+let saveTimer = null;
+let valIssues = [];
+let pulseIssue = null;   // { x, z, sev, until }
+let lastMouseW = { x: 0, z: 0 };
+
+// 2D camera state
+const cam2d = { x: 0, z: 0, zoom: 11 }; // zoom = px per meter
+
+function ensureMapShape(d) {
+  if (!d || typeof d !== 'object') return tplTwoSiteStarter();
+  d.version = 1;
+  d.id = String(d.id || 'custom_map').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'custom_map';
+  d.name = String(d.name || d.id);
+  if (typeof d.subtitle !== 'string') d.subtitle = '';
+  d.theme = THEME_TINTS[d.theme] ? d.theme : 'alpine';
+  const lk = String(d.defaultLighting || 'DAY').toUpperCase();
+  d.defaultLighting = LIGHT_CFG[lk] ? lk : 'DAY';
+  if (!d.bounds) d.bounds = { minX: -26, maxX: 26, minZ: -24, maxZ: 24 };
+  d.floors = Array.isArray(d.floors) ? d.floors : [];
+  d.walls = Array.isArray(d.walls) ? d.walls : [];
+  d.ramps = Array.isArray(d.ramps) ? d.ramps : [];
+  d.crates = Array.isArray(d.crates) ? d.crates : [];
+  d.doors = Array.isArray(d.doors) ? d.doors : [];
+  d.roofs = Array.isArray(d.roofs) ? d.roofs : [];
+  d.sites = Array.isArray(d.sites) ? d.sites : [];
+  d.spawns = (d.spawns && typeof d.spawns === 'object') ? d.spawns : {};
+  d.spawns.atk = Array.isArray(d.spawns.atk) ? d.spawns.atk : [];
+  d.spawns.def = Array.isArray(d.spawns.def) ? d.spawns.def : [];
+  d.spawns.dm = Array.isArray(d.spawns.dm) ? d.spawns.dm : [];
+  d.callouts = Array.isArray(d.callouts) ? d.callouts : [];
+  d.decor = (d.decor && typeof d.decor === 'object') ? d.decor : {};
+  d.decor.lanterns = Array.isArray(d.decor.lanterns) ? d.decor.lanterns : [];
+  d.decor.flags = Array.isArray(d.decor.flags) ? d.decor.flags : [];
+  d.decor.grassZones = Array.isArray(d.decor.grassZones) ? d.decor.grassZones : [];
+  return d;
+}
+
+function validateSchemaStrict(d) {
+  if (!d || typeof d !== 'object') return { ok: false, error: 'Map JSON must be an object' };
+  if (d.version !== 1) return { ok: false, error: 'Unsupported version (must be 1)' };
+  const b = d.bounds;
+  if (!b || ![b.minX, b.maxX, b.minZ, b.maxZ].every(Number.isFinite) || b.maxX - b.minX < 12 || b.maxZ - b.minZ < 12) {
+    return { ok: false, error: 'Invalid bounds (minX/maxX/minZ/maxZ span must be >= 12m)' };
+  }
+  if (!Array.isArray(d.floors) || d.floors.length === 0) return { ok: false, error: 'Map must include at least 1 floor' };
+  if (!Array.isArray(d.sites) || d.sites.length < 1 || d.sites.length > 3) return { ok: false, error: 'Map must have 1-3 bomb sites' };
+  if (!d.spawns || !Array.isArray(d.spawns.atk) || !d.spawns.atk.length || !Array.isArray(d.spawns.def) || !d.spawns.def.length) {
+    return { ok: false, error: 'Map must define at least 1 atk and 1 def spawn' };
+  }
+  return { ok: true };
+}
+
+function getList(col, sub) {
+  if (col === 'spawns') return mapData.spawns[sub];
+  if (col === 'decor') return mapData.decor[sub];
+  return mapData[col];
+}
+function getObj(sel) {
+  if (!sel) return null;
+  const arr = getList(sel.col, sel.sub);
+  return (arr && arr[sel.idx]) ? arr[sel.idx] : null;
+}
+
+function pushHistory() {
+  const snapStr = JSON.stringify(mapData);
+  if (histIdx >= 0 && history[histIdx] === snapStr) return;
+  history = history.slice(0, histIdx + 1);
+  history.push(snapStr);
+  if (history.length > HISTORY_MAX) history.shift();
+  histIdx = history.length - 1;
+  syncUndoBtns();
+  scheduleSave();
+}
+function syncUndoBtns() {
+  $('btnUndo').disabled = histIdx <= 0;
+  $('btnRedo').disabled = histIdx >= history.length - 1;
+}
+function undo() {
+  if (histIdx <= 0) return;
+  histIdx--;
+  mapData = ensureMapShape(JSON.parse(history[histIdx]));
+  selection = null;
+  afterMapChange(false);
+  toast('Undo');
+}
+function redo() {
+  if (histIdx >= history.length - 1) return;
+  histIdx++;
+  mapData = ensureMapShape(JSON.parse(history[histIdx]));
+  selection = null;
+  afterMapChange(false);
+  toast('Redo');
+}
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(mapData)); } catch (_) {}
+  }, 300);
+}
+function saveNow() {
+  clearTimeout(saveTimer);
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(mapData));
+}
+
+function toast(msg, ms = 1800) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+function $(id) { return document.getElementById(id); }
+
+function afterMapChange(recordHist = true) {
+  if (recordHist) pushHistory();
+  else scheduleSave();
+  $('mapNameLbl').textContent = mapData.name || mapData.id;
+  runValidation(false);
+  renderProps();
+  requestDraw();
+  if (viewMode === '3d' && t3.ready) rebuild3DMap();
+}
+
+// =========================================================================
+// 4. LAYER FILTER HELPERS
+// =========================================================================
+function objLayer(col, sub, o) {
+  if (col === 'roofs') return 'roofs';
+  if (col === 'decor' && sub === 'flags') return 'roofs';
+  if (col === 'decor' && sub === 'lanterns') return (o.y || 0) >= 3.8 ? 'roofs' : ((o.y || 0) >= 1.0 ? 'l2' : 'l1');
+  if (col === 'floors' || col === 'walls' || col === 'crates' || col === 'sites' || col === 'doors') {
+    return (o.y || 0) >= 0.8 ? 'l2' : 'l1';
+  }
+  if (col === 'ramps') return Math.max(o.y0 || 0, o.y1 || 0) >= 0.8 && Math.min(o.y0 || 0, o.y1 || 0) >= 0.8 ? 'l2' : 'l1';
+  if (col === 'spawns') return (o.y || 0) >= 0.8 ? 'l2' : 'l1';
+  return 'l1';
+}
+function layerAlpha(col, sub, o) {
+  if (layerFilter === 'all') return 1.0;
+  const ly = objLayer(col, sub, o);
+  if (layerFilter === 'l1') return ly === 'l1' ? 1.0 : 0.14;
+  if (layerFilter === 'l2') {
+    if (ly === 'l2') return 1.0;
+    if (ly === 'l1') return 0.22;
+    return 0.08;
+  }
+  if (layerFilter === 'roofs') {
+    if (ly === 'roofs') return 1.0;
+    return 0.20;
+  }
+  return 1.0;
+}
+function isInteractiveLayer(col, sub, o) {
+  if (layerFilter === 'all') return true;
+  const ly = objLayer(col, sub, o);
+  if (layerFilter === 'l2' && col === 'ramps') return true;
+  return ly === layerFilter;
+}
+
+// =========================================================================
+// 5. 2D BLUEPRINT CANVAS RENDERING & HIT-TESTING
+// =========================================================================
+const vp = $('viewport');
+const cv = $('bpCanvas');
+const ctx = cv.getContext('2d');
+let dpr = 1, cvW = 800, cvH = 400, drawQueued = false;
+let dragState = null; // drawing / moving / resizing / panning / yaw
+let hoverPos = null;
+
+function resizeCanvas() {
+  const rect = vp.getBoundingClientRect();
+  cvW = Math.max(100, rect.width);
+  cvH = Math.max(100, rect.height);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(cvW * dpr);
+  cv.height = Math.round(cvH * dpr);
+  requestDraw();
+  if (t3.ready && t3.renderer) {
+    t3.renderer.setSize(cvW, cvH, false);
+    t3.camera.aspect = cvW / cvH;
+    t3.camera.updateProjectionMatrix();
+  }
+}
+function fitCameraToBounds() {
+  const b = mapData.bounds;
+  const bw = Math.max(12, b.maxX - b.minX);
+  const bd = Math.max(12, b.maxZ - b.minZ);
+  cam2d.x = (b.minX + b.maxX) * 0.5;
+  cam2d.z = (b.minZ + b.maxZ) * 0.5;
+  cam2d.zoom = clamp(Math.min((cvW - 44) / bw, (cvH - 44) / bd), 4, 42);
+  requestDraw();
+}
+function w2s(wx, wz) {
+  return { x: cvW * 0.5 + (wx - cam2d.x) * cam2d.zoom, y: cvH * 0.5 + (wz - cam2d.z) * cam2d.zoom };
+}
+function s2w(sx, sy) {
+  return { x: cam2d.x + (sx - cvW * 0.5) / cam2d.zoom, z: cam2d.z + (sy - cvH * 0.5) / cam2d.zoom };
+}
+function requestDraw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(() => { drawQueued = false; draw2D(); });
+}
+
+function getBoxCorners(o) {
+  return [
+    { k: 'nw', x: o.x,       z: o.z },
+    { k: 'ne', x: o.x + o.w, z: o.z },
+    { k: 'sw', x: o.x,       z: o.z + o.d },
+    { k: 'se', x: o.x + o.w, z: o.z + o.d }
+  ];
+}
+function isBoxCol(col, sub) {
+  return col === 'floors' || col === 'walls' || col === 'ramps' || col === 'crates' ||
+         col === 'doors' || col === 'roofs' || col === 'sites' || col === 'callouts' ||
+         (col === 'decor' && sub === 'grassZones');
+}
+
+function draw2D() {
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#091017';
+  ctx.fillRect(0, 0, cvW, cvH);
+
+  const b = mapData.bounds;
+  const tl = s2w(0, 0), br = s2w(cvW, cvH);
+
+  // Minor (1m) & Major (5m) grid lines
+  const showMinor = cam2d.zoom >= 7.5;
+  if (showMinor) {
+    ctx.strokeStyle = 'rgba(130,170,205,0.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = Math.floor(tl.x); x <= Math.ceil(br.x); x++) {
+      const sx = w2s(x, 0).x;
+      ctx.moveTo(sx, 0); ctx.lineTo(sx, cvH);
+    }
+    for (let z = Math.floor(tl.z); z <= Math.ceil(br.z); z++) {
+      const sy = w2s(0, z).y;
+      ctx.moveTo(0, sy); ctx.lineTo(cvW, sy);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(140,185,220,0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = Math.floor(tl.x / 5) * 5; x <= Math.ceil(br.x / 5) * 5; x += 5) {
+    const sx = w2s(x, 0).x;
+    ctx.moveTo(sx, 0); ctx.lineTo(sx, cvH);
+  }
+  for (let z = Math.floor(tl.z / 5) * 5; z <= Math.ceil(br.z / 5) * 5; z += 5) {
+    const sy = w2s(0, z).y;
+    ctx.moveTo(0, sy); ctx.lineTo(cvW, sy);
+  }
+  ctx.stroke();
+
+  // World origin crosshairs
+  const org = w2s(0, 0);
+  ctx.strokeStyle = 'rgba(60,232,212,0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, org.y); ctx.lineTo(cvW, org.y);
+  ctx.moveTo(org.x, 0); ctx.lineTo(org.x, cvH);
+  ctx.stroke();
+
+  // Outer map bounds outline
+  const bt = w2s(b.minX, b.minZ);
+  const bw = (b.maxX - b.minX) * cam2d.zoom, bd = (b.maxZ - b.minZ) * cam2d.zoom;
+  ctx.fillStyle = 'rgba(20,32,46,0.38)';
+  ctx.fillRect(bt.x, bt.y, bw, bd);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(60,232,212,0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([7, 5]);
+  ctx.strokeRect(bt.x, bt.y, bw, bd);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(130,195,215,0.68)';
+  ctx.font = '700 10px system-ui';
+  ctx.fillText(`${b.maxX - b.minX}m × ${b.maxZ - b.minZ}m  (N -Z ↑)`, bt.x + 5, bt.y - 5);
+
+  const th = mapData.theme;
+  const drawRect = (o, fill, stroke, lw = 1.2, dash = null) => {
+    const p = w2s(o.x, o.z);
+    const w = o.w * cam2d.zoom, h = o.d * cam2d.zoom;
+    if (fill) { ctx.fillStyle = fill; ctx.fillRect(p.x, p.y, w, h); }
+    if (stroke) {
+      ctx.save();
+      if (dash) ctx.setLineDash(dash);
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw;
+      ctx.strokeRect(p.x, p.y, w, h);
+      ctx.restore();
+    }
+    return { x: p.x, y: p.y, w, h };
+  };
+
+  // 1) Floors
+  mapData.floors.forEach((f, i) => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('floors', null, f);
+    const elev = (f.y || 0) > 0.05;
+    const rc = drawRect(f, getMatColor(f.mat || 'stoneFloor', th), elev ? '#ffe27a' : 'rgba(255,255,255,0.22)', elev ? 1.6 : 1);
+    if (elev) {
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      const lbl = `y=${r2(f.y)}${f.solidBase === false ? ' open' : ''}`;
+      if (rc.w > 34 && rc.h > 16) {
+        ctx.font = '800 9.5px system-ui';
+        ctx.fillStyle = '#ffe27a';
+        ctx.fillText(lbl, rc.x + 4, rc.y + 12);
+      }
+    }
+    ctx.restore();
+  });
+
+  // 2) Grass zones (decor)
+  mapData.decor.grassZones.forEach(g => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('decor', 'grassZones', g) * 0.72;
+    drawRect(g, 'rgba(98,150,70,0.26)', 'rgba(130,198,90,0.65)', 1.2, [4, 3]);
+    ctx.restore();
+  });
+
+  // 3) Callouts
+  mapData.callouts.forEach(c => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('callouts', null, c);
+    const rc = drawRect(c, 'rgba(56,148,196,0.06)', 'rgba(120,205,245,0.34)', 1, [3, 4]);
+    if (rc.w > 28 && rc.h > 14) {
+      ctx.fillStyle = 'rgba(150,218,248,0.62)';
+      ctx.font = '800 9px system-ui';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(c.name || '').toUpperCase(), rc.x + rc.w * 0.5, rc.y + rc.h * 0.5);
+    }
+    ctx.restore();
+  });
+
+  // 4) Ramps with slope arrows & y0->y1 label
+  mapData.ramps.forEach(r => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('ramps', null, r);
+    const rc = drawRect(r, getMatColor(r.mat || 'stoneBase', th), '#9ad9ff', 1.5);
+    // Gradient toward high end
+    const hi = (r.y1 || 0) >= (r.y0 || 0);
+    let gx0 = rc.x, gy0 = rc.y, gx1 = rc.x, gy1 = rc.y;
+    if (r.dir === '+x') { gx1 = rc.x + rc.w; }
+    else if (r.dir === '-x') { gx0 = rc.x + rc.w; }
+    else if (r.dir === '+z') { gy1 = rc.y + rc.h; }
+    else { gy0 = rc.y + rc.h; }
+    const grd = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+    grd.addColorStop(0, 'rgba(0,0,0,0.35)');
+    grd.addColorStop(1, 'rgba(255,255,255,0.22)');
+    ctx.fillStyle = grd; ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
+    // Arrow
+    const cx = rc.x + rc.w * 0.5, cy = rc.y + rc.h * 0.5;
+    let dx = 0, dy = 0;
+    if (r.dir === '+x') dx = 1; else if (r.dir === '-x') dx = -1; else if (r.dir === '+z') dy = 1; else dy = -1;
+    const len = Math.max(8, Math.min(rc.w, rc.h) * 0.34);
+    ctx.strokeStyle = '#d6f2ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - dx * len, cy - dy * len);
+    ctx.lineTo(cx + dx * len, cy + dy * len);
+    ctx.lineTo(cx + dx * len - dx * 6 - dy * 4, cy + dy * len - dy * 6 + dx * 4);
+    ctx.moveTo(cx + dx * len, cy + dy * len);
+    ctx.lineTo(cx + dx * len - dx * 6 + dy * 4, cy + dy * len - dy * 6 - dx * 4);
+    ctx.stroke();
+    ctx.fillStyle = '#071018';
+    ctx.font = '900 9px system-ui';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    const lbl = `${r2(r.y0)}→${r2(r.y1)}`;
+    ctx.fillText(lbl, cx + 1, rc.y + rc.h - 2);
+    ctx.fillStyle = hi ? '#e8f9ff' : '#ffd8a8';
+    ctx.fillText(lbl, cx, rc.y + rc.h - 3);
+    ctx.restore();
+  });
+
+  // 5) Walls
+  mapData.walls.forEach(w => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('walls', null, w);
+    const elev = (w.y || 0) > 0.05;
+    const rc = drawRect(w, getMatColor(w.mat || 'plaster', th), elev ? '#ffd24c' : 'rgba(20,20,20,0.72)', elev ? 1.5 : 1.1);
+    if (w.windows && w.h >= 4.6) {
+      ctx.fillStyle = 'rgba(22,38,54,0.6)';
+      if (rc.w >= rc.h) {
+        const n = Math.max(1, Math.min(4, Math.floor(w.w / 8)));
+        for (let k = 0; k < n; k++) ctx.fillRect(rc.x + ((k+0.5)/n)*rc.w - 4, rc.y + 1, 8, Math.max(2, Math.min(4, rc.h - 2)));
+      } else {
+        const n = Math.max(1, Math.min(4, Math.floor(w.d / 8)));
+        for (let k = 0; k < n; k++) ctx.fillRect(rc.x + 1, rc.y + ((k+0.5)/n)*rc.h - 4, Math.max(2, Math.min(4, rc.w - 2)), 8);
+      }
+    }
+    ctx.restore();
+  });
+
+  // 6) Crates
+  mapData.crates.forEach(c => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('crates', null, c);
+    const rc = drawRect(c, getMatColor(c.mat || 'woodCrate', th), 'rgba(25,18,10,0.85)', 1.2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rc.x, rc.y); ctx.lineTo(rc.x + rc.w, rc.y + rc.h);
+    ctx.moveTo(rc.x + rc.w, rc.y); ctx.lineTo(rc.x, rc.y + rc.h);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 7) Blast Doors
+  mapData.doors.forEach(d => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('doors', null, d);
+    ctx.shadowColor = '#3cf0ff'; ctx.shadowBlur = 7;
+    drawRect(d, 'rgba(47,208,200,0.85)', '#9cfff7', 1.6);
+    ctx.restore();
+  });
+
+  // 8) Sites
+  mapData.sites.forEach(s => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('sites', null, s);
+    const rc = drawRect(s, 'rgba(255,210,76,0.16)', '#ffd24c', 2.0, [6, 4]);
+    ctx.fillStyle = '#ffe580';
+    ctx.font = `900 ${clamp(Math.min(rc.w, rc.h) * 0.45, 13, 30)}px system-ui`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(s.id || 'A', rc.x + rc.w * 0.5, rc.y + rc.h * 0.5);
+    ctx.restore();
+  });
+
+  // 9) Roofs
+  mapData.roofs.forEach(rf => {
+    ctx.save();
+    const baseA = layerFilter === 'roofs' ? 0.85 : (layerFilter === 'all' ? 0.34 : 0.14);
+    ctx.globalAlpha = baseA;
+    const rc = drawRect(rf, getMatColor(rf.mat || 'terracottaRoof', th), '#ffb899', 1.5, [5, 3]);
+    if (rf.rafters !== false && cam2d.zoom >= 6) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.32)'; ctx.lineWidth = 1;
+      const longX = rf.w >= rf.d;
+      const n = Math.max(2, Math.min(10, Math.floor((longX ? rf.w : rf.d) / 2.2)));
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        if (longX) { ctx.moveTo(rc.x + t * rc.w, rc.y); ctx.lineTo(rc.x + t * rc.w, rc.y + rc.h); }
+        else { ctx.moveTo(rc.x, rc.y + t * rc.h); ctx.lineTo(rc.x + rc.w, rc.y + t * rc.h); }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // 10) Prayer Flags
+  mapData.decor.flags.forEach(fl => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('decor', 'flags', fl);
+    const p1 = w2s(fl.x1, fl.z1), p2 = w2s(fl.x2, fl.z2);
+    ctx.strokeStyle = '#ff9a76'; ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    ctx.setLineDash([]);
+    const cols = ['#e04f3e','#5aa0d6','#f0c94d','#ece7d8'];
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 6;
+      ctx.fillStyle = cols[i % 4];
+      ctx.beginPath(); ctx.arc(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#ffe5c4';
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, 3.2, 0, Math.PI * 2); ctx.arc(p2.x, p2.y, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  // 11) Lanterns
+  mapData.decor.lanterns.forEach(ln => {
+    ctx.save(); ctx.globalAlpha = layerAlpha('decor', 'lanterns', ln);
+    const p = w2s(ln.x, ln.z);
+    const grd = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, Math.max(8, cam2d.zoom * 0.9));
+    grd.addColorStop(0, 'rgba(255,205,105,0.65)');
+    grd.addColorStop(1, 'rgba(255,180,60,0)');
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(8, cam2d.zoom * 0.9), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#6b4200'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
+
+  // 12) Spawns with facing arrows (-sin(yaw), -cos(yaw))
+  const drawSpawnSet = (arr, sub, color, tag) => {
+    arr.forEach((sp, i) => {
+      ctx.save(); ctx.globalAlpha = layerAlpha('spawns', sub, sp);
+      const p = w2s(sp.x, sp.z);
+      const r = clamp(cam2d.zoom * 0.55, 6, 11);
+      const fx = -Math.sin(sp.yaw || 0), fz = -Math.cos(sp.yaw || 0);
+      // Facing arrow
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + fx * (r + 10), p.y + fz * (r + 10));
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#071018'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#06110e';
+      ctx.font = '900 8px system-ui';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tag + (i + 1), p.x, p.y + 0.5);
+      ctx.restore();
+    });
+  };
+  drawSpawnSet(mapData.spawns.atk, 'atk', '#45e394', 'A');
+  drawSpawnSet(mapData.spawns.def, 'def', '#ff6b63', 'D');
+  drawSpawnSet(mapData.spawns.dm,  'dm',  '#b388ff', 'M');
+
+  // Selection Highlight & Resize Handles
+  const selObj = getObj(selection);
+  if (selObj) {
+    ctx.save();
+    if (isBoxCol(selection.col, selection.sub)) {
+      const p = w2s(selObj.x, selObj.z);
+      const w = selObj.w * cam2d.zoom, h = selObj.d * cam2d.zoom;
+      ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.4;
+      ctx.strokeRect(p.x - 1, p.y - 1, w + 2, h + 2);
+      // 4 corner handles
+      getBoxCorners(selObj).forEach(cn => {
+        const hp = w2s(cn.x, cn.z);
+        ctx.fillStyle = '#0b1822'; ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(hp.x - 5.5, hp.y - 5.5, 11, 11); ctx.fill(); ctx.stroke();
+      });
+    } else if (selection.col === 'decor' && selection.sub === 'flags') {
+      const p1 = w2s(selObj.x1, selObj.z1), p2 = w2s(selObj.x2, selObj.z2);
+      ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      [p1, p2].forEach(hp => {
+        ctx.fillStyle = '#0b1822'; ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hp.x, hp.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+    } else {
+      const p = w2s(selObj.x, selObj.z);
+      ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Active draw preview
+  if (dragState && dragState.kind === 'draw') {
+    ctx.save();
+    if (dragState.tool === 'decor' && dragState.decorType === 'flags') {
+      const p1 = w2s(dragState.x1, dragState.z1), p2 = w2s(dragState.x2, dragState.z2);
+      ctx.strokeStyle = '#ffb86c'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    } else if (dragState.tool === 'spawn') {
+      const p = w2s(dragState.x1, dragState.z1);
+      const fx = -Math.sin(dragState.yaw), fz = -Math.cos(dragState.yaw);
+      ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + fx * 26, p.y + fz * 26); ctx.stroke();
+      ctx.fillStyle = 'rgba(69,227,148,0.85)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const x = Math.min(dragState.x1, dragState.x2), z = Math.min(dragState.z1, dragState.z2);
+      const w = Math.max(snap, Math.abs(dragState.x2 - dragState.x1));
+      const d = Math.max(snap, Math.abs(dragState.z2 - dragState.z1));
+      drawRect({ x, z, w, d }, 'rgba(60,232,212,0.18)', '#3ce8d4', 2, [5, 3]);
+    }
+    ctx.restore();
+  }
+
+  // Validator pulsing ring
+  if (pulseIssue) {
+    const now = performance.now();
+    if (now < pulseIssue.until) {
+      const t = (now % 900) / 900;
+      const p = w2s(pulseIssue.x, pulseIssue.z);
+      ctx.save();
+      ctx.strokeStyle = pulseIssue.sev === 'err' ? '#ff5e57' : '#ffb020';
+      ctx.globalAlpha = 1 - t * 0.7;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 12 + t * 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.95;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      requestDraw();
+    } else {
+      pulseIssue = null;
+    }
+  }
+
+  ctx.restore();
+}
+
+function hitTest(wx, wz, sx, sy) {
+  // Check selected resize handle first
+  const selObj = getObj(selection);
+  if (selObj && isBoxCol(selection.col, selection.sub)) {
+    for (const cn of getBoxCorners(selObj)) {
+      const hp = w2s(cn.x, cn.z);
+      if (Math.hypot(sx - hp.x, sy - hp.y) <= 15) {
+        return { kind: 'handle', corner: cn.k, sel: selection };
+      }
+    }
+  }
+  if (selObj && selection.col === 'decor' && selection.sub === 'flags') {
+    const p1 = w2s(selObj.x1, selObj.z1), p2 = w2s(selObj.x2, selObj.z2);
+    if (Math.hypot(sx - p1.x, sy - p1.y) <= 15) return { kind: 'flagEnd', end: 1, sel: selection };
+    if (Math.hypot(sx - p2.x, sy - p2.y) <= 15) return { kind: 'flagEnd', end: 2, sel: selection };
+  }
+
+  const pickRad = Math.max(0.75, 13 / cam2d.zoom);
+  const checkPt = (arr, col, sub) => {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (!isInteractiveLayer(col, sub, arr[i])) continue;
+      if (Math.hypot(wx - arr[i].x, wz - arr[i].z) <= pickRad) return { kind: 'obj', sel: { col, sub, idx: i } };
+    }
+    return null;
+  };
+  const checkBox = (arr, col, sub) => {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const o = arr[i];
+      if (!isInteractiveLayer(col, sub, o)) continue;
+      const pad = Math.max(0, 6 / cam2d.zoom - Math.min(o.w, o.d) * 0.5);
+      if (wx >= o.x - pad && wx <= o.x + o.w + pad && wz >= o.z - pad && wz <= o.z + o.d + pad) {
+        return { kind: 'obj', sel: { col, sub, idx: i } };
+      }
+    }
+    return null;
+  };
+  const checkFlag = () => {
+    const arr = mapData.decor.flags;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const fl = arr[i];
+      if (!isInteractiveLayer('decor', 'flags', fl)) continue;
+      const p1 = w2s(fl.x1, fl.z1), p2 = w2s(fl.x2, fl.z2);
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, l2 = dx*dx + dy*dy || 1;
+      const t = clamp(((sx - p1.x)*dx + (sy - p1.y)*dy) / l2, 0, 1);
+      if (Math.hypot(sx - (p1.x + t*dx), sy - (p1.y + t*dy)) <= 12) return { kind: 'obj', sel: { col: 'decor', sub: 'flags', idx: i } };
+    }
+    return null;
+  };
+
+  return checkPt(mapData.spawns.atk, 'spawns', 'atk')
+      || checkPt(mapData.spawns.def, 'spawns', 'def')
+      || checkPt(mapData.spawns.dm,  'spawns', 'dm')
+      || checkPt(mapData.decor.lanterns, 'decor', 'lanterns')
+      || checkFlag()
+      || checkBox(mapData.doors, 'doors')
+      || checkBox(mapData.sites, 'sites')
+      || checkBox(mapData.crates, 'crates')
+      || checkBox(mapData.walls, 'walls')
+      || checkBox(mapData.ramps, 'ramps')
+      || checkBox(mapData.roofs, 'roofs')
+      || checkBox(mapData.callouts, 'callouts')
+      || checkBox(mapData.decor.grassZones, 'decor', 'grassZones')
+      || checkBox(mapData.floors, 'floors');
+}
+
+function showDim(txt) {
+  const el = $('dimPill');
+  if (!txt) { el.style.display = 'none'; return; }
+  el.textContent = txt; el.style.display = 'block';
+}
+function updateStatus(wx, wz) {
+  lastMouseW = { x: wx, z: wz };
+  const pct = Math.round((cam2d.zoom / 11) * 100);
+  $('statusPill').textContent = `x: ${r2(wx).toFixed(1)}m · z: ${r2(wz).toFixed(1)}m · ${pct}% · ${layerFilter.toUpperCase()}`;
+}
+
+// =========================================================================
+// 6. TOUCH & MOUSE GESTURES (2D CANVAS)
+// =========================================================================
+const pointers = new Map();
+let pinchState = null;
+let spacePan = false;
+
+function getCanvasPt(e) {
+  const r = cv.getBoundingClientRect();
+  return { sx: e.clientX - r.left, sy: e.clientY - r.top };
+}
+
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  if (viewMode !== '2d') return;
+  closePopovers();
+  cv.setPointerCapture(e.pointerId);
+  const { sx, sy } = getCanvasPt(e);
+  pointers.set(e.pointerId, { sx, sy });
+
+  // 2-finger pinch-to-zoom + pan
+  if (pointers.size === 2) {
+    dragState = null; showDim(null);
+    const pts = Array.from(pointers.values());
+    const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy) || 1;
+    const midX = (pts[0].sx + pts[1].sx) * 0.5, midY = (pts[0].sy + pts[1].sy) * 0.5;
+    pinchState = { dist, zoom: cam2d.zoom, midX, midY, cx: cam2d.x, cz: cam2d.z };
+    return;
+  }
+
+  const w = s2w(sx, sy);
+  updateStatus(w.x, w.z);
+
+  // Desktop middle/right/space pan
+  if (e.button === 1 || e.button === 2 || spacePan) {
+    dragState = { kind: 'pan', sx, sy, cx: cam2d.x, cz: cam2d.z };
+    return;
+  }
+
+  if (activeTool === 'erase') {
+    const hit = hitTest(w.x, w.z, sx, sy);
+    if (hit && hit.sel) {
+      getList(hit.sel.col, hit.sel.sub).splice(hit.sel.idx, 1);
+      if (selection && selection.col === hit.sel.col && selection.sub === hit.sel.sub && selection.idx === hit.sel.idx) selection = null;
+      afterMapChange(true);
+      toast('Deleted');
+    }
+    return;
+  }
+
+  if (activeTool === 'select') {
+    const hit = hitTest(w.x, w.z, sx, sy);
+    if (hit && hit.kind === 'handle') {
+      const o = getObj(hit.sel);
+      dragState = { kind: 'resize', sel: hit.sel, corner: hit.corner, orig: clone(o) };
+      return;
+    }
+    if (hit && hit.kind === 'flagEnd') {
+      const o = getObj(hit.sel);
+      dragState = { kind: 'flagEnd', sel: hit.sel, end: hit.end, orig: clone(o) };
+      return;
+    }
+    if (hit && hit.kind === 'obj') {
+      selection = hit.sel;
+      const o = getObj(selection);
+      dragState = { kind: 'move', sel: selection, sx0: w.x, sz0: w.z, orig: clone(o), moved: false };
+      renderProps(); requestDraw();
+      return;
+    }
+    // Empty tap: deselect & pan smoothly
+    selection = null;
+    renderProps(); requestDraw();
+    dragState = { kind: 'pan', sx, sy, cx: cam2d.x, cz: cam2d.z };
+    return;
+  }
+
+  // Placement tools
+  const gx = snapVal(w.x), gz = snapVal(w.z);
+  if (activeTool === 'decor' && decorType === 'lanterns') {
+    const ly = layerFilter === 'roofs' ? 4.8 : (layerFilter === 'l2' ? 3.4 : 3.2);
+    mapData.decor.lanterns.push({ x: r2(gx), z: r2(gz), y: ly });
+    selection = { col: 'decor', sub: 'lanterns', idx: mapData.decor.lanterns.length - 1 };
+    afterMapChange(true);
+    toast('Lantern placed');
+    return;
+  }
+  if (activeTool === 'spawn') {
+    const sy0 = layerFilter === 'l2' ? 1.5 : 0;
+    const sub = mapData.spawns.atk.length < 5 ? 'atk' : (mapData.spawns.def.length < 5 ? 'def' : 'dm');
+    const yaw = sub === 'def' ? Math.PI : 0;
+    dragState = { kind: 'draw', tool: 'spawn', sub, x1: gx, z1: gz, y: sy0, yaw };
+    showDim(`${sub.toUpperCase()} SPAWN · drag to aim`);
+    requestDraw();
+    return;
+  }
+  dragState = { kind: 'draw', tool: activeTool, decorType, x1: gx, z1: gz, x2: gx, z2: gz };
+  requestDraw();
+});
+
+cv.addEventListener('pointermove', e => {
+  if (viewMode !== '2d') return;
+  const { sx, sy } = getCanvasPt(e);
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { sx, sy });
+  const w = s2w(sx, sy);
+  updateStatus(w.x, w.z);
+
+  if (pinchState && pointers.size >= 2) {
+    const pts = Array.from(pointers.values());
+    const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy) || 1;
+    const midX = (pts[0].sx + pts[1].sx) * 0.5, midY = (pts[0].sy + pts[1].sy) * 0.5;
+    const nz = clamp(pinchState.zoom * (dist / pinchState.dist), 4, 48);
+    // Keep pinch origin anchored
+    const anchorX = pinchState.cx + (pinchState.midX - cvW * 0.5) / pinchState.zoom;
+    const anchorZ = pinchState.cz + (pinchState.midY - cvH * 0.5) / pinchState.zoom;
+    cam2d.zoom = nz;
+    cam2d.x = anchorX - (midX - cvW * 0.5) / nz;
+    cam2d.z = anchorZ - (midY - cvH * 0.5) / nz;
+    requestDraw();
+    return;
+  }
+
+  if (!dragState) return;
+  if (dragState.kind === 'pan') {
+    cam2d.x = dragState.cx - (sx - dragState.sx) / cam2d.zoom;
+    cam2d.z = dragState.cz - (sy - dragState.sy) / cam2d.zoom;
+    requestDraw();
+    return;
+  }
+  if (dragState.kind === 'move') {
+    const o = getObj(dragState.sel); if (!o) return;
+    const dx = snapVal(w.x - dragState.sx0), dz = snapVal(w.z - dragState.sz0);
+    if (dx !== 0 || dz !== 0) dragState.moved = true;
+    if (dragState.sel.col === 'decor' && dragState.sel.sub === 'flags') {
+      o.x1 = r2(dragState.orig.x1 + dx); o.z1 = r2(dragState.orig.z1 + dz);
+      o.x2 = r2(dragState.orig.x2 + dx); o.z2 = r2(dragState.orig.z2 + dz);
+      showDim(`(${o.x1}, ${o.z1}) → (${o.x2}, ${o.z2})`);
+    } else {
+      o.x = r2(dragState.orig.x + dx);
+      o.z = r2(dragState.orig.z + dz);
+      showDim(isBoxCol(dragState.sel.col, dragState.sel.sub) ? `${r2(o.w)}m × ${r2(o.d)}m` : `x:${o.x} z:${o.z}`);
+    }
+    requestDraw();
+    return;
+  }
+  if (dragState.kind === 'resize') {
+    const o = getObj(dragState.sel); if (!o) return;
+    const ox = dragState.orig.x, oz = dragState.orig.z, ow = dragState.orig.w, od = dragState.orig.d;
+    let x0 = ox, x1 = ox + ow, z0 = oz, z1 = oz + od;
+    const gx = snapVal(w.x), gz = snapVal(w.z);
+    if (dragState.corner.includes('w')) x0 = Math.min(gx, x1 - snap);
+    if (dragState.corner.includes('e')) x1 = Math.max(gx, x0 + snap);
+    if (dragState.corner.includes('n')) z0 = Math.min(gz, z1 - snap);
+    if (dragState.corner.includes('s')) z1 = Math.max(gz, z0 + snap);
+    o.x = r2(x0); o.z = r2(z0); o.w = r2(Math.max(snap, x1 - x0)); o.d = r2(Math.max(snap, z1 - z0));
+    dragState.moved = true;
+    showDim(`${o.w.toFixed(1)}m × ${o.d.toFixed(1)}m`);
+    requestDraw();
+    return;
+  }
+  if (dragState.kind === 'flagEnd') {
+    const o = getObj(dragState.sel); if (!o) return;
+    const gx = r2(snapVal(w.x)), gz = r2(snapVal(w.z));
+    if (dragState.end === 1) { o.x1 = gx; o.z1 = gz; } else { o.x2 = gx; o.z2 = gz; }
+    dragState.moved = true;
+    showDim(`${Math.hypot(o.x2 - o.x1, o.z2 - o.z1).toFixed(1)}m cord`);
+    requestDraw();
+    return;
+  }
+  if (dragState.kind === 'draw') {
+    if (dragState.tool === 'spawn') {
+      const dx = w.x - dragState.x1, dz = w.z - dragState.z1;
+      if (Math.hypot(dx, dz) > 0.35) {
+        dragState.yaw = Math.atan2(-dx, -dz);
+        showDim(`${dragState.sub.toUpperCase()} · yaw ${Math.round(dragState.yaw * 180 / Math.PI)}°`);
+      }
+      requestDraw();
+      return;
+    }
+    dragState.x2 = snapVal(w.x); dragState.z2 = snapVal(w.z);
+    if (dragState.tool === 'decor' && dragState.decorType === 'flags') {
+      showDim(`${Math.hypot(dragState.x2 - dragState.x1, dragState.z2 - dragState.z1).toFixed(1)}m flag line`);
+    } else {
+      const ww = Math.max(snap, Math.abs(dragState.x2 - dragState.x1));
+      const dd = Math.max(snap, Math.abs(dragState.z2 - dragState.z1));
+      showDim(`${ww.toFixed(1)}m × ${dd.toFixed(1)}m`);
+    }
+    requestDraw();
+  }
+});
+
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchState = null;
+  if (!dragState) return;
+  const ds = dragState; dragState = null;
+  showDim(null);
+
+  if ((ds.kind === 'move' || ds.kind === 'resize' || ds.kind === 'flagEnd') && ds.moved) {
+    afterMapChange(true);
+    return;
+  }
+  if (ds.kind === 'draw') {
+    if (ds.tool === 'spawn') {
+      const obj = { x: r2(ds.x1), z: r2(ds.z1), y: ds.y, yaw: r2(ds.yaw) };
+      mapData.spawns[ds.sub].push(obj);
+      selection = { col: 'spawns', sub: ds.sub, idx: mapData.spawns[ds.sub].length - 1 };
+      afterMapChange(true);
+      toast(`${ds.sub.toUpperCase()} spawn added`);
+      return;
+    }
+    if (ds.tool === 'decor' && ds.decorType === 'flags') {
+      const x1 = r2(ds.x1), z1 = r2(ds.z1);
+      let x2 = r2(ds.x2), z2 = r2(ds.z2);
+      if (Math.hypot(x2 - x1, z2 - z1) < 1) x2 = r2(x1 + 6);
+      mapData.decor.flags.push({ x1, z1, y1: 5.2, x2, z2, y2: 5.2 });
+      selection = { col: 'decor', sub: 'flags', idx: mapData.decor.flags.length - 1 };
+      afterMapChange(true);
+      return;
+    }
+    const x = r2(Math.min(ds.x1, ds.x2)), z = r2(Math.min(ds.z1, ds.z2));
+    let w = r2(Math.abs(ds.x2 - ds.x1)), d = r2(Math.abs(ds.z2 - ds.z1));
+    const baseY = layerFilter === 'l2' ? 1.6 : 0;
+
+    if (ds.tool === 'wall') {
+      if (w < snap && d < snap) { w = 4; d = 1; }
+      w = Math.max(0.5, w); d = Math.max(0.5, d);
+      mapData.walls.push({ x, z, w, d, y: baseY, h: 5.2, mat: 'plaster', trim: baseY < 0.2, windows: false });
+      selection = { col: 'walls', idx: mapData.walls.length - 1 };
+    } else if (ds.tool === 'floor') {
+      if (w < snap && d < snap) { w = 6; d = 6; }
+      w = Math.max(1, w); d = Math.max(1, d);
+      mapData.floors.push({ x, z, w, d, y: baseY, h: 0.3, mat: 'stoneFloor', solidBase: baseY > 0.05 });
+      selection = { col: 'floors', idx: mapData.floors.length - 1 };
+    } else if (ds.tool === 'ramp') {
+      if (w < snap && d < snap) { w = 4; d = 5; }
+      w = Math.max(1.5, w); d = Math.max(1.5, d);
+      const dir = w > d ? '+x' : '-z';
+      mapData.ramps.push({ x, z, w, d, y0: baseY, y1: r2(baseY + 1.6), dir, mat: 'stoneBase' });
+      selection = { col: 'ramps', idx: mapData.ramps.length - 1 };
+    } else if (ds.tool === 'crate') {
+      if (w < snap && d < snap) { w = 2; d = 2; }
+      w = Math.max(0.5, w); d = Math.max(0.5, d);
+      mapData.crates.push({ x, z, w, d, y: baseY, h: 1.7, mat: 'woodCrate' });
+      selection = { col: 'crates', idx: mapData.crates.length - 1 };
+    } else if (ds.tool === 'door') {
+      if (w < snap && d < snap) { w = 0.4; d = 4.0; }
+      const axis = w >= d ? 'x' : 'z';
+      const dw = axis === 'x' ? Math.max(2.0, w) : 0.4;
+      const dd = axis === 'z' ? Math.max(2.0, d) : 0.4;
+      mapData.doors.push({ x, z, w: dw, d: dd, y: baseY, h: 3.4, axis, hp: 60 });
+      selection = { col: 'doors', idx: mapData.doors.length - 1 };
+    } else if (ds.tool === 'site') {
+      if (mapData.sites.length >= 3) { toast('Max 3 bomb sites (A/B/C)'); return; }
+      const used = new Set(mapData.sites.map(s => s.id));
+      const nextId = ['A','B','C'].find(id => !used.has(id)) || 'A';
+      if (w < snap && d < snap) { w = 5.5; d = 5.5; }
+      mapData.sites.push({ id: nextId, x, z, w: Math.max(3, w), d: Math.max(3, d), y: baseY });
+      selection = { col: 'sites', idx: mapData.sites.length - 1 };
+    } else if (ds.tool === 'callout') {
+      if (w < snap && d < snap) { w = 8; d = 8; }
+      mapData.callouts.push({ name: 'ZONE', x, z, w: Math.max(2, w), d: Math.max(2, d) });
+      selection = { col: 'callouts', idx: mapData.callouts.length - 1 };
+    } else if (ds.tool === 'decor' && ds.decorType === 'grassZones') {
+      if (w < snap && d < snap) { w = 6; d = 6; }
+      mapData.decor.grassZones.push({ x, z, w: Math.max(2, w), d: Math.max(2, d), y: baseY });
+      selection = { col: 'decor', sub: 'grassZones', idx: mapData.decor.grassZones.length - 1 };
+    }
+    afterMapChange(true);
+  }
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+
+// Desktop wheel zoom anchored at pointer
+cv.addEventListener('wheel', e => {
+  if (viewMode !== '2d') return;
+  e.preventDefault();
+  const { sx, sy } = getCanvasPt(e);
+  const wBefore = s2w(sx, sy);
+  const factor = e.deltaY < 0 ? 1.13 : 0.88;
+  cam2d.zoom = clamp(cam2d.zoom * factor, 4, 48);
+  cam2d.x = wBefore.x - (sx - cvW * 0.5) / cam2d.zoom;
+  cam2d.z = wBefore.z - (sy - cvH * 0.5) / cam2d.zoom;
+  updateStatus(wBefore.x, wBefore.z);
+  requestDraw();
+}, { passive: false });
+
+// =========================================================================
+// 7. RIGHT PROPERTIES DRAWER (LARGE TAP STEPPERS & SWATCHES)
+// =========================================================================
+function makeStepper(label, val, step, onChange, fmt = v => r2(v).toFixed(step < 0.5 ? 2 : 1)) {
+  const box = document.createElement('div');
+  box.className = 'step-box';
+  box.innerHTML = `<div class="sk">${label}</div><div class="step-row">
+    <button class="step-btn" data-d="-1">−</button>
+    <span class="step-val">${fmt(val)}</span>
+    <button class="step-btn" data-d="1">+</button>
+  </div>`;
+  const valEl = box.querySelector('.step-val');
+  box.querySelectorAll('.step-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = onChange(Number(btn.dataset.d) * step);
+      valEl.textContent = fmt(next);
+      afterMapChange(true);
+    });
+  });
+  return box;
+}
+function makeChipGroup(label, opts, activeVal, onPick) {
+  const sec = document.createElement('div'); sec.className = 'pd-sec';
+  const lbl = document.createElement('div'); lbl.className = 'pd-lbl'; lbl.textContent = label;
+  const row = document.createElement('div'); row.className = 'chip-row';
+  opts.forEach(([v, txt]) => {
+    const b = document.createElement('button');
+    b.className = 'opt-chip' + (v === activeVal ? ' act' : '');
+    b.textContent = txt;
+    b.addEventListener('click', () => { onPick(v); afterMapChange(true); });
+    row.appendChild(b);
+  });
+  sec.append(lbl, row);
+  return sec;
+}
+function makeMatSwatches(activeMat, onPick) {
+  const sec = document.createElement('div'); sec.className = 'pd-sec';
+  const lbl = document.createElement('div'); lbl.className = 'pd-lbl'; lbl.textContent = 'Material (mat)';
+  const grid = document.createElement('div'); grid.className = 'mat-grid';
+  SWATCH_MATS.forEach(mk => {
+    const b = document.createElement('button');
+    b.className = 'mat-chip' + (mk === activeMat ? ' act' : '');
+    b.style.background = getMatColor(mk, mapData.theme);
+    b.title = mk;
+    b.innerHTML = `<span>${mk.replace('Floor','').replace('Roof','Rf').replace('kingdomMetal','metal')}</span>`;
+    b.addEventListener('click', () => { onPick(mk); afterMapChange(true); });
+    grid.appendChild(b);
+  });
+  sec.append(lbl, grid);
+  return sec;
+}
+
+function renderProps() {
+  const drawer = $('propDrawer');
+  const o = getObj(selection);
+  if (!o) { drawer.classList.remove('open'); return; }
+  drawer.classList.add('open');
+
+  const body = $('pdBody'); body.innerHTML = '';
+  const col = selection.col, sub = selection.sub;
+  $('pdTitle').textContent = (sub ? `${col}.${sub}` : col.replace(/s$/, '')).toUpperCase() + ` #${selection.idx + 1}`;
+
+  if (col === 'decor' && sub === 'flags') {
+    const g = document.createElement('div'); g.className = 'step-grid';
+    g.append(
+      makeStepper('x1', o.x1, snap, d => o.x1 = r2(o.x1 + d)),
+      makeStepper('z1', o.z1, snap, d => o.z1 = r2(o.z1 + d)),
+      makeStepper('y1', o.y1, 0.5,  d => o.y1 = r2(Math.max(0.5, o.y1 + d))),
+      makeStepper('y2', o.y2, 0.5,  d => o.y2 = r2(Math.max(0.5, o.y2 + d))),
+      makeStepper('x2', o.x2, snap, d => o.x2 = r2(o.x2 + d)),
+      makeStepper('z2', o.z2, snap, d => o.z2 = r2(o.z2 + d))
+    );
+    body.appendChild(g);
+    return;
+  }
+
+  if (col === 'decor' && sub === 'lanterns') {
+    const g = document.createElement('div'); g.className = 'step-grid';
+    g.append(
+      makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
+      makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
+      makeStepper('y', o.y, 0.5,  d => o.y = r2(Math.max(0.5, o.y + d)))
+    );
+    body.appendChild(g);
+    return;
+  }
+
+  if (col === 'spawns') {
+    body.appendChild(makeChipGroup('Team', [['atk','ATK'],['def','DEF'],['dm','DM']], sub, nt => {
+      if (nt === sub) return;
+      mapData.spawns[sub].splice(selection.idx, 1);
+      mapData.spawns[nt].push(o);
+      selection = { col: 'spawns', sub: nt, idx: mapData.spawns[nt].length - 1 };
+    }));
+    const g = document.createElement('div'); g.className = 'step-grid';
+    g.append(
+      makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
+      makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
+      makeStepper('y', o.y || 0, snap, d => o.y = r2(Math.max(0, (o.y || 0) + d))),
+      makeStepper('yaw°', Math.round((o.yaw || 0) * 180 / Math.PI), 45, d => {
+        const deg = ((Math.round((o.yaw || 0) * 180 / Math.PI) + d + 540) % 360) - 180;
+        o.yaw = r2(deg * Math.PI / 180);
+        return deg;
+      }, v => `${Math.round(v)}°`)
+    );
+    body.appendChild(g);
+    body.appendChild(makeChipGroup('Facing', [[0,'N'],[-1.5708,'E'],[3.14159,'S'],[1.5708,'W']], null, yv => { o.yaw = yv; }));
+    return;
+  }
+
+  // Box-based objects
+  const g = document.createElement('div'); g.className = 'step-grid';
+  g.append(
+    makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
+    makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
+    makeStepper('w (X)', o.w, snap, d => o.w = r2(Math.max(0.2, o.w + d))),
+    makeStepper('d (Z)', o.d, snap, d => o.d = r2(Math.max(0.2, o.d + d)))
+  );
+  if (col === 'ramps') {
+    g.append(
+      makeStepper('y0', o.y0 || 0, snap, d => o.y0 = r2(Math.max(0, (o.y0 || 0) + d))),
+      makeStepper('y1', o.y1 || 0, snap, d => o.y1 = r2(Math.max(0, (o.y1 || 0) + d)))
+    );
+  } else {
+    g.append(makeStepper('y (elev)', o.y || 0, snap, d => o.y = r2(Math.max(0, (o.y || 0) + d))));
+    if (col !== 'sites' && col !== 'callouts' && !(col === 'decor' && sub === 'grassZones')) {
+      g.append(makeStepper('h (height)', o.h || 1, snap, d => o.h = r2(Math.max(0.1, (o.h || 1) + d))));
+    }
+  }
+  body.appendChild(g);
+
+  // Context-specific controls
+  if (col === 'floors' && (o.y || 0) > 0.05) {
+    body.appendChild(makeChipGroup('Elevated Base (solidBase)', [[true,'SOLID'],[false,'OPEN']], o.solidBase !== false, v => { o.solidBase = v; }));
+  }
+  if (col === 'walls') {
+    body.appendChild(makeChipGroup('Wall Trim', [[true,'ON'],[false,'OFF']], o.trim !== false, v => { o.trim = v; }));
+    body.appendChild(makeChipGroup('Windows', [[true,'ON'],[false,'OFF']], !!o.windows, v => { o.windows = v; }));
+  }
+  if (col === 'ramps') {
+    body.appendChild(makeChipGroup('Slope Direction (y0 → y1)', [['+x','+X'],['-x','-X'],['+z','+Z'],['-z','-Z']], o.dir || '+z', v => { o.dir = v; }));
+  }
+  if (col === 'doors') {
+    body.appendChild(makeChipGroup('Slide Axis', [['x','X-AXIS'],['z','Z-AXIS']], o.axis === 'z' ? 'z' : 'x', v => { o.axis = v; }));
+    const hg = document.createElement('div'); hg.className = 'step-grid';
+    hg.appendChild(makeStepper('Lock HP', o.hp || 60, 10, d => o.hp = Math.max(10, (o.hp || 60) + d), v => String(Math.round(v))));
+    body.appendChild(hg);
+  }
+  if (col === 'sites') {
+    body.appendChild(makeChipGroup('Site ID', [['A','A'],['B','B'],['C','C']], o.id || 'A', v => { o.id = v; }));
+  }
+  if (col === 'roofs') {
+    body.appendChild(makeChipGroup('Rafters', [[true,'ON'],[false,'OFF']], o.rafters !== false, v => { o.rafters = v; }));
+  }
+  if (col === 'callouts') {
+    const sec = document.createElement('div'); sec.className = 'pd-sec';
+    sec.innerHTML = `<div class="pd-lbl">Callout Name</div>`;
+    const inp = document.createElement('input'); inp.className = 'pd-in'; inp.value = o.name || '';
+    inp.addEventListener('change', () => { o.name = inp.value.trim().toUpperCase() || 'ZONE'; afterMapChange(true); });
+    sec.appendChild(inp);
+    body.appendChild(sec);
+    return;
+  }
+  if (col === 'floors' || col === 'walls' || col === 'ramps' || col === 'crates' || col === 'roofs') {
+    body.appendChild(makeMatSwatches(o.mat || 'plaster', mk => { o.mat = mk; }));
+  }
+}
+
+function duplicateSelected() {
+  const o = getObj(selection); if (!o) return;
+  const copy = clone(o);
+  if (selection.col === 'decor' && selection.sub === 'flags') {
+    copy.x1 = r2(copy.x1 + 1); copy.z1 = r2(copy.z1 + 1);
+    copy.x2 = r2(copy.x2 + 1); copy.z2 = r2(copy.z2 + 1);
+  } else {
+    copy.x = r2(copy.x + 1); copy.z = r2(copy.z + 1);
+  }
+  const arr = getList(selection.col, selection.sub);
+  if (selection.col === 'sites' && arr.length >= 3) { toast('Max 3 sites'); return; }
+  arr.push(copy);
+  selection = { col: selection.col, sub: selection.sub, idx: arr.length - 1 };
+  afterMapChange(true);
+  toast('Duplicated (+1m)');
+}
+function deleteSelected() {
+  if (!selection) return;
+  getList(selection.col, selection.sub).splice(selection.idx, 1);
+  selection = null;
+  afterMapChange(true);
+  toast('Deleted');
+}
+
+// =========================================================================
+// 8. TACTICAL BFS VALIDATOR (MATCHES index.html PHYSICS & NAV)
+// =========================================================================
+function buildCollisionModel(d) {
+  const fls = [], sols = [];
+  for (const f of d.floors) {
+    const fw = Math.max(0.2, +f.w || 1), fd = Math.max(0.2, +f.d || 1), fy = +f.y || 0;
+    fls.push({ minX: f.x - 0.04, maxX: f.x + fw + 0.04, minZ: f.z - 0.04, maxZ: f.z + fd + 0.04, y0: fy, y1: fy, axis: null });
+    if (fy > 0.05 && f.solidBase !== false) {
+      sols.push({ x1: f.x, x2: f.x + fw, z1: f.z, z2: f.z + fd, y1: 0, y2: fy, foundation: true });
+    }
+  }
+  for (const r of d.ramps) {
+    const rw = Math.max(0.5, +r.w || 2), rd = Math.max(0.5, +r.d || 2);
+    const axis = (r.dir === '+x' || r.dir === '-x') ? 'x' : 'z';
+    const rev = (r.dir === '-x' || r.dir === '-z');
+    fls.push({ minX: r.x - 0.07, maxX: r.x + rw + 0.07, minZ: r.z - 0.07, maxZ: r.z + rd + 0.07, y0: rev ? (+r.y1 || 0) : (+r.y0 || 0), y1: rev ? (+r.y0 || 0) : (+r.y1 || 0), axis });
+  }
+  for (const w of d.walls) sols.push({ x1: w.x, x2: w.x + (+w.w || 1), z1: w.z, z2: w.z + (+w.d || 1), y1: +w.y || 0, y2: (+w.y || 0) + (+w.h || 4), foundation: false });
+  for (const c of d.crates) sols.push({ x1: c.x, x2: c.x + (+c.w || 1), z1: c.z, z2: c.z + (+c.d || 1), y1: +c.y || 0, y2: (+c.y || 0) + (+c.h || 1.6), foundation: false });
+
+  const getFloorY = (x, z, footY = 99) => {
+    let best = -999;
+    for (let i = 0; i < fls.length; i++) {
+      const f = fls[i];
+      if (x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ) {
+        let y = f.y0;
+        if (f.axis === 'x') y = f.y0 + (f.y1 - f.y0) * clamp((x - f.minX) / (f.maxX - f.minX), 0, 1);
+        else if (f.axis === 'z') y = f.y0 + (f.y1 - f.y0) * clamp((z - f.minZ) / (f.maxZ - f.minZ), 0, 1);
+        if (y <= footY + STEP_H && y > best) best = y;
+      }
+    }
+    return best > -900 ? best : 0;
+  };
+  const b = d.bounds;
+  const minX = Math.floor(b.minX), maxX = Math.ceil(b.maxX), minZ = Math.floor(b.minZ), maxZ = Math.ceil(b.maxZ);
+  const navFree = (x, z, footY = null) => {
+    if (x <= minX + 1 || x >= maxX - 1 || z <= minZ + 1 || z >= maxZ - 1) return false;
+    for (let i = 0; i < sols.length; i++) {
+      const s = sols[i];
+      if (s.foundation) {
+        if (footY === null || footY + STEP_H >= s.y2 || footY + PLAYER_H <= s.y1) continue;
+      }
+      if (x > s.x1 - RAD && x < s.x2 + RAD && z > s.z1 - RAD && z < s.z2 + RAD) return false;
+    }
+    return true;
+  };
+  const pointBlocked = (x, z, y) => {
+    if (x <= minX + 0.5 || x >= maxX - 0.5 || z <= minZ + 0.5 || z >= maxZ - 0.5) return true;
+    for (let i = 0; i < sols.length; i++) {
+      const s = sols[i];
+      if (y + STEP_H >= s.y2 || y + PLAYER_H <= s.y1) continue;
+      if (x > s.x1 - RAD && x < s.x2 + RAD && z > s.z1 - RAD && z < s.z2 + RAD) return true;
+    }
+    return false;
+  };
+  return { fls, sols, getFloorY, navFree, pointBlocked, minX, maxX, minZ, maxZ, W: maxX - minX, D: maxZ - minZ };
+}
+
+function runValidation(openPanel = false) {
+  const issues = [];
+  const d = mapData;
+  const b = d.bounds;
+  const cx = (b.minX + b.maxX) * 0.5, cz = (b.minZ + b.maxZ) * 0.5;
+  const phys = buildCollisionModel(d);
+
+  // Critical Errors
+  if (!d.floors.length) issues.push({ sev: 'err', msg: 'No walkable floors defined.', x: cx, z: cz });
+  if (!d.sites.length) issues.push({ sev: 'err', msg: 'Zero bomb sites — place at least Site A.', x: cx, z: cz });
+  if (d.sites.length > 3) issues.push({ sev: 'err', msg: `${d.sites.length} bomb sites found — Overload supports 1–3.`, x: cx, z: cz });
+  if (!d.spawns.atk.length) issues.push({ sev: 'err', msg: 'Missing ATK spawn point(s).', x: cx, z: b.maxZ - 5 });
+  if (!d.spawns.def.length) issues.push({ sev: 'err', msg: 'Missing DEF spawn point(s).', x: cx, z: b.minZ + 5 });
+
+  // Spawn bounds / buried check
+  ['atk','def','dm'].forEach(team => {
+    d.spawns[team].forEach((sp, i) => {
+      if (sp.x < b.minX + 0.5 || sp.x > b.maxX - 0.5 || sp.z < b.minZ + 0.5 || sp.z > b.maxZ - 0.5) {
+        issues.push({ sev: 'err', msg: `${team.toUpperCase()} #${i+1} is outside map bounds.`, x: sp.x, z: sp.z });
+      } else if (phys.pointBlocked(sp.x, sp.z, +sp.y || 0)) {
+        issues.push({ sev: 'err', msg: `${team.toUpperCase()} #${i+1} is buried inside a solid wall/crate.`, x: sp.x, z: sp.z });
+      }
+    });
+  });
+
+  // BFS reachability from ATK #1 (matches index.html field() outward logic -> forward from ATK)
+  if (d.spawns.atk.length > 0 && phys.W > 0 && phys.D > 0) {
+    const start = d.spawns.atk[0];
+    const W = phys.W, D = phys.D;
+    const dist = new Int16Array(W * D).fill(-1);
+    const si = clamp(Math.floor(start.x - phys.minX), 0, W - 1);
+    const sj = clamp(Math.floor(start.z - phys.minZ), 0, D - 1);
+    const q = [[si, sj]]; dist[si + W * sj] = 0;
+    for (let h = 0; h < q.length; h++) {
+      const [i, j] = q[h];
+      const curY = phys.getFloorY(phys.minX + i + 0.5, phys.minZ + j + 0.5, 99);
+      for (const [a, c] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]) {
+        if (a < 0 || a >= W || c < 0 || c >= D) continue;
+        const n = a + W * c;
+        if (dist[n] !== -1) continue;
+        const nx = phys.minX + a + 0.5, nz = phys.minZ + c + 0.5;
+        if (!phys.navFree(nx, nz)) continue;
+        const nY = phys.getFloorY(nx, nz, 99);
+        if (Math.abs(nY - curY) > STEP_H + 0.04) continue;
+        dist[n] = dist[i + W * j] + 1;
+        q.push([a, c]);
+      }
+    }
+    const isReach = (wx, wz, pad = 1) => {
+      const ci = clamp(Math.floor(wx - phys.minX), 0, W - 1);
+      const cj = clamp(Math.floor(wz - phys.minZ), 0, D - 1);
+      for (let dj = -pad; dj <= pad; dj++) {
+        for (let di = -pad; di <= pad; di++) {
+          const i = ci + di, j = cj + dj;
+          if (i >= 0 && i < W && j >= 0 && j < D && dist[i + W * j] >= 0) return true;
+        }
+      }
+      return false;
+    };
+    d.sites.forEach(st => {
+      const sx = st.x + st.w * 0.5, sz = st.z + st.d * 0.5;
+      if (!isReach(sx, sz, 2)) {
+        issues.push({ sev: 'err', msg: `Site ${st.id} is UNREACHABLE from ATK #1 via BFS.`, x: sx, z: sz });
+      }
+    });
+    if (d.spawns.def.length > 0) {
+      const df = d.spawns.def[0];
+      if (!isReach(df.x, df.z, 1)) {
+        issues.push({ sev: 'err', msg: 'DEF spawn #1 is UNREACHABLE from ATK #1 via BFS.', x: df.x, z: df.z });
+      }
+    }
+  }
+
+  // Warnings
+  if (d.spawns.atk.length > 0 && d.spawns.atk.length < 5) {
+    issues.push({ sev: 'warn', msg: `Only ${d.spawns.atk.length}/5 ATK spawns for 5v5 matches.`, x: d.spawns.atk[0].x, z: d.spawns.atk[0].z });
+  }
+  if (d.spawns.def.length > 0 && d.spawns.def.length < 5) {
+    issues.push({ sev: 'warn', msg: `Only ${d.spawns.def.length}/5 DEF spawns for 5v5 matches.`, x: d.spawns.def[0].x, z: d.spawns.def[0].z });
+  }
+  if (d.doors.length > 1) {
+    issues.push({ sev: 'warn', msg: `${d.doors.length} doors placed — index.html wires interactive locks to Door #1 only.`, x: d.doors[1].x + d.doors[1].w * 0.5, z: d.doors[1].z + d.doors[1].d * 0.5 });
+  }
+
+  // Elevated floor with solidBase:false warning
+  d.floors.forEach((f, i) => {
+    if ((f.y || 0) > 0.05 && f.solidBase === false) {
+      if ((f.y || 0) < PLAYER_H + 0.15) {
+        issues.push({ sev: 'warn', msg: `Elevated Floor #${i+1} (y=${r2(f.y)}m) has solidBase:false & clearance < 1.9m (clipping risk).`, x: f.x + f.w * 0.5, z: f.z + f.d * 0.5 });
+      } else {
+        issues.push({ sev: 'warn', msg: `Elevated Floor #${i+1} has solidBase:false — verify under-floor headroom/clipping.`, x: f.x + f.w * 0.5, z: f.z + f.d * 0.5 });
+      }
+    }
+  });
+
+  // Ramp y0/y1 alignment check against adjacent floors
+  const sampleStaticFloor = (wx, wz, excludeRamp) => {
+    let best = 0;
+    for (const f of d.floors) {
+      if (wx >= f.x - 0.15 && wx <= f.x + f.w + 0.15 && wz >= f.z - 0.15 && wz <= f.z + f.d + 0.15) {
+        if ((+f.y || 0) > best) best = +f.y || 0;
+      }
+    }
+    for (const r of d.ramps) {
+      if (r === excludeRamp) continue;
+      if (wx >= r.x - 0.15 && wx <= r.x + r.w + 0.15 && wz >= r.z - 0.15 && wz <= r.z + r.d + 0.15) {
+        const y = Math.max(+r.y0 || 0, +r.y1 || 0);
+        if (y > best) best = y;
+      }
+    }
+    return best;
+  };
+  d.ramps.forEach((r, i) => {
+    const cxR = r.x + r.w * 0.5, czR = r.z + r.d * 0.5;
+    let p0, p1, run;
+    if (r.dir === '+x')      { p0 = [r.x - 0.35, czR]; p1 = [r.x + r.w + 0.35, czR]; run = r.w; }
+    else if (r.dir === '-x') { p0 = [r.x + r.w + 0.35, czR]; p1 = [r.x - 0.35, czR]; run = r.w; }
+    else if (r.dir === '+z') { p0 = [cxR, r.z - 0.35]; p1 = [cxR, r.z + r.d + 0.35]; run = r.d; }
+    else                     { p0 = [cxR, r.z + r.d + 0.35]; p1 = [cxR, r.z - 0.35]; run = r.d; }
+    const f0 = sampleStaticFloor(p0[0], p0[1], r);
+    const f1 = sampleStaticFloor(p1[0], p1[1], r);
+    if (Math.abs((+r.y0 || 0) - f0) > 0.45) {
+      issues.push({ sev: 'warn', msg: `Ramp #${i+1} start y0=${r2(r.y0)}m doesn't match adjacent floor (${r2(f0)}m).`, x: p0[0], z: p0[1] });
+    }
+    if (Math.abs((+r.y1 || 0) - f1) > 0.45) {
+      issues.push({ sev: 'warn', msg: `Ramp #${i+1} end y1=${r2(r.y1)}m doesn't match adjacent floor (${r2(f1)}m).`, x: p1[0], z: p1[1] });
+    }
+    if (run > 0 && Math.abs((+r.y1 || 0) - (+r.y0 || 0)) / run > 0.48) {
+      issues.push({ sev: 'warn', msg: `Ramp #${i+1} slope is steep (${(Math.abs(r.y1 - r.y0) / run).toFixed(2)} rise/m).`, x: cxR, z: czR });
+    }
+  });
+
+  // Narrow corridor/gap detection (< 1.6m between non-foundation solids)
+  const solidBlocks = phys.sols.filter(s => !s.foundation && s.y1 < 1.2 && s.y2 > 1.4);
+  const reportedGaps = [];
+  const addGap = (gx, gz, gw, msg) => {
+    if (reportedGaps.some(p => Math.hypot(p.x - gx, p.z - gz) < 2.2)) return;
+    reportedGaps.push({ x: gx, z: gz });
+    issues.push({ sev: 'warn', msg, x: gx, z: gz });
+  };
+  for (let i = 0; i < solidBlocks.length && reportedGaps.length < 10; i++) {
+    const a = solidBlocks[i];
+    for (let j = i + 1; j < solidBlocks.length; j++) {
+      const c = solidBlocks[j];
+      const ovZ = Math.min(a.z2, c.z2) - Math.max(a.z1, c.z1);
+      if (ovZ > 0.4) {
+        const gRight = c.x1 - a.x2, gLeft = a.x1 - c.x2;
+        if (gRight >= 0.3 && gRight < 1.6) addGap((a.x2 + c.x1) * 0.5, (Math.max(a.z1, c.z1) + Math.min(a.z2, c.z2)) * 0.5, gRight, `Narrow gap (${gRight.toFixed(1)}m < 1.6m) may snag bots.`);
+        if (gLeft >= 0.3 && gLeft < 1.6) addGap((c.x2 + a.x1) * 0.5, (Math.max(a.z1, c.z1) + Math.min(a.z2, c.z2)) * 0.5, gLeft, `Narrow gap (${gLeft.toFixed(1)}m < 1.6m) may snag bots.`);
+      }
+      const ovX = Math.min(a.x2, c.x2) - Math.max(a.x1, c.x1);
+      if (ovX > 0.4) {
+        const gDown = c.z1 - a.z2, gUp = a.z1 - c.z2;
+        if (gDown >= 0.3 && gDown < 1.6) addGap((Math.max(a.x1, c.x1) + Math.min(a.x2, c.x2)) * 0.5, (a.z2 + c.z1) * 0.5, gDown, `Narrow gap (${gDown.toFixed(1)}m < 1.6m) may snag bots.`);
+        if (gUp >= 0.3 && gUp < 1.6) addGap((Math.max(a.x1, c.x1) + Math.min(a.x2, c.x2)) * 0.5, (c.z2 + a.z1) * 0.5, gUp, `Narrow gap (${gUp.toFixed(1)}m < 1.6m) may snag bots.`);
+      }
+    }
+  }
+
+  valIssues = issues;
+  const errs = issues.filter(x => x.sev === 'err').length;
+  const warns = issues.filter(x => x.sev === 'warn').length;
+  const badge = $('valBadge');
+  badge.className = 'tb-badge ' + (errs ? 'err' : (warns ? 'warn' : 'ok'));
+  badge.textContent = errs ? String(errs + warns) : (warns ? String(warns) : '✓');
+
+  const list = $('valList'); list.innerHTML = '';
+  $('valTitle').textContent = errs ? `${errs} ERROR · ${warns} WARN` : (warns ? `${warns} WARNING${warns > 1 ? 'S' : ''}` : 'MAP VALIDATED ✓');
+  if (!issues.length) {
+    list.innerHTML = '<div class="vp-ok">✓ All BFS reachability, spawn, ramp & clearance checks passed!</div>';
+  } else {
+    issues.forEach(it => {
+      const bEl = document.createElement('button');
+      bEl.className = 'vp-item ' + it.sev;
+      bEl.innerHTML = `<span class="vp-dot"></span><span>${it.msg}</span>`;
+      bEl.addEventListener('click', () => {
+        if (viewMode === '3d') setViewMode('2d');
+        cam2d.x = it.x; cam2d.z = it.z;
+        cam2d.zoom = Math.max(cam2d.zoom, 16);
+        pulseIssue = { x: it.x, z: it.z, sev: it.sev, until: performance.now() + 4200 };
+        requestDraw();
+      });
+      list.appendChild(bEl);
+    });
+  }
+  if (openPanel) $('valPanel').classList.add('open');
+  return { errs, warns };
+}
+
+// =========================================================================
+// 9. LIGHTWEIGHT 3D ORBIT + EYE-LEVEL PREVIEW (THREE.JS r128)
+// =========================================================================
+const p3cv = $('previewCanvas');
+const t3 = {
+  ready: false, renderer: null, scene: null, camera: null, mapGroup: null,
+  raf: 0, fpMode: false,
+  yaw: 0.65, pitch: 0.58, dist: 52, tx: 0, tz: 0, ty: 0,
+  fpX: 0, fpY: 1.6, fpZ: 12, fpYaw: 0, fpPitch: 0,
+  ptrs: new Map(), drag: null, pinch: null,
+  mv: { f: false, b: false, l: false, r: false }
+};
+
+function init3D() {
+  if (t3.ready) return;
+  const T = window.THREE;
+  if (!T) { toast('Three.js r128 failed to load'); return; }
+  t3.renderer = new T.WebGLRenderer({ canvas: p3cv, antialias: true, powerPreference: 'default' });
+  t3.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  t3.renderer.setSize(cvW, cvH, false);
+  t3.scene = new T.Scene();
+  t3.camera = new T.PerspectiveCamera(62, cvW / cvH, 0.2, 260);
+  t3.mapGroup = new T.Group();
+  t3.scene.add(t3.mapGroup);
+  t3.hemi = new T.HemisphereLight(0x9ec4eb, 0x6f6152, 0.8);
+  t3.sun = new T.DirectionalLight(0xfff0d6, 1.15);
+  t3.scene.add(t3.hemi, t3.sun);
+  t3.ready = true;
+  reset3DCam();
+}
+
+function dispose3DMap() {
+  if (!t3.mapGroup) return;
+  t3.mapGroup.traverse(o => {
+    if (o.geometry) { try { o.geometry.dispose(); } catch (_) {} }
+    if (o.material) {
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { if (m && m.dispose) try { m.dispose(); } catch (_) {} });
+    }
+  });
+  t3.scene.remove(t3.mapGroup);
+  t3.mapGroup = new window.THREE.Group();
+  t3.scene.add(t3.mapGroup);
+}
+
+function dispose3D() {
+  cancelAnimationFrame(t3.raf); t3.raf = 0;
+  if (!t3.ready) return;
+  dispose3DMap();
+  t3.renderer.dispose();
+  t3.renderer = null; t3.scene = null; t3.camera = null; t3.mapGroup = null;
+  t3.ready = false;
+  setFpMode(false);
+}
+
+function makeRampGeo(x, z, w, d, y0, y1, dir) {
+  const T = window.THREE;
+  const x0 = x, x1 = x + w, z0 = z, z1 = z + d;
+  let yA = y0, yB = y0, yC = y0, yD = y0;
+  if (dir === '+x')      { yA = y0; yD = y0; yB = y1; yC = y1; }
+  else if (dir === '-x') { yA = y1; yD = y1; yB = y0; yC = y0; }
+  else if (dir === '+z') { yA = y0; yB = y0; yC = y1; yD = y1; }
+  else if (dir === '-z') { yA = y1; yB = y1; yC = y0; yD = y0; }
+  const bY = Math.min(0, y0, y1) - 0.12;
+  const pos = [];
+  const tri = (ax,ay,az,bx,by,bz,cx,cy,cz) => pos.push(ax,ay,az,bx,by,bz,cx,cy,cz);
+  tri(x0,yA,z0, x0,yD,z1, x1,yC,z1);
+  tri(x0,yA,z0, x1,yC,z1, x1,yB,z0);
+  tri(x0,bY,z0, x0,yA,z0, x1,yB,z0); tri(x0,bY,z0, x1,yB,z0, x1,bY,z0);
+  tri(x1,bY,z1, x1,yC,z1, x0,yD,z1); tri(x1,bY,z1, x0,yD,z1, x0,bY,z1);
+  tri(x0,bY,z1, x0,yD,z1, x0,yA,z0); tri(x0,bY,z1, x0,yA,z0, x0,bY,z0);
+  tri(x1,bY,z0, x1,yB,z0, x1,yC,z1); tri(x1,bY,z0, x1,yC,z1, x1,bY,z1);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function rebuild3DMap() {
+  if (!t3.ready) return;
+  const T = window.THREE;
+  dispose3DMap();
+  const d = mapData, th = d.theme;
+  const lp = LIGHT_CFG[d.defaultLighting] || LIGHT_CFG.DAY;
+  t3.scene.background = new T.Color(lp.bg);
+  t3.scene.fog = new T.Fog(lp.fog, 42, 190);
+  t3.hemi.color.setHex(lp.hemiSky);
+  t3.hemi.groundColor.setHex(lp.hemiGnd);
+  t3.hemi.intensity = lp.hemiInt;
+  t3.sun.color.setHex(lp.sun);
+  t3.sun.intensity = lp.sunInt;
+  t3.sun.position.set(lp.sunPos[0], lp.sunPos[1], lp.sunPos[2]);
+
+  const matCache = {};
+  const getMat = (mk) => {
+    if (!matCache[mk]) matCache[mk] = new T.MeshLambertMaterial({ color: getMatColor(mk, th) });
+    return matCache[mk];
+  };
+  const addBox = (w, h, dp, x, y, z, mat) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, dp), mat);
+    m.position.set(x, y, z);
+    t3.mapGroup.add(m);
+    return m;
+  };
+
+  // Subtle base grid
+  const bw = d.bounds.maxX - d.bounds.minX, bd = d.bounds.maxZ - d.bounds.minZ;
+  const grid = new T.GridHelper(Math.max(bw, bd) + 12, Math.round((Math.max(bw, bd) + 12) / 2), 0x3ce8d4, 0x26384a);
+  grid.position.set((d.bounds.minX + d.bounds.maxX) * 0.5, -0.32, (d.bounds.minZ + d.bounds.maxZ) * 0.5);
+  t3.mapGroup.add(grid);
+
+  d.floors.forEach(f => {
+    const fw = Math.max(0.2, +f.w || 1), fd = Math.max(0.2, +f.d || 1), fy = +f.y || 0, fh = Math.max(0.08, +f.h || 0.3);
+    addBox(fw, fh, fd, f.x + fw * 0.5, fy - fh * 0.5, f.z + fd * 0.5, getMat(f.mat || 'stoneFloor'));
+    if (fy > 0.05 && f.solidBase !== false) {
+      addBox(fw - 0.04, fy, fd - 0.04, f.x + fw * 0.5, fy * 0.5 - 0.02, f.z + fd * 0.5, getMat('stoneBase'));
+    }
+  });
+  d.ramps.forEach(r => {
+    const m = new T.Mesh(makeRampGeo(r.x, r.z, r.w, r.d, r.y0 || 0, r.y1 || 0, r.dir || '+z'), getMat(r.mat || 'stoneBase'));
+    t3.mapGroup.add(m);
+  });
+  d.walls.forEach(w => {
+    const ww = Math.max(0.2, +w.w || 1), wd = Math.max(0.2, +w.d || 1), wy = +w.y || 0, wh = Math.max(0.3, +w.h || 4);
+    addBox(ww, wh, wd, w.x + ww * 0.5, wy + wh * 0.5, w.z + wd * 0.5, getMat(w.mat || 'plaster'));
+    if (w.trim !== false && wy < 0.25 && wh >= 2.2) {
+      addBox(ww + 0.08, 0.38, wd + 0.08, w.x + ww * 0.5, wy + 0.19, w.z + wd * 0.5, getMat('stoneBase'));
+    }
+  });
+  d.crates.forEach(c => {
+    const cw = Math.max(0.4, +c.w || 1.6), cd = Math.max(0.4, +c.d || 1.6), cy = +c.y || 0, ch = Math.max(0.4, +c.h || 1.6);
+    addBox(cw, ch, cd, c.x + cw * 0.5, cy + ch * 0.5, c.z + cd * 0.5, getMat(c.mat || 'woodCrate'));
+  });
+  const doorMat = new T.MeshLambertMaterial({ color: 0x2fd0c8, emissive: 0x104a42 });
+  d.doors.forEach(dr => {
+    const dw = Math.max(0.25, +dr.w || 0.4), dd = Math.max(0.25, +dr.d || 4), dy = +dr.y || 0, dh = Math.max(2.2, +dr.h || 3.4);
+    addBox(dw, dh, dd, dr.x + dw * 0.5, dy + dh * 0.5, dr.z + dd * 0.5, doorMat);
+  });
+  d.roofs.forEach(rf => {
+    const rw = Math.max(0.6, +rf.w || 4), rd = Math.max(0.6, +rf.d || 4), ry = +rf.y || 5, rh = Math.max(0.18, +rf.h || 0.35);
+    addBox(rw + 0.2, rh, rd + 0.2, rf.x + rw * 0.5, ry + rh * 0.5, rf.z + rd * 0.5, getMat(rf.mat || 'terracottaRoof'));
+  });
+  const siteMat = new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.26, side: T.DoubleSide, depthWrite: false });
+  const siteEdgeMat = new T.MeshBasicMaterial({ color: 0xffd24c });
+  d.sites.forEach(st => {
+    const sx = st.x + st.w * 0.5, sz = st.z + st.d * 0.5, sy = +st.y || 0;
+    addBox(st.w, 1.4, st.d, sx, sy + 0.72, sz, siteMat);
+    addBox(st.w, 0.08, 0.12, sx, sy + 0.06, st.z, siteEdgeMat);
+    addBox(st.w, 0.08, 0.12, sx, sy + 0.06, st.z + st.d, siteEdgeMat);
+    addBox(0.12, 0.08, st.d, st.x, sy + 0.06, sz, siteEdgeMat);
+    addBox(0.12, 0.08, st.d, st.x + st.w, sy + 0.06, sz, siteEdgeMat);
+  });
+
+  // 1.80m Scale Reference Capsules at Spawns (r128 compatible: cylinder + 2 spheres)
+  const addCap = (arr, colHex) => {
+    const m = new T.MeshLambertMaterial({ color: colHex });
+    arr.forEach(sp => {
+      const grp = new T.Group();
+      const baseY = +sp.y || 0;
+      const body = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 1.16, 10), m);
+      body.position.y = 0.9;
+      const top = new T.Mesh(new T.SphereGeometry(0.32, 10, 8), m); top.position.y = 1.48;
+      const bot = new T.Mesh(new T.SphereGeometry(0.32, 10, 8), m); bot.position.y = 0.32;
+      const nose = new T.Mesh(new T.ConeGeometry(0.14, 0.38, 6), m);
+      nose.rotation.x = -Math.PI * 0.5;
+      nose.position.set(0, 1.48, -0.46);
+      grp.add(body, top, bot, nose);
+      grp.position.set(sp.x, baseY, sp.z);
+      grp.rotation.y = sp.yaw || 0;
+      t3.mapGroup.add(grp);
+    });
+  };
+  addCap(d.spawns.atk, 0x45e394);
+  addCap(d.spawns.def, 0xff6b63);
+  addCap(d.spawns.dm,  0xb388ff);
+
+  // Decor: lanterns, prayer flag cords, grass tint pads
+  const lanMat = new T.MeshBasicMaterial({ color: 0xffcf6e });
+  d.decor.lanterns.forEach(ln => {
+    const m = new T.Mesh(new T.SphereGeometry(0.24, 8, 6), lanMat);
+    m.position.set(ln.x, +ln.y || 3.4, ln.z);
+    t3.mapGroup.add(m);
+  });
+  const flagLineMat = new T.LineBasicMaterial({ color: 0xff9a76 });
+  d.decor.flags.forEach(fl => {
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8, sag = Math.sin(t * Math.PI) * 0.45;
+      pts.push(new T.Vector3(fl.x1 + (fl.x2 - fl.x1) * t, (fl.y1 || 5.2) + ((fl.y2 || 5.2) - (fl.y1 || 5.2)) * t - sag, fl.z1 + (fl.z2 - fl.z1) * t));
+    }
+    const g = new T.BufferGeometry().setFromPoints(pts);
+    t3.mapGroup.add(new T.Line(g, flagLineMat));
+  });
+  const grassMat = new T.MeshBasicMaterial({ color: 0x6ea654, transparent: true, opacity: 0.25 });
+  d.decor.grassZones.forEach(gz => {
+    addBox(gz.w, 0.04, gz.d, gz.x + gz.w * 0.5, (+gz.y || 0) + 0.03, gz.z + gz.d * 0.5, grassMat);
+  });
+}
+
+function reset3DCam() {
+  const b = mapData.bounds;
+  t3.tx = (b.minX + b.maxX) * 0.5;
+  t3.tz = (b.minZ + b.maxZ) * 0.5;
+  t3.ty = 1.0;
+  t3.yaw = 0.55;
+  t3.pitch = 0.62;
+  t3.dist = Math.max(30, Math.max(b.maxX - b.minX, b.maxZ - b.minZ) * 1.05);
+  setFpMode(false);
+}
+
+function setFpMode(on) {
+  t3.fpMode = on;
+  $('btn3dFp').classList.toggle('act', on);
+  $('fpPad').classList.toggle('show', on && viewMode === '3d');
+  if (on) {
+    const sel = getObj(selection);
+    const sp = (selection && selection.col === 'spawns' && sel) ? sel : (mapData.spawns.atk[0] || { x: 0, z: 12, y: 0, yaw: 0 });
+    t3.fpX = sp.x; t3.fpZ = sp.z; t3.fpY = (+sp.y || 0) + 1.6;
+    t3.fpYaw = sp.yaw || 0; t3.fpPitch = 0;
+  }
+}
+
+let last3dT = performance.now();
+function loop3D(now) {
+  if (viewMode !== '3d' || !t3.ready) return;
+  const dt = Math.min(0.05, (now - last3dT) * 0.001); last3dT = now;
+
+  if (t3.fpMode) {
+    const spd = 8.5 * dt;
+    const fx = -Math.sin(t3.fpYaw), fz = -Math.cos(t3.fpYaw);
+    const rx = Math.cos(t3.fpYaw), rz = -Math.sin(t3.fpYaw);
+    if (t3.mv.f) { t3.fpX += fx * spd; t3.fpZ += fz * spd; }
+    if (t3.mv.b) { t3.fpX -= fx * spd; t3.fpZ -= fz * spd; }
+    if (t3.mv.r) { t3.fpX += rx * spd; t3.fpZ += rz * spd; }
+    if (t3.mv.l) { t3.fpX -= rx * spd; t3.fpZ -= rz * spd; }
+    t3.camera.position.set(t3.fpX, t3.fpY, t3.fpZ);
+    t3.camera.rotation.order = 'YXZ';
+    t3.camera.rotation.set(t3.fpPitch, t3.fpYaw, 0);
+  } else {
+    const cx = t3.tx + Math.sin(t3.yaw) * Math.cos(t3.pitch) * t3.dist;
+    const cy = t3.ty + Math.sin(t3.pitch) * t3.dist;
+    const cz = t3.tz + Math.cos(t3.yaw) * Math.cos(t3.pitch) * t3.dist;
+    t3.camera.position.set(cx, cy, cz);
+    t3.camera.lookAt(t3.tx, t3.ty, t3.tz);
+  }
+  t3.renderer.render(t3.scene, t3.camera);
+  t3.raf = requestAnimationFrame(loop3D);
+}
+
+// 3D Touch/Mouse Orbit Controls
+p3cv.addEventListener('contextmenu', e => e.preventDefault());
+p3cv.addEventListener('pointerdown', e => {
+  p3cv.setPointerCapture(e.pointerId);
+  t3.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (t3.ptrs.size === 2) {
+    const ps = Array.from(t3.ptrs.values());
+    t3.pinch = { dist: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, mx: (ps[0].x + ps[1].x) * 0.5, my: (ps[0].y + ps[1].y) * 0.5, d: t3.dist, tx: t3.tx, tz: t3.tz };
+    t3.drag = null; return;
+  }
+  t3.drag = { x: e.clientX, y: e.clientY, pan: e.button === 1 || e.button === 2, yaw: t3.yaw, pitch: t3.pitch, fpYaw: t3.fpYaw, fpPitch: t3.fpPitch, tx: t3.tx, tz: t3.tz };
+});
+p3cv.addEventListener('pointermove', e => {
+  if (!t3.ptrs.has(e.pointerId)) return;
+  t3.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (t3.pinch && t3.ptrs.size >= 2) {
+    const ps = Array.from(t3.ptrs.values());
+    const dist = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1;
+    t3.dist = clamp(t3.pinch.d * (t3.pinch.dist / dist), 8, 130);
+    const mx = (ps[0].x + ps[1].x) * 0.5, my = (ps[0].y + ps[1].y) * 0.5;
+    const dx = (mx - t3.pinch.mx) * (t3.dist * 0.0018), dy = (my - t3.pinch.my) * (t3.dist * 0.0018);
+    const rx = Math.cos(t3.yaw), rz = -Math.sin(t3.yaw);
+    const fx = -Math.sin(t3.yaw), fz = -Math.cos(t3.yaw);
+    t3.tx = t3.pinch.tx - rx * dx + fx * dy;
+    t3.tz = t3.pinch.tz - rz * dx + fz * dy;
+    return;
+  }
+  if (!t3.drag) return;
+  const dx = e.clientX - t3.drag.x, dy = e.clientY - t3.drag.y;
+  if (t3.fpMode) {
+    t3.fpYaw = t3.drag.fpYaw - dx * 0.0055;
+    t3.fpPitch = clamp(t3.drag.fpPitch - dy * 0.0045, -1.2, 1.2);
+  } else if (t3.drag.pan) {
+    const s = t3.dist * 0.0018;
+    const rx = Math.cos(t3.yaw), rz = -Math.sin(t3.yaw);
+    const fx = -Math.sin(t3.yaw), fz = -Math.cos(t3.yaw);
+    t3.tx = t3.drag.tx - rx * dx * s + fx * dy * s;
+    t3.tz = t3.drag.tz - rz * dx * s + fz * dy * s;
+  } else {
+    t3.yaw = t3.drag.yaw - dx * 0.007;
+    t3.pitch = clamp(t3.drag.pitch + dy * 0.006, 0.12, 1.48);
+  }
+});
+const end3d = e => { t3.ptrs.delete(e.pointerId); if (t3.ptrs.size < 2) t3.pinch = null; if (t3.ptrs.size === 0) t3.drag = null; };
+p3cv.addEventListener('pointerup', end3d);
+p3cv.addEventListener('pointercancel', end3d);
+p3cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  t3.dist = clamp(t3.dist * (e.deltaY > 0 ? 1.12 : 0.89), 8, 130);
+}, { passive: false });
+
+document.querySelectorAll('#fpPad button').forEach(btn => {
+  const k = btn.dataset.mv;
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); t3.mv[k] = true; });
+  btn.addEventListener('pointerup', () => t3.mv[k] = false);
+  btn.addEventListener('pointercancel', () => t3.mv[k] = false);
+  btn.addEventListener('pointerleave', () => t3.mv[k] = false);
+});
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('act', b.dataset.view === mode));
+  vp.classList.toggle('mode3d', mode === '3d');
+  if (mode === '3d') {
+    init3D();
+    rebuild3DMap();
+    last3dT = performance.now();
+    t3.raf = requestAnimationFrame(loop3D);
+    $('fpPad').classList.toggle('show', t3.fpMode);
+  } else {
+    dispose3D();
+    requestDraw();
+  }
+}
+
+// =========================================================================
+// 10. UI WIRING, MODALS, TEMPLATES, IMPORT/EXPORT & PLAYTEST
+// =========================================================================
+function closePopovers() { $('decorPop').classList.remove('open'); }
+function setTool(tl) {
+  activeTool = tl;
+  document.querySelectorAll('#toolRail .tl-btn').forEach(b => b.classList.toggle('act', b.dataset.tool === tl));
+  if (tl === 'decor') $('decorPop').classList.toggle('open');
+  else closePopovers();
+}
+document.querySelectorAll('#toolRail .tl-btn').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelectorAll('#decorPop .dp-btn').forEach(b => b.addEventListener('click', () => {
+  decorType = b.dataset.decor;
+  document.querySelectorAll('#decorPop .dp-btn').forEach(x => x.classList.toggle('act', x.dataset.decor === decorType));
+  activeTool = 'decor';
+  closePopovers();
+  toast(`Decor: ${b.textContent.trim()}`);
+}));
+
+document.querySelectorAll('#layerSeg button').forEach(b => b.addEventListener('click', () => {
+  layerFilter = b.dataset.layer;
+  document.querySelectorAll('#layerSeg button').forEach(x => x.classList.toggle('act', x.dataset.layer === layerFilter));
+  requestDraw();
+}));
+document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => setViewMode(b.dataset.view)));
+
+$('btnUndo').addEventListener('click', undo);
+$('btnRedo').addEventListener('click', redo);
+$('btnSnap').addEventListener('click', () => {
+  snap = snap === 1.0 ? 0.5 : 1.0;
+  $('btnSnap').textContent = `SNAP: ${snap.toFixed(1)}m`;
+  renderProps();
+});
+$('btnValidate').addEventListener('click', () => {
+  const open = $('valPanel').classList.contains('open');
+  if (open) $('valPanel').classList.remove('open'); else runValidation(true);
+});
+$('btnValClose').addEventListener('click', () => $('valPanel').classList.remove('open'));
+$('btnPropClose').addEventListener('click', () => { selection = null; renderProps(); requestDraw(); });
+$('btnDup').addEventListener('click', duplicateSelected);
+$('btnDel').addEventListener('click', deleteSelected);
+$('btn3dReset').addEventListener('click', reset3DCam);
+$('btn3dFp').addEventListener('click', () => setFpMode(!t3.fpMode));
+
+// Modal close helpers
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
+document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); }));
+
+// Map Settings modal
+$('btnSettings').addEventListener('click', () => {
+  $('setId').value = mapData.id;
+  $('setName').value = mapData.name;
+  $('setSubtitle').value = mapData.subtitle || '';
+  $('setTheme').value = mapData.theme;
+  $('setLight').value = mapData.defaultLighting;
+  $('setMinX').value = mapData.bounds.minX;
+  $('setMaxX').value = mapData.bounds.maxX;
+  $('setMinZ').value = mapData.bounds.minZ;
+  $('setMaxZ').value = mapData.bounds.maxZ;
+  $('settingsModal').classList.add('open');
+});
+$('btnSaveSettings').addEventListener('click', () => {
+  const minX = Number($('setMinX').value), maxX = Number($('setMaxX').value);
+  const minZ = Number($('setMinZ').value), maxZ = Number($('setMaxZ').value);
+  if (![minX,maxX,minZ,maxZ].every(Number.isFinite) || maxX - minX < 12 || maxZ - minZ < 12) {
+    toast('Bounds span must be >= 12m'); return;
+  }
+  mapData.id = String($('setId').value || 'custom_map').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'custom_map';
+  mapData.name = $('setName').value.trim() || mapData.id;
+  mapData.subtitle = $('setSubtitle').value.trim();
+  mapData.theme = $('setTheme').value;
+  mapData.defaultLighting = $('setLight').value;
+  mapData.bounds = { minX: Math.round(minX), maxX: Math.round(maxX), minZ: Math.round(minZ), maxZ: Math.round(maxZ) };
+  $('settingsModal').classList.remove('open');
+  afterMapChange(true);
+  toast('Map settings saved');
+});
+
+// FILE / JSON modal
+$('btnFile').addEventListener('click', () => {
+  $('jsonErr').style.display = 'none';
+  $('fileModal').classList.add('open');
+});
+function loadNewMap(data, label) {
+  mapData = ensureMapShape(clone(data));
+  selection = null;
+  history = []; histIdx = -1;
+  afterMapChange(true);
+  fitCameraToBounds();
+  $('fileModal').classList.remove('open');
+  toast(`Loaded ${label}`);
+}
+$('tplBlank').addEventListener('click', () => loadNewMap(tplBlankGrid(), 'Blank Grid'));
+$('tplComp').addEventListener('click', () => loadNewMap(tplTwoSiteStarter(), '2-Site Starter'));
+$('tplBazaar').addEventListener('click', async () => {
+  try {
+    const res = await fetch('./maps/bazaar.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const v = validateSchemaStrict(json);
+    if (!v.ok) throw new Error(v.error);
+    loadNewMap(json, 'Bazaar (Remix)');
+  } catch (e) {
+    toast('Failed to load bazaar.json: ' + e.message, 3200);
+  }
+});
+
+$('btnCopyJson').addEventListener('click', async () => {
+  const txt = JSON.stringify(mapData, null, 2);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(txt);
+      toast('JSON copied to clipboard');
+      return;
+    }
+  } catch (_) {}
+  const ta = $('jsonTa'); ta.value = txt; ta.focus(); ta.select();
+  try { document.execCommand('copy'); toast('JSON copied'); } catch (_) { toast('Select & copy from box'); }
+});
+$('btnDownloadJson').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(mapData, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${mapData.id || 'custom_map'}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast(`Downloaded ${a.download}`);
+});
+function importJsonString(raw) {
+  const errEl = $('jsonErr'); errEl.style.display = 'none';
+  try {
+    const parsed = JSON.parse(raw);
+    const v = validateSchemaStrict(parsed);
+    if (!v.ok) throw new Error(v.error);
+    loadNewMap(parsed, parsed.name || parsed.id);
+  } catch (e) {
+    errEl.textContent = 'Import error: ' + (e.message || 'Invalid JSON');
+    errEl.style.display = 'block';
+  }
+}
+$('btnImportText').addEventListener('click', () => importJsonString($('jsonTa').value));
+$('btnPickFile').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => importJsonString(String(rd.result || ''));
+  rd.readAsText(f);
+  e.target.value = '';
+});
+
+// 1-Tap PLAYTEST
+$('btnPlaytest').addEventListener('click', () => {
+  const { errs } = runValidation(false);
+  if (errs > 0) {
+    if (!confirm(`This map has ${errs} critical validation error(s). Playtest draft anyway?`)) {
+      runValidation(true);
+      return;
+    }
+  }
+  saveNow();
+  location.href = './index.html?map=draft';
+});
+
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.code === 'Space') { spacePan = true; return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
+  if (viewMode === '3d' && t3.fpMode) {
+    const k = e.key.toLowerCase();
+    if (k === 'w') t3.mv.f = true; if (k === 's') t3.mv.b = true;
+    if (k === 'a') t3.mv.l = true; if (k === 'd') t3.mv.r = true;
+    return;
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') { if (selection) { e.preventDefault(); deleteSelected(); } return; }
+  if (e.key === 'Escape') { selection = null; closePopovers(); renderProps(); requestDraw(); return; }
+  if (selection && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    const o = getObj(selection); if (!o) return;
+    e.preventDefault();
+    const dx = e.key === 'ArrowLeft' ? -snap : (e.key === 'ArrowRight' ? snap : 0);
+    const dz = e.key === 'ArrowUp' ? -snap : (e.key === 'ArrowDown' ? snap : 0);
+    if (selection.col === 'decor' && selection.sub === 'flags') {
+      o.x1 = r2(o.x1 + dx); o.z1 = r2(o.z1 + dz); o.x2 = r2(o.x2 + dx); o.z2 = r2(o.z2 + dz);
+    } else { o.x = r2(o.x + dx); o.z = r2(o.z + dz); }
+    afterMapChange(true);
+    return;
+  }
+  const toolKeys = { v:'select', w:'wall', f:'floor', r:'ramp', c:'crate', b:'door', s:'spawn', e:'erase' };
+  const tk = toolKeys[e.key.toLowerCase()];
+  if (tk) setTool(tk);
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') spacePan = false;
+  const k = e.key.toLowerCase();
+  if (k === 'w') t3.mv.f = false; if (k === 's') t3.mv.b = false;
+  if (k === 'a') t3.mv.l = false; if (k === 'd') t3.mv.r = false;
+});
+
+// =========================================================================
+// 11. BOOT (RESTORE DRAFT FROM localStorage OR LOAD 2-SITE STARTER)
+// =========================================================================
+function boot() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (validateSchemaStrict(parsed).ok) {
+        mapData = ensureMapShape(parsed);
+        toast('Restored last draft');
+      }
+    }
+  } catch (_) {}
+  if (!mapData) mapData = ensureMapShape(tplTwoSiteStarter());
+
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  pushHistory();
+  $('mapNameLbl').textContent = mapData.name || mapData.id;
+  fitCameraToBounds();
+  runValidation(false);
+}
+boot();
+})();
+</script>
+</body>
+</html>

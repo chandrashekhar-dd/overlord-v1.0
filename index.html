@@ -309,6 +309,15 @@ body.in-lobby #leftCol{top:calc(46px + env(safe-area-inset-top));z-index:12}
 .map-chip.act small{color:#b7f7ec}
 .map-chip.draft{border-color:rgba(255,210,76,.48);color:#ffe27a}
 .map-chip.draft.act{background:rgba(82,62,18,.78);border-color:#ffd24c;color:#fff0a8;box-shadow:0 0 10px rgba(255,210,76,.22)}
+.map-chip.custom{border-color:rgba(60,232,212,.4);color:#c2fff7}
+.map-chip.custom.act{background:rgba(20,76,70,.78);border-color:#58ffe8;color:#e6fffc;box-shadow:0 0 10px rgba(88,255,232,.24)}
+.map-chip-wrap{display:inline-flex;align-items:stretch;border-radius:7px;overflow:hidden;border:1px solid rgba(60,232,212,.38);background:rgba(10,18,26,.82)}
+.map-chip-wrap.draft{border-color:rgba(255,210,76,.48)}
+.map-chip-wrap .map-chip{border:none;border-radius:0;background:transparent;padding-right:7px}
+.map-chip-wrap .map-chip.act{box-shadow:none}
+.map-del-btn{display:inline-flex;align-items:center;justify-content:center;padding:0 7px;border:none;border-left:1px solid rgba(255,94,87,.35);background:rgba(128,28,28,.62);color:#ffb0aa;font:900 9.5px system-ui;cursor:pointer;line-height:1;transition:background .12s}
+.map-del-btn:hover{background:rgba(176,38,38,.85);color:#fff}
+.map-del-btn:disabled{opacity:.4;cursor:default}
 .map-chip:disabled{opacity:.48;cursor:default}
 .ed-back-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(82,62,18,.82);border:1px solid rgba(255,210,76,.65);color:#ffe27a;border-radius:6px;padding:4px 8px;font:800 9.5px system-ui;letter-spacing:.5px;cursor:pointer;white-space:nowrap;text-decoration:none}
 .ed-back-btn:hover{background:rgba(110,82,22,.9);color:#fff6c4}
@@ -1180,11 +1189,15 @@ const DEFAULT_MAP_REGISTRY = [
   { id: 'haven', name: 'HAVEN', subtitle: '3-Site Alpine', builtin: true, theme: 'alpine', defaultLighting: 'DAY', sites: 3 },
   { id: 'bazaar', name: 'BAZAAR', subtitle: '2-Site Desert Courtyard', url: './maps/bazaar.json', theme: 'desert', defaultLighting: 'GOLDEN', sites: 2 }
 ];
+const DRAFT_MAP_KEY = 'ovl_editor_draft_map';
+const CUSTOM_MAPS_KEY = 'ovl_custom_maps';
+const builtinMapIds = new Set(['haven', 'bazaar']);
 let mapRegistry = DEFAULT_MAP_REGISTRY.slice();
 const loadedMapJsonCache = Object.create(null);
 const themeMatCache = Object.create(null);
 let activeMapId = 'haven';
 let activeMapJson = null;
+let activeMapJsonStr = '';
 let mapLoading = false;
 let mapOwnedTextures = [];
 let mapOwnedMaterials = [];
@@ -1192,7 +1205,7 @@ let mapRoot = null;
 let MAP_SYS = null, MAP_GD = null;
 let activeMapMeta = {
   id: 'haven', name: 'HAVEN', subtitle: '3-Site Alpine', theme: 'alpine',
-  defaultLighting: 'DAY', isBuiltin: true, isDraft: false, gridBased: true,
+  defaultLighting: 'DAY', isBuiltin: true, isDraft: false, isCustom: false, gridBased: true,
   buyAtkZ: null, buyDefZ: null, callouts: [], lobbyCam: null,
   hasGarageDoor: true, hasRelay: true
 };
@@ -5353,6 +5366,7 @@ function buildHavenMap(opts = {}) {
   if (opts.dispose !== false) disposeActiveMap();
   activeMapId = 'haven';
   activeMapJson = null;
+  activeMapJsonStr = '';
   MAP_MIN_X = HAVEN_BOUNDS.minX; MAP_MAX_X = HAVEN_BOUNDS.maxX;
   MAP_MIN_Z = HAVEN_BOUNDS.minZ; MAP_MAX_Z = HAVEN_BOUNDS.maxZ;
   MAP_W = HAVEN_BOUNDS.w; MAP_D = HAVEN_BOUNDS.d; HALF_W = HAVEN_BOUNDS.halfW; HALF_D = HAVEN_BOUNDS.halfD;
@@ -5406,6 +5420,7 @@ function buildMapFromJson(mapData, opts = {}) {
   const defLight = (typeof mapData.defaultLighting === 'string' ? mapData.defaultLighting : 'DAY').toLowerCase();
   const safeLight = LIGHT_PRESETS[defLight] ? defLight : 'day';
   const isDraft = !!opts.isDraft;
+  const isCustom = !isDraft && (!!opts.isCustom || !isProtectedMapId(mapData.id));
 
   MAP_MIN_X = Math.floor(b.minX); MAP_MAX_X = Math.ceil(b.maxX);
   MAP_MIN_Z = Math.floor(b.minZ); MAP_MAX_Z = Math.ceil(b.maxZ);
@@ -5415,6 +5430,7 @@ function buildMapFromJson(mapData, opts = {}) {
 
   activeMapId = isDraft ? 'draft' : String(mapData.id || 'custom').toLowerCase();
   activeMapJson = mapData;
+  try { activeMapJsonStr = JSON.stringify(mapData); } catch (_) { activeMapJsonStr = ''; }
   activeMapMeta = {
     id: activeMapId,
     name: String(mapData.name || activeMapId).toUpperCase(),
@@ -5423,6 +5439,7 @@ function buildMapFromJson(mapData, opts = {}) {
     defaultLighting: safeLight.toUpperCase(),
     isBuiltin: false,
     isDraft,
+    isCustom,
     gridBased: false,
     buyAtkZ: null,
     buyDefZ: null,
@@ -5675,9 +5692,31 @@ async function fetchMapJsonById(mapId) {
   return json;
 }
 
+function isProtectedMapId(mapId) {
+  const id = String(mapId || '').trim().toLowerCase();
+  if (!id || id === 'haven' || id === 'bazaar') return true;
+  if (builtinMapIds.has(id)) return true;
+  return mapRegistry.some(m => m && String(m.id || '').toLowerCase() === id);
+}
+
+async function loadMapRegistry() {
+  try {
+    const res = await fetch('./maps/registry.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (!json || !Array.isArray(json.maps) || !json.maps.length) return;
+    mapRegistry = json.maps.map(m => {
+      const id = String(m.id || '').trim().toLowerCase();
+      if (id) builtinMapIds.add(id);
+      return Object.assign({}, m, { id, builtin: true });
+    });
+    if (typeof renderLobby === 'function' && menu) renderLobby();
+  } catch (_) {}
+}
+
 function getDraftMapFromStorage() {
   try {
-    const raw = localStorage.getItem('ovl_editor_draft_map');
+    const raw = localStorage.getItem(DRAFT_MAP_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     const v = validateMapJson(parsed);
@@ -5686,6 +5725,53 @@ function getDraftMapFromStorage() {
   } catch (e) {
     return { invalid: true, error: e.message || 'Invalid JSON' };
   }
+}
+
+function getCustomMapsFromStorage() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_MAPS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(m => {
+      if (!m || !validateMapJson(m).ok) return false;
+      const id = String(m.id || '').trim().toLowerCase();
+      return id && id !== 'draft' && !isProtectedMapId(id);
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
+function deleteCustomMap(mapId) {
+  const id = String(mapId || '').trim().toLowerCase();
+  // Hard protection guard: official built-in maps can never be deleted
+  if (!id || isProtectedMapId(id)) {
+    if (typeof showGfxToast === 'function') showGfxToast('Built-in maps cannot be deleted', 2400);
+    return false;
+  }
+  const wasActive = (activeMapId === id);
+  if (id === 'draft') {
+    try { localStorage.removeItem(DRAFT_MAP_KEY); } catch (_) {}
+    if (typeof showGfxToast === 'function') showGfxToast('Deleted CUSTOM DRAFT', 2000);
+  } else {
+    const list = getCustomMapsFromStorage();
+    const found = list.find(m => String(m.id || '').toLowerCase() === id);
+    if (!found) return false;
+    const next = list.filter(m => String(m.id || '').toLowerCase() !== id);
+    try { localStorage.setItem(CUSTOM_MAPS_KEY, JSON.stringify(next)); } catch (_) {}
+    if (typeof showGfxToast === 'function') showGfxToast('Deleted ' + String(found.name || id).toUpperCase(), 2000);
+  }
+  if (wasActive) {
+    loadMap('haven').then(() => { if (typeof NET !== 'undefined' && NET.role === 'host') hostPushLobby(); });
+  } else if (typeof renderLobby === 'function' && menu) {
+    renderLobby();
+  }
+  return true;
+}
+
+function loadMap(mapId, opts = {}) {
+  return switchMapById(mapId, opts);
 }
 
 async function switchMapById(mapId, opts = {}) {
@@ -5704,7 +5790,7 @@ async function switchMapById(mapId, opts = {}) {
       if (typeof renderLobby === 'function' && menu) renderLobby();
       return { ok: false, error: 'Missing or invalid draft map' };
     }
-    const r = buildMapFromJson(data, { isDraft: true });
+    const r = buildMapFromJson(data, { isDraft: true, isCustom: true });
     if (!r.ok) {
       if (typeof showGfxToast === 'function') showGfxToast('Draft invalid: ' + r.error, 3400);
       if (activeMapId !== 'haven') buildHavenMap();
@@ -5714,11 +5800,25 @@ async function switchMapById(mapId, opts = {}) {
     return r;
   }
   if (activeMapId === id && !opts.force && !opts.mapJson) return { ok: true, id };
+  const localCustom = !opts.mapJson && !isProtectedMapId(id)
+    ? getCustomMapsFromStorage().find(m => String(m.id || '').toLowerCase() === id)
+    : null;
+  if (localCustom) {
+    const r = buildMapFromJson(localCustom, { isDraft: false, isCustom: true });
+    if (!r.ok) {
+      if (typeof showGfxToast === 'function') showGfxToast('Custom map invalid: ' + r.error, 3200);
+      if (activeMapId !== 'haven') buildHavenMap();
+      return r;
+    }
+    if (typeof showGfxToast === 'function' && !opts.silent) showGfxToast('Loaded ' + activeMapMeta.name, 2000);
+    if (typeof renderLobby === 'function' && menu) renderLobby();
+    return r;
+  }
   mapLoading = true;
   if (typeof renderLobby === 'function' && menu) renderLobby();
   try {
     const json = opts.mapJson || await fetchMapJsonById(id);
-    const r = buildMapFromJson(json, { isDraft: false });
+    const r = buildMapFromJson(json, { isDraft: false, isCustom: !isProtectedMapId(id) });
     if (!r.ok) throw new Error(r.error);
     if (typeof showGfxToast === 'function' && !opts.silent) showGfxToast('Loaded ' + activeMapMeta.name, 2000);
     return r;
@@ -9626,9 +9726,10 @@ function pickBalancedTeam(pref) {
   return c0 <= c1 ? 0 : 1;
 }
 function getNetMapPayload() {
-  return activeMapId === 'draft' && activeMapJson
-    ? { mapId: 'draft', mapJson: activeMapJson }
-    : { mapId: activeMapId };
+  if (activeMapJson && (activeMapId === 'draft' || activeMapMeta.isCustom || !isProtectedMapId(activeMapId))) {
+    return { mapId: activeMapId, mapJson: activeMapJson };
+  }
+  return { mapId: activeMapId };
 }
 function hostPushLobby(skipRender = false) {
   if (NET.role !== 'host') return;
@@ -9958,14 +10059,24 @@ function handleClientMsg(msg) {
     curMode = msg.mode; NET.players = msg.players; NET.bots = msg.bots;
     const me = NET.players.find(p => p.id === myId);
     if (me) myTeam = me.team;
-    if (msg.mapId && (msg.mapId !== activeMapId || msg.mapId === 'draft')) {
-      switchMapById(msg.mapId, { mapJson: msg.mapJson || null, silent: true });
+    if (msg.mapId) {
+      let incomingDiff = false;
+      if (msg.mapJson) {
+        try { incomingDiff = (JSON.stringify(msg.mapJson) !== activeMapJsonStr); } catch (_) { incomingDiff = true; }
+      }
+      if (msg.mapId !== activeMapId || incomingDiff) {
+        switchMapById(msg.mapId, { mapJson: msg.mapJson || null, silent: true });
+      }
     }
     renderLobby();
   } else if (msg.t === 'startMatch') {
     curMode = msg.mode;
     const targetMap = msg.mapId || 'haven';
-    if (targetMap !== activeMapId || (targetMap === 'draft' && msg.mapJson)) {
+    let incomingDiff = false;
+    if (msg.mapJson) {
+      try { incomingDiff = (JSON.stringify(msg.mapJson) !== activeMapJsonStr); } catch (_) { incomingDiff = true; }
+    }
+    if (targetMap !== activeMapId || incomingDiff) {
       switchMapById(targetMap, { mapJson: msg.mapJson || null, silent: true }).then(() => {
         initMatchFromRoster(msg.roster, msg.attackTeam, msg.spawns, msg.coreCarrierId, msg.weapons || null);
       });
@@ -10235,16 +10346,47 @@ function renderLobby() {
     `<button class="m-tab ${curMode === md.id ? 'act' : ''}" data-mode="${md.id}" ${canSwitchMode ? '' : 'disabled'}>${md.label}</button>`
   ).join('')}</div>`;
   const _draftInfo = getDraftMapFromStorage();
-  const _mapEntries = mapRegistry.slice();
-  if (_draftInfo && !_draftInfo.invalid) {
-    _mapEntries.push({ id: 'draft', name: 'CUSTOM DRAFT', subtitle: (_draftInfo.data.name || 'Editor Draft'), isDraft: true });
+  const _hasLocalDraft = !!(_draftInfo && !_draftInfo.invalid);
+  const _customMaps = getCustomMapsFromStorage();
+  const _mapEntries = mapRegistry.map(mp => Object.assign({}, mp, { isBuiltin: true, canDelete: false }));
+  _customMaps.forEach(cm => {
+    const cid = String(cm.id || '').toLowerCase();
+    if (!cid || isProtectedMapId(cid)) return;
+    _mapEntries.push({
+      id: cid,
+      name: String(cm.name || cid).toUpperCase(),
+      subtitle: cm.subtitle || (cm.sites.length + '-Site Custom'),
+      sites: cm.sites.length,
+      isCustom: true,
+      canDelete: true
+    });
+  });
+  if (activeMapId && activeMapId !== 'draft' && !isProtectedMapId(activeMapId) && activeMapJson && !_mapEntries.some(e => e.id === activeMapId)) {
+    _mapEntries.push({
+      id: activeMapId,
+      name: String(activeMapJson.name || activeMapId).toUpperCase(),
+      subtitle: activeMapJson.subtitle || 'Host Custom Map',
+      sites: Array.isArray(activeMapJson.sites) ? activeMapJson.sites.length : 0,
+      isCustom: true,
+      canDelete: false
+    });
+  }
+  if (_hasLocalDraft) {
+    _mapEntries.push({ id: 'draft', name: 'CUSTOM DRAFT', subtitle: (_draftInfo.data.name || 'Editor Draft'), isDraft: true, canDelete: true });
   } else if (activeMapId === 'draft' && activeMapJson) {
-    _mapEntries.push({ id: 'draft', name: 'CUSTOM DRAFT', subtitle: (activeMapJson.name || 'Host Draft'), isDraft: true });
+    _mapEntries.push({ id: 'draft', name: 'CUSTOM DRAFT', subtitle: (activeMapJson.name || 'Host Draft'), isDraft: true, canDelete: false });
   }
   const mapsHtml = `<div class="lob-maps"><span class="map-lbl">MAP</span>${_mapEntries.map(mp => {
     const sub = mp.sites ? (mp.sites + '-SITE') : (mp.isDraft ? 'DRAFT' : '');
-    const cls = 'map-chip' + (activeMapId === mp.id ? ' act' : '') + (mp.isDraft ? ' draft' : '');
-    return `<button class="${cls}" data-map="${escHtml(mp.id)}" ${(!canSwitchMode || mapLoading) ? 'disabled' : ''}>${escHtml(mp.name)}${sub ? ` <small>(${escHtml(sub)})</small>` : ''}</button>`;
+    const isAct = activeMapId === mp.id;
+    const isUser = !mp.isBuiltin && (mp.isCustom || mp.isDraft);
+    const cls = 'map-chip' + (isAct ? ' act' : '') + (mp.isDraft ? ' draft' : '') + (mp.isCustom ? ' custom' : '');
+    const chipBtn = `<button class="${cls}" data-map="${escHtml(mp.id)}" ${(!canSwitchMode || mapLoading) ? 'disabled' : ''}>${escHtml(mp.name)}${sub ? ` <small>(${escHtml(sub)})</small>` : ''}</button>`;
+    if (isUser && mp.canDelete && !isProtectedMapId(mp.id)) {
+      const wrapCls = 'map-chip-wrap' + (mp.isDraft ? ' draft' : '') + (isAct ? ' act' : '');
+      return `<span class="${wrapCls}">${chipBtn}<button class="map-del-btn" data-del-map="${escHtml(mp.id)}" data-del-name="${escHtml(mp.name)}" title="Delete ${escHtml(mp.name)}" aria-label="Delete ${escHtml(mp.name)}" ${(!canSwitchMode || mapLoading) ? 'disabled' : ''}>DEL</button></span>`;
+    }
+    return chipBtn;
   }).join('')}<a class="map-chip ed-link" href="./editor.html" title="Open Tactical Map Studio">MAP EDITOR</a></div>`;
 
   // 3) Ability Strip (hidden/disabled in Deathmatch!)
@@ -10410,6 +10552,15 @@ function renderLobby() {
     const mid = b.dataset.map;
     if (!mid || mid === activeMapId) return;
     switchMapById(mid).then(() => { if (isHost) hostPushLobby(); });
+  });
+  L.querySelectorAll('[data-del-map]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if (!canSwitchMode || mapLoading) return;
+    const mid = b.dataset.delMap;
+    const mname = b.dataset.delName || mid;
+    if (!mid || isProtectedMapId(mid)) return;
+    if (!confirm(`Delete '${mname}'? This cannot be undone.`)) return;
+    deleteCustomMap(mid);
   });
   L.querySelectorAll('.m-tab').forEach(b => b.onclick = () => {
     if (!canSwitchMode) return;
@@ -14459,6 +14610,7 @@ try { if (R.compile) { R.compile(S, C); R.compile(vmScene, vmCam); } } catch (_)
 invalidateStaticShadows();
 LOADER.shadersDone = true;
 LOADER.update('Loading 3D assets…');
+loadMapRegistry();
 if (urlRoomCode) { netTab = 'online'; joinCodeInput = urlRoomCode; NET.status = 'Invite detected (' + urlRoomCode + ') — pick your name, team & tap JOIN ROOM'; }
 if (urlMapParam && urlMapParam !== 'haven') {
   switchMapById(urlMapParam);

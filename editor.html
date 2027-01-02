@@ -55,6 +55,12 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   border-bottom:1px solid var(--line);
   z-index:40;
 }
+.tb-left{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:4px;
+  padding-right:5px;
+  border-right:1px solid var(--line);
+}
 .tb-scroll{
   flex:1 1 auto;min-width:0;
   display:flex;align-items:center;gap:4px;
@@ -67,43 +73,60 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .tb-pinned{
   flex:0 0 auto;
   display:flex;align-items:center;gap:4px;
-  padding-left:6px;
+  padding-left:5px;
   border-left:1px solid var(--line);
   background:linear-gradient(90deg,rgba(12,20,30,0.92),#0c141e 12%);
 }
 .tb-sep{width:1px;height:18px;background:var(--line);flex:0 0 1px;margin:0 1px}
 .tb-btn{
-  flex:0 0 auto;height:28px;padding:0 8px;
-  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  flex:0 0 auto;height:28px;padding:0 7px;
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
   background:rgba(255,255,255,.06);
   border:1px solid var(--line);border-radius:6px;
-  color:#d2e2ee;font-size:10px;font-weight:800;letter-spacing:.35px;
+  color:#d2e2ee;font-size:9.8px;font-weight:800;letter-spacing:.3px;
   cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s;
 }
 .tb-btn:active{transform:scale(.96)}
+.tb-btn.exit{
+  background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22);
+  color:#eef6fc;padding:0 8px;
+}
+.tb-btn.exit:hover{background:rgba(255,94,87,.22);border-color:rgba(255,94,87,.65);color:#ffd2cf}
 .tb-btn.act{background:var(--accBg);border-color:var(--acc);color:#c2fff7}
 .tb-btn.zones-on{background:rgba(130,96,20,.65);border-color:var(--gold);color:#ffea9e}
 .tb-btn.gold{background:rgba(92,70,18,.72);border-color:rgba(255,210,76,.65);color:#ffe896}
 .tb-btn.play{
   background:linear-gradient(135deg,#1ec4b0,#0f8076);
   border-color:#70fff1;color:#041e1b;
-  font-weight:900;letter-spacing:.55px;padding:0 11px;
+  font-weight:900;letter-spacing:.5px;padding:0 10px;
   box-shadow:0 0 12px rgba(60,232,212,.32);
 }
-.tb-btn.icon{width:28px;padding:0;font-size:13px}
+.tb-btn.icon{width:26px;padding:0;font-size:13px}
 .tb-btn:disabled{opacity:.32;pointer-events:none}
 .tb-brand{
   display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
-  height:28px;padding:0 7px;border-radius:6px;
+  height:28px;padding:0 6px;border-radius:6px;
   background:rgba(255,255,255,.05);border:1px solid var(--line);
-  cursor:pointer;max-width:122px;
+  cursor:pointer;max-width:96px;
 }
 .tb-gear{font-size:11px;color:var(--acc);line-height:1}
-.tb-mname{font-size:10.5px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-mname{font-size:10px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px){
+  #topBar{gap:4px;padding-left:calc(var(--safeL) + 5px);padding-right:calc(var(--safeR) + 5px)}
+  .tb-btn{padding:0 6px;font-size:9.3px;height:27px}
+  .tb-btn.exit{padding:0 7px}
+  .tb-btn.icon{width:25px;height:27px}
+  .tb-btn.play{padding:0 8px}
+  .tb-brand{max-width:84px;height:27px}
+  .tb-seg button{height:23px;padding:0 6px;font-size:9px}
+  .tb-left,.tb-pinned{gap:3px}
+  .tb-left{padding-right:4px}
+  .tb-pinned{padding-left:4px}
+}
 .tb-badge{
   display:inline-flex;align-items:center;justify-content:center;
-  min-width:16px;height:16px;padding:0 4px;border-radius:8px;
-  font-size:9px;font-weight:900;line-height:1;
+  min-width:15px;height:15px;padding:0 3px;border-radius:8px;
+  font-size:8.8px;font-weight:900;line-height:1;
 }
 .tb-badge.ok{background:rgba(69,227,148,.22);color:var(--green);border:1px solid rgba(69,227,148,.55)}
 .tb-badge.warn{background:rgba(255,176,32,.22);color:var(--amber);border:1px solid rgba(255,176,32,.65)}
@@ -217,39 +240,54 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 }
 #toast.show{opacity:1}
 
-/* 3D CONTROLS OVERLAY */
+/* 3D CONTROLS OVERLAY (TOP-RIGHT PILLS — NEVER COLLIDE WITH BOTTOM QUICK-BAR) */
 #view3dHud{
   position:fixed;
+  top:calc(var(--safeT) + var(--topH) + 8px);
   right:calc(var(--safeR) + 10px);
-  bottom:calc(var(--safeB) + 10px);
-  display:none;flex-direction:column;gap:5px;align-items:flex-end;
-  z-index:24;transition:bottom .14s ease;
+  display:none;flex-direction:row;gap:5px;align-items:center;
+  z-index:24;
 }
 #viewport.mode3d ~ #view3dHud{display:flex}
-body.qb-open #view3dHud{bottom:calc(var(--safeB) + 58px)}
 .v3-row{display:flex;gap:5px}
 .v3-btn{
-  height:30px;padding:0 9px;border-radius:7px;
-  background:rgba(11,19,29,.88);border:1px solid var(--line2);
-  color:#dceaf4;font-size:10px;font-weight:800;letter-spacing:.4px;
+  height:28px;padding:0 10px;border-radius:999px;
+  background:rgba(11,19,29,.86);border:1px solid var(--line2);
+  color:#dceaf4;font-size:9.6px;font-weight:800;letter-spacing:.4px;
   cursor:pointer;white-space:nowrap;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 4px 12px rgba(0,0,0,.38);
 }
-.v3-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+.v3-btn:active{transform:scale(.96)}
+.v3-btn.act{background:rgba(92,70,18,.88);border-color:var(--gold);color:#fff0a8;box-shadow:0 0 12px rgba(255,210,76,.35)}
+#fpCross{
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH) + (100dvh - var(--safeT) - var(--topH)) * 0.5);
+  left:calc(var(--safeL) + var(--railW) + (100vw - var(--safeL) - var(--railW)) * 0.5);
+  width:10px;height:10px;transform:translate(-50%,-50%);
+  border:1.5px solid rgba(157,255,242,.85);border-radius:50%;
+  box-shadow:0 0 6px rgba(0,0,0,.75);
+  pointer-events:none;display:none;z-index:21;
+}
+#fpCross.show{display:block}
 #fpPad{
   position:fixed;
-  left:calc(var(--safeL) + var(--railW) + 10px);
-  bottom:calc(var(--safeB) + 10px);
-  display:none;grid-template-columns:36px 36px 36px;grid-template-rows:34px 34px;gap:4px;
-  z-index:24;transition:bottom .14s ease;
+  left:calc(var(--safeL) + var(--railW) + 12px);
+  bottom:calc(var(--safeB) + 16px);
+  display:none;grid-template-columns:42px 42px 42px;grid-template-rows:40px 40px;gap:5px;
+  z-index:25;transition:bottom .14s ease;
+  padding:6px;border-radius:14px;
+  background:rgba(8,14,22,.32);border:1px solid rgba(255,255,255,.12);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
-body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
+body.qb-open #fpPad{bottom:calc(var(--safeB) + 60px)}
 #fpPad.show{display:grid}
 #fpPad button{
-  border-radius:7px;border:1px solid var(--line2);
-  background:rgba(12,20,30,.78);color:#e6f4ff;font-size:13px;font-weight:900;
+  border-radius:9px;border:1px solid rgba(255,255,255,.24);
+  background:rgba(14,24,36,.62);color:#e6f4ff;font-size:14px;font-weight:900;
   cursor:pointer;touch-action:none;
 }
-#fpPad button:active{background:var(--accBg);border-color:var(--acc)}
+#fpPad button.held,#fpPad button:active{background:rgba(24,86,80,.82);border-color:var(--acc);color:#c2fff7}
 
 /* FLOATING BOTTOM QUICK-BAR (REPLACES AUTO-OPENING SIDE PANEL) */
 #quickBarWrap{
@@ -494,17 +532,61 @@ body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
   background:rgba(255,255,255,.07);color:#e5f2fc;font-size:10.5px;font-weight:800;cursor:pointer;
 }
 .m-act.pri{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+.m-act.del{background:rgba(128,30,30,.68);border-color:rgba(255,94,87,.72);color:#ffb4af}
+.m-act.del:hover{background:rgba(166,36,36,.82);color:#fff}
+.m-save-btn{
+  width:100%;height:36px;border-radius:8px;
+  border:1px solid #70fff1;
+  background:linear-gradient(135deg,rgba(30,196,176,.32),rgba(15,128,118,.58));
+  color:#d9fff9;font-size:11px;font-weight:900;letter-spacing:.6px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 0 14px rgba(60,232,212,.18);
+}
+.m-save-btn:active{transform:scale(.98)}
+.m-sec-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-top:3px;
+}
+.m-list{display:flex;flex-direction:column;gap:5px}
+.m-row{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 8px;border-radius:8px;
+  border:1px solid var(--line2);background:rgba(255,255,255,.04);
+}
+.m-row.active{border-color:rgba(60,232,212,.58);background:rgba(24,86,80,.22)}
+.m-row.draft{border-color:rgba(255,210,76,.45);background:rgba(92,70,18,.18)}
+.m-row-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.m-row-meta b{font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-row-meta small{font-size:9.2px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-row-acts{flex:0 0 auto;display:flex;align-items:center;gap:4px}
+.m-mini-btn{
+  height:27px;padding:0 9px;border-radius:6px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.08);color:#e6f2fb;font-size:9.5px;font-weight:800;
+  cursor:pointer;white-space:nowrap;
+}
+.m-mini-btn.load{border-color:rgba(60,232,212,.55);background:rgba(24,86,80,.55);color:#c2fff7}
+.m-mini-btn.del{border-color:rgba(255,94,87,.72);background:rgba(128,30,30,.65);color:#ffb4af}
+.m-empty{font-size:10px;color:var(--mut);padding:9px;text-align:center;border:1px dashed var(--line);border-radius:7px}
+.m-tag{
+  display:inline-block;padding:1px 5px;border-radius:4px;font-size:8px;font-weight:900;letter-spacing:.4px;
+  vertical-align:middle;margin-left:4px;
+}
+.m-tag.ro{background:rgba(137,163,184,.18);color:#b0c6d8;border:1px solid rgba(137,163,184,.35)}
+.m-tag.usr{background:rgba(60,232,212,.16);color:#86ffea;border:1px solid rgba(60,232,212,.38)}
+.m-tag.drf{background:rgba(255,210,76,.18);color:#ffe27a;border:1px solid rgba(255,210,76,.45)}
 </style>
 </head>
 <body>
-<!-- TOP ACTION BAR (LEFT/MID SCROLLABLE, RIGHT PINNED) -->
+<!-- TOP ACTION BAR (LEFT PINNED, MIDDLE SCROLLABLE, RIGHT PINNED) -->
 <header id="topBar">
-  <div class="tb-scroll">
+  <div class="tb-left">
+    <button class="tb-btn exit" id="btnExit" title="Save Draft & Exit to Lobby">← EXIT</button>
     <button class="tb-brand" id="btnSettings" title="Map Settings">
       <span class="tb-gear">⚙</span>
       <span class="tb-mname" id="mapNameLbl">Untitled</span>
     </button>
-    <div class="tb-sep"></div>
+  </div>
+  <div class="tb-scroll">
     <button class="tb-btn icon" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
     <button class="tb-btn icon" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
     <button class="tb-btn" id="btnSnap" title="Grid Snap">1m</button>
@@ -520,7 +602,7 @@ body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
       <span>CHECK</span>
       <span class="tb-badge ok" id="valBadge">✓</span>
     </button>
-    <button class="tb-btn gold" id="btnFile" title="Templates & JSON">FILE</button>
+    <button class="tb-btn gold" id="btnFile" title="My Maps, Templates & JSON">FILE</button>
     <button class="tb-btn play" id="btnPlaytest" title="Playtest in Overload">PLAY</button>
   </div>
 </header>
@@ -587,10 +669,11 @@ body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
 
 <div id="view3dHud">
   <div class="v3-row">
-    <button class="v3-btn" id="btn3dFp">EYE 1.6m</button>
     <button class="v3-btn" id="btn3dReset">RESET CAM</button>
+    <button class="v3-btn" id="btn3dFp">PEEK 1.6m</button>
   </div>
 </div>
+<div id="fpCross" aria-hidden="true"></div>
 <div id="fpPad" aria-label="First Person Move Pad">
   <div></div><button data-mv="f">▲</button><div></div>
   <button data-mv="l">◀</button><button data-mv="b">▼</button><button data-mv="r">▶</button>
@@ -677,14 +760,26 @@ body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
 <!-- FILE / JSON MODAL -->
 <div class="modal-bg" id="fileModal">
   <div class="modal">
-    <div class="m-hdr"><b>FILE / JSON & TEMPLATES</b><button class="pd-close" data-close="fileModal">×</button></div>
+    <div class="m-hdr"><b>MY MAPS, TEMPLATES & JSON</b><button class="pd-close" data-close="fileModal">×</button></div>
     <div class="m-body">
-      <div class="pd-lbl">Starter Templates</div>
+      <button class="m-save-btn" id="btnSaveMyMap">＋ SAVE TO MY MAPS</button>
+      <div class="pd-lbl" id="saveMapHint" style="text-align:center;margin-top:-4px;color:#9cc2d8">Saves into localStorage · Built-in maps are protected</div>
+
+      <div class="m-sec-hdr">
+        <div class="pd-lbl">My Created Maps <span class="m-tag usr">USER</span></div>
+        <span class="pd-lbl" id="myMapsCount">0</span>
+      </div>
+      <div class="m-list" id="myMapsList"></div>
+
+      <div class="m-sec-hdr">
+        <div class="pd-lbl">Built-in &amp; Templates <span class="m-tag ro">READ-ONLY</span></div>
+      </div>
       <div class="m-btn-grid">
         <button class="m-card-btn" id="tplBlank"><b>Blank Grid (48m × 44m)</b><small>Outer walls, 5v5 spawns, Site A</small></button>
         <button class="m-card-btn" id="tplComp"><b>2-Site Competitive Starter</b><small>3-lane blockout + Mid + A/B</small></button>
-        <button class="m-card-btn" id="tplBazaar" style="grid-column:span 2"><b>Load Bazaar (Remix)</b><small>Fetch ./maps/bazaar.json into the editor</small></button>
+        <button class="m-card-btn" id="tplBazaar" style="grid-column:span 2"><b>Load Bazaar (Remix)</b><small>Fetch ./maps/bazaar.json · saving creates a custom copy</small></button>
       </div>
+
       <div class="pd-lbl" style="margin-top:4px">Export</div>
       <div class="m-btn-grid">
         <button class="m-act pri" id="btnCopyJson">COPY JSON</button>
@@ -698,7 +793,7 @@ body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
         <button class="m-act pri" id="btnImportText">IMPORT PASTED JSON</button>
       </div>
       <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
-      <a href="./index.html" class="m-act" style="text-align:center;line-height:31px;text-decoration:none;margin-top:2px">← BACK TO GAME LOBBY</a>
+      <button class="m-act" id="btnModalExit" style="width:100%;margin-top:2px">← SAVE DRAFT &amp; EXIT TO LOBBY</button>
     </div>
   </div>
 </div>
@@ -712,8 +807,31 @@ body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
 // 1. CONSTANTS, SCHEMA DEFAULTS & MATERIAL PALETTE (MATCHES index.html)
 // =========================================================================
 const DRAFT_KEY = 'ovl_editor_draft_map';
+const CUSTOM_MAPS_KEY = 'ovl_custom_maps';
+const BUILTIN_MAP_IDS = ['haven', 'bazaar'];
+const protectedMapIds = new Set(BUILTIN_MAP_IDS);
+let activeCustomId = null;
 const HISTORY_MAX = 30;
 const RAD = 0.36, STEP_H = 0.72, PLAYER_H = 1.78;
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+}
+function isBuiltinMapId(id) {
+  const k = String(id || '').trim().toLowerCase();
+  return !k || k === 'haven' || k === 'bazaar' || protectedMapIds.has(k);
+}
+async function loadRegistryProtection() {
+  try {
+    const res = await fetch('./maps/registry.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (json && Array.isArray(json.maps)) {
+      json.maps.forEach(m => {
+        if (m && m.id) protectedMapIds.add(String(m.id).trim().toLowerCase());
+      });
+    }
+  } catch (_) {}
+}
 
 const BASE_MAT_COLORS = {
   plaster:        '#e6d6bc',
@@ -986,6 +1104,7 @@ function clearSelection() {
   inspectorOpen = false;
   renderProps();
   requestDraw();
+  if (viewMode === '3d' && t3.ready) sync3DSelectionUI();
 }
 
 function ensureMapShape(d) {
@@ -1097,14 +1216,24 @@ function toast(msg, ms = 1800) {
 }
 function $(id) { return document.getElementById(id); }
 
-function afterMapChange(recordHist = true) {
+function afterMapChange(recordHist = true, opts = null) {
   if (recordHist) pushHistory();
   else scheduleSave();
   $('mapNameLbl').textContent = mapData.name || mapData.id;
   runValidation(false);
   renderProps();
   requestDraw();
-  if (viewMode === '3d' && t3.ready) rebuild3DMap();
+  if (viewMode === '3d' && t3.ready) {
+    if (opts && opts.skip3D) {
+      if (opts.live3dSel) update3DObjectTransform(opts.live3dSel);
+      sync3DSelectionUI();
+    } else if (opts && opts.live3dSel) {
+      if (!update3DObjectTransform(opts.live3dSel)) rebuild3DMap();
+      else sync3DSelectionUI();
+    } else {
+      rebuild3DMap();
+    }
+  }
 }
 
 // =========================================================================
@@ -2223,7 +2352,7 @@ function makeQuickStepper(label, val, step, onChange, fmt = v => r2(v).toFixed(1
     btn.addEventListener('click', e => {
       e.stopPropagation();
       onChange(Number(btn.dataset.d) * step);
-      afterMapChange(true);
+      afterMapChange(true, { live3dSel: selection });
     });
   });
   return wrap;
@@ -2242,7 +2371,7 @@ function makeStepper(label, val, step, onChange, fmt = v => r2(v).toFixed(step <
     btn.addEventListener('click', () => {
       const next = onChange(Number(btn.dataset.d) * step);
       valEl.textContent = fmt(next);
-      afterMapChange(true);
+      afterMapChange(true, { live3dSel: selection });
     });
   });
   return box;
@@ -2749,17 +2878,35 @@ function runValidation(openPanel = false) {
 }
 
 // =========================================================================
-// 9. LIGHTWEIGHT 3D ORBIT + EYE-LEVEL PREVIEW (THREE.JS r128)
+// 9. INTERACTIVE 3D EDITOR & PEEK 1.6m WALKTHROUGH (THREE.JS r128)
 // =========================================================================
 const p3cv = $('previewCanvas');
 const t3 = {
-  ready: false, renderer: null, scene: null, camera: null, mapGroup: null,
-  raf: 0, fpMode: false,
+  ready: false, renderer: null, scene: null, camera: null, mapGroup: null, uiGroup: null,
+  hemi: null, sun: null,
+  sharedGeos: null,
+  selBox: null, heightHandle: null, heightHitProxy: null,
+  matCache: Object.create(null),
+  entries: new Map(),      // key -> { col, sub, idx, ref, grp, hitMesh, extra }
+  selectMeshes: [],        // raycast targets for tap-to-select & erase
+  floorMeshes: [],         // raycast targets for tap-to-place height sampling
+  raycaster: null, ndc: null, upPlane: null, upVec: null, tmpV1: null, tmpV2: null,
+  physCache: null,
+  raf: 0, fpMode: false, savedOrbit: null,
   yaw: 0.65, pitch: 0.58, dist: 52, tx: 0, tz: 0, ty: 0,
-  fpX: 0, fpY: 1.6, fpZ: 12, fpYaw: 0, fpPitch: 0,
-  ptrs: new Map(), drag: null, pinch: null,
+  fpX: 0, fpY: 1.6, fpZ: 12, fpFootY: 0, fpYaw: 0, fpPitch: 0,
+  ptrs: new Map(), drag: null, pinch: null, pinchCooldown: false,
   mv: { f: false, b: false, l: false, r: false }
 };
+
+function selKey(col, sub, idx) { return `${col}:${sub || ''}:${idx}`; }
+function isHeightHandleCol(col, sub) {
+  return col === 'walls' || col === 'crates' || col === 'floors' || col === 'doors' || col === 'roofs' ||
+         col === 'spawns' || (col === 'decor' && sub === 'lanterns');
+}
+function isSiteLockedFor3D(col) {
+  return col === 'sites' && !zonesEditable;
+}
 
 function init3D() {
   if (t3.ready) return;
@@ -2767,45 +2914,118 @@ function init3D() {
   if (!T) { toast('Three.js r128 failed to load'); return; }
   t3.renderer = new T.WebGLRenderer({ canvas: p3cv, antialias: true, powerPreference: 'default' });
   t3.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  t3.renderer.outputEncoding = T.sRGBEncoding;
   t3.renderer.setSize(cvW, cvH, false);
   t3.scene = new T.Scene();
-  t3.camera = new T.PerspectiveCamera(62, cvW / cvH, 0.2, 260);
+  t3.camera = new T.PerspectiveCamera(62, cvW / cvH, 0.2, 280);
+
   t3.mapGroup = new T.Group();
-  t3.scene.add(t3.mapGroup);
+  t3.uiGroup = new T.Group();
+  t3.scene.add(t3.mapGroup, t3.uiGroup);
+
   t3.hemi = new T.HemisphereLight(0x9ec4eb, 0x6f6152, 0.8);
   t3.sun = new T.DirectionalLight(0xfff0d6, 1.15);
   t3.scene.add(t3.hemi, t3.sun);
+
+  // Reusable math helpers (zero per-frame allocation)
+  t3.raycaster = new T.Raycaster();
+  t3.ndc = new T.Vector2();
+  t3.upVec = new T.Vector3(0, 1, 0);
+  t3.upPlane = new T.Plane(t3.upVec, 0);
+  t3.tmpV1 = new T.Vector3();
+  t3.tmpV2 = new T.Vector3();
+
+  // Shared immutable primitive geometries (disposed only in dispose3D)
+  t3.sharedGeos = {
+    unitBox:  new T.BoxGeometry(1, 1, 1),
+    unitCyl:  new T.CylinderGeometry(0.32, 0.32, 1.16, 10),
+    unitSph:  new T.SphereGeometry(0.32, 10, 8),
+    unitCone: new T.ConeGeometry(0.14, 0.38, 6),
+    lanSph:   new T.SphereGeometry(0.24, 8, 6),
+    hStem:    new T.CylinderGeometry(0.045, 0.045, 0.62, 6),
+    hCone:    new T.ConeGeometry(0.24, 0.42, 10),
+    hBall:    new T.SphereGeometry(0.19, 10, 8),
+    hProxy:   new T.SphereGeometry(0.95, 8, 6)
+  };
+
+  // Reusable glowing cyan selection wireframe (EdgesGeometry)
+  const edgeGeo = new T.EdgesGeometry(t3.sharedGeos.unitBox);
+  const edgeMat = new T.LineBasicMaterial({ color: 0x3ce8d4, depthTest: false, transparent: true, opacity: 0.96 });
+  t3.selBox = new T.LineSegments(edgeGeo, edgeMat);
+  t3.selBox.renderOrder = 20;
+  t3.selBox.visible = false;
+  t3.uiGroup.add(t3.selBox);
+
+  // Reusable glowing vertical height/elevation handle
+  t3.heightHandle = new T.Group();
+  t3.heightHandle.visible = false;
+  const stemMat = new T.MeshBasicMaterial({ color: 0x3ce8d4, depthTest: false, transparent: true, opacity: 0.92 });
+  const coneMat = new T.MeshBasicMaterial({ color: 0xffd24c, depthTest: false, transparent: true, opacity: 0.98 });
+  const ballMat = new T.MeshBasicMaterial({ color: 0x3ce8d4, depthTest: false, transparent: true, opacity: 0.96 });
+  const proxyMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false });
+  const stem = new T.Mesh(t3.sharedGeos.hStem, stemMat); stem.position.y = 0.31; stem.renderOrder = 24;
+  const ball = new T.Mesh(t3.sharedGeos.hBall, ballMat); ball.position.y = 0.02; ball.renderOrder = 25;
+  const cone = new T.Mesh(t3.sharedGeos.hCone, coneMat); cone.position.y = 0.68; cone.renderOrder = 26;
+  t3.heightHitProxy = new T.Mesh(t3.sharedGeos.hProxy, proxyMat);
+  t3.heightHitProxy.position.y = 0.52;
+  t3.heightHitProxy.userData = { isHeightHandle: true };
+  t3.heightHandle.add(stem, ball, cone, t3.heightHitProxy);
+  t3.uiGroup.add(t3.heightHandle);
+
   t3.ready = true;
   reset3DCam();
 }
 
 function dispose3DMap() {
   if (!t3.mapGroup) return;
+  const sharedSet = new Set(t3.sharedGeos ? Object.values(t3.sharedGeos) : []);
   t3.mapGroup.traverse(o => {
-    if (o.geometry) { try { o.geometry.dispose(); } catch (_) {} }
-    if (o.material) {
-      const ms = Array.isArray(o.material) ? o.material : [o.material];
-      ms.forEach(m => { if (m && m.dispose) try { m.dispose(); } catch (_) {} });
+    if (o.geometry && !sharedSet.has(o.geometry)) {
+      try { o.geometry.dispose(); } catch (_) {}
     }
   });
+  Object.values(t3.matCache).forEach(m => { if (m && m.dispose) try { m.dispose(); } catch (_) {} });
+  t3.matCache = Object.create(null);
+  t3.entries.clear();
+  t3.selectMeshes = [];
+  t3.floorMeshes = [];
+  t3.physCache = null;
+
   t3.scene.remove(t3.mapGroup);
   t3.mapGroup = new window.THREE.Group();
   t3.scene.add(t3.mapGroup);
+  if (t3.selBox) t3.selBox.visible = false;
+  if (t3.heightHandle) t3.heightHandle.visible = false;
 }
 
 function dispose3D() {
   cancelAnimationFrame(t3.raf); t3.raf = 0;
+  setFpMode(false);
+  t3.drag = null; t3.pinch = null; t3.ptrs.clear(); t3.pinchCooldown = false;
   if (!t3.ready) return;
   dispose3DMap();
+  if (t3.selBox) {
+    try { t3.selBox.geometry.dispose(); t3.selBox.material.dispose(); } catch (_) {}
+    t3.selBox = null;
+  }
+  if (t3.heightHandle) {
+    t3.heightHandle.traverse(o => {
+      if (o.material && o.material.dispose) try { o.material.dispose(); } catch (_) {}
+    });
+    t3.heightHandle = null; t3.heightHitProxy = null;
+  }
+  if (t3.sharedGeos) {
+    Object.values(t3.sharedGeos).forEach(g => { if (g && g.dispose) try { g.dispose(); } catch (_) {} });
+    t3.sharedGeos = null;
+  }
   t3.renderer.dispose();
-  t3.renderer = null; t3.scene = null; t3.camera = null; t3.mapGroup = null;
+  t3.renderer = null; t3.scene = null; t3.camera = null; t3.mapGroup = null; t3.uiGroup = null;
   t3.ready = false;
-  setFpMode(false);
 }
 
-function makeRampGeo(x, z, w, d, y0, y1, dir) {
+function makeLocalRampGeo(w, d, y0, y1, dir) {
   const T = window.THREE;
-  const x0 = x, x1 = x + w, z0 = z, z1 = z + d;
+  const x0 = 0, x1 = w, z0 = 0, z1 = d;
   let yA = y0, yB = y0, yC = y0, yD = y0;
   if (dir === '+x')      { yA = y0; yD = y0; yB = y1; yC = y1; }
   else if (dir === '-x') { yA = y1; yD = y1; yB = y0; yC = y0; }
@@ -2826,6 +3046,168 @@ function makeRampGeo(x, z, w, d, y0, y1, dir) {
   return g;
 }
 
+function get3DMat(mk, factory) {
+  if (!t3.matCache[mk]) t3.matCache[mk] = factory();
+  return t3.matCache[mk];
+}
+
+function register3DEntry(col, sub, idx, ref, grp, hitMesh, extra = null) {
+  const objType = sub ? `${col}.${sub}` : col.replace(/s$/, '');
+  const meta = { objType, objRef: ref, col, sub: sub || null, idx };
+  grp.userData = meta;
+  if (hitMesh) hitMesh.userData = meta;
+  t3.entries.set(selKey(col, sub, idx), { col, sub: sub || null, idx, ref, grp, hitMesh, extra });
+  if (hitMesh) t3.selectMeshes.push(hitMesh);
+}
+
+function getObjAABB(sel) {
+  const o = getObj(sel);
+  if (!o) return null;
+  const col = sel.col, sub = sel.sub;
+  if (col === 'floors') {
+    const fw = Math.max(0.2, +o.w || 1), fd = Math.max(0.2, +o.d || 1), fy = +o.y || 0, fh = Math.max(0.08, +o.h || 0.3);
+    const hasBase = fy > 0.05 && o.solidBase !== false;
+    const minY = hasBase ? -0.02 : (fy - fh);
+    return { cx: o.x + fw * 0.5, cy: (minY + fy) * 0.5, cz: o.z + fd * 0.5, w: fw, h: Math.max(0.08, fy - minY), d: fd, topY: fy, baseY: fy };
+  }
+  if (col === 'walls' || col === 'crates' || col === 'doors' || col === 'roofs') {
+    const minD = col === 'roofs' ? 0.6 : (col === 'crates' ? 0.4 : 0.2);
+    const w = Math.max(minD, +o.w || 1), d = Math.max(minD, +o.d || 1), y = +o.y || 0, h = Math.max(0.18, +o.h || 1.5);
+    const pad = col === 'roofs' ? 0.2 : 0;
+    return { cx: o.x + w * 0.5, cy: y + h * 0.5, cz: o.z + d * 0.5, w: w + pad, h, d: d + pad, topY: y + h, baseY: y };
+  }
+  if (col === 'ramps') {
+    const w = Math.max(0.5, +o.w || 2), d = Math.max(0.5, +o.d || 2);
+    const minY = Math.min(0, +o.y0 || 0, +o.y1 || 0), maxY = Math.max(+o.y0 || 0, +o.y1 || 0, 0.2);
+    return { cx: o.x + w * 0.5, cy: (minY + maxY) * 0.5, cz: o.z + d * 0.5, w, h: Math.max(0.2, maxY - minY), d, topY: maxY, baseY: Math.min(+o.y0 || 0, +o.y1 || 0) };
+  }
+  if (col === 'sites') {
+    const w = Math.max(1, +o.w || 4), d = Math.max(1, +o.d || 4), y = +o.y || 0;
+    return { cx: o.x + w * 0.5, cy: y + 0.72, cz: o.z + d * 0.5, w, h: 1.44, d, topY: y + 1.44, baseY: y };
+  }
+  if (col === 'spawns') {
+    const y = +o.y || 0;
+    return { cx: o.x, cy: y + 0.9, cz: o.z, w: 0.78, h: 1.8, d: 0.78, topY: y + 1.8, baseY: y };
+  }
+  if (col === 'decor' && sub === 'lanterns') {
+    const y = +o.y || 3.4;
+    return { cx: o.x, cy: y, cz: o.z, w: 0.62, h: 0.62, d: 0.62, topY: y + 0.34, baseY: y };
+  }
+  if (col === 'decor' && sub === 'flags') {
+    const y1 = +o.y1 || 5.2, y2 = +o.y2 || 5.2;
+    const minX = Math.min(o.x1, o.x2), maxX = Math.max(o.x1, o.x2);
+    const minZ = Math.min(o.z1, o.z2), maxZ = Math.max(o.z1, o.z2);
+    const minY = Math.min(y1, y2) - 0.45, maxY = Math.max(y1, y2);
+    return { cx: (minX + maxX) * 0.5, cy: (minY + maxY) * 0.5, cz: (minZ + maxZ) * 0.5, w: Math.max(0.4, maxX - minX), h: Math.max(0.4, maxY - minY), d: Math.max(0.4, maxZ - minZ), topY: maxY, baseY: minY };
+  }
+  return null;
+}
+
+function sync3DSelectionUI() {
+  if (!t3.ready || !t3.selBox || !t3.heightHandle) return;
+  if (t3.fpMode || !selection) {
+    t3.selBox.visible = false;
+    t3.heightHandle.visible = false;
+    return;
+  }
+  const box = getObjAABB(selection);
+  if (!box) {
+    t3.selBox.visible = false;
+    t3.heightHandle.visible = false;
+    return;
+  }
+  t3.selBox.visible = true;
+  t3.selBox.position.set(box.cx, box.cy, box.cz);
+  t3.selBox.scale.set(box.w + 0.06, box.h + 0.06, box.d + 0.06);
+
+  if (isHeightHandleCol(selection.col, selection.sub)) {
+    t3.heightHandle.visible = true;
+    t3.heightHandle.position.set(box.cx, box.topY + 0.05, box.cz);
+  } else {
+    t3.heightHandle.visible = false;
+  }
+}
+
+function update3DObjectTransform(sel) {
+  if (!t3.ready || !sel) return false;
+  const entry = t3.entries.get(selKey(sel.col, sel.sub, sel.idx));
+  if (!entry) return false;
+  const o = entry.ref, g = entry.grp, ex = entry.extra || {};
+  const col = sel.col, sub = sel.sub;
+  t3.physCache = null;
+
+  if (col === 'floors') {
+    const fw = Math.max(0.2, +o.w || 1), fd = Math.max(0.2, +o.d || 1), fy = +o.y || 0, fh = Math.max(0.08, +o.h || 0.3);
+    g.position.set(o.x + fw * 0.5, fy, o.z + fd * 0.5);
+    ex.slab.position.set(0, -fh * 0.5, 0);
+    ex.slab.scale.set(fw, fh, fd);
+    if (ex.plinth) {
+      const showBase = fy > 0.05 && o.solidBase !== false;
+      ex.plinth.visible = showBase;
+      if (showBase) {
+        ex.plinth.position.set(0, -fy * 0.5 - 0.02, 0);
+        ex.plinth.scale.set(Math.max(0.1, fw - 0.04), fy, Math.max(0.1, fd - 0.04));
+      }
+    }
+    return true;
+  }
+  if (col === 'walls') {
+    const ww = Math.max(0.2, +o.w || 1), wd = Math.max(0.2, +o.d || 1), wy = +o.y || 0, wh = Math.max(0.25, +o.h || 4);
+    g.position.set(o.x + ww * 0.5, wy, o.z + wd * 0.5);
+    ex.main.position.set(0, wh * 0.5, 0);
+    ex.main.scale.set(ww, wh, wd);
+    if (ex.trim) {
+      const showTrim = o.trim !== false && wy < 0.25 && wh >= 2.2;
+      ex.trim.visible = showTrim;
+      if (showTrim) {
+        ex.trim.position.set(0, 0.19, 0);
+        ex.trim.scale.set(ww + 0.08, 0.38, wd + 0.08);
+      }
+    }
+    return true;
+  }
+  if (col === 'crates' || col === 'doors' || col === 'roofs') {
+    const minD = col === 'roofs' ? 0.6 : (col === 'crates' ? 0.4 : 0.25);
+    const w = Math.max(minD, +o.w || 1), d = Math.max(minD, +o.d || 1), y = +o.y || 0, h = Math.max(0.18, +o.h || 1.5);
+    const pad = col === 'roofs' ? 0.2 : 0;
+    g.position.set(o.x + w * 0.5, y, o.z + d * 0.5);
+    ex.main.position.set(0, h * 0.5, 0);
+    ex.main.scale.set(w + pad, h, d + pad);
+    return true;
+  }
+  if (col === 'ramps') {
+    g.position.set(o.x, 0, o.z);
+    const sig = `${o.w}|${o.d}|${o.y0}|${o.y1}|${o.dir}`;
+    if (ex.sig !== sig) {
+      const oldGeo = ex.mesh.geometry;
+      ex.mesh.geometry = makeLocalRampGeo(Math.max(0.5, +o.w || 2), Math.max(0.5, +o.d || 2), +o.y0 || 0, +o.y1 || 0, o.dir || '+z');
+      if (oldGeo) try { oldGeo.dispose(); } catch (_) {}
+      ex.sig = sig;
+    }
+    return true;
+  }
+  if (col === 'sites') {
+    const w = Math.max(1, +o.w || 4), d = Math.max(1, +o.d || 4), y = +o.y || 0;
+    g.position.set(o.x + w * 0.5, y, o.z + d * 0.5);
+    ex.vol.scale.set(w, 1.4, d); ex.vol.position.set(0, 0.72, 0);
+    ex.eN.scale.set(w, 0.08, 0.12); ex.eN.position.set(0, 0.06, -d * 0.5);
+    ex.eS.scale.set(w, 0.08, 0.12); ex.eS.position.set(0, 0.06, d * 0.5);
+    ex.eW.scale.set(0.12, 0.08, d); ex.eW.position.set(-w * 0.5, 0.06, 0);
+    ex.eE.scale.set(0.12, 0.08, d); ex.eE.position.set(w * 0.5, 0.06, 0);
+    return true;
+  }
+  if (col === 'spawns') {
+    g.position.set(o.x, +o.y || 0, o.z);
+    g.rotation.y = o.yaw || 0;
+    return true;
+  }
+  if (col === 'decor' && sub === 'lanterns') {
+    g.position.set(o.x, +o.y || 3.4, o.z);
+    return true;
+  }
+  return false;
+}
+
 function rebuild3DMap() {
   if (!t3.ready) return;
   const T = window.THREE;
@@ -2833,7 +3215,7 @@ function rebuild3DMap() {
   const d = mapData, th = d.theme;
   const lp = LIGHT_CFG[d.defaultLighting] || LIGHT_CFG.DAY;
   t3.scene.background = new T.Color(lp.bg);
-  t3.scene.fog = new T.Fog(lp.fog, 42, 190);
+  t3.scene.fog = new T.Fog(lp.fog, 42, 200);
   t3.hemi.color.setHex(lp.hemiSky);
   t3.hemi.groundColor.setHex(lp.hemiGnd);
   t3.hemi.intensity = lp.hemiInt;
@@ -2841,97 +3223,161 @@ function rebuild3DMap() {
   t3.sun.intensity = lp.sunInt;
   t3.sun.position.set(lp.sunPos[0], lp.sunPos[1], lp.sunPos[2]);
 
-  const matCache = {};
-  const getMat = (mk) => {
-    if (!matCache[mk]) matCache[mk] = new T.MeshLambertMaterial({ color: getMatColor(mk, th) });
-    return matCache[mk];
-  };
-  const addBox = (w, h, dp, x, y, z, mat) => {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, dp), mat);
-    m.position.set(x, y, z);
-    t3.mapGroup.add(m);
-    return m;
-  };
+  const getMat = (mk) => get3DMat('m:' + mk, () => new T.MeshLambertMaterial({ color: getMatColor(mk, th) }));
+  const unitBox = t3.sharedGeos.unitBox;
 
-  // Subtle base grid
+  // Base reference grid
   const bw = d.bounds.maxX - d.bounds.minX, bd = d.bounds.maxZ - d.bounds.minZ;
   const grid = new T.GridHelper(Math.max(bw, bd) + 12, Math.round((Math.max(bw, bd) + 12) / 2), 0x3ce8d4, 0x26384a);
   grid.position.set((d.bounds.minX + d.bounds.maxX) * 0.5, -0.32, (d.bounds.minZ + d.bounds.maxZ) * 0.5);
   t3.mapGroup.add(grid);
 
-  d.floors.forEach(f => {
+  // Floors
+  const plinthMat = getMat('stoneBase');
+  d.floors.forEach((f, idx) => {
     const fw = Math.max(0.2, +f.w || 1), fd = Math.max(0.2, +f.d || 1), fy = +f.y || 0, fh = Math.max(0.08, +f.h || 0.3);
-    addBox(fw, fh, fd, f.x + fw * 0.5, fy - fh * 0.5, f.z + fd * 0.5, getMat(f.mat || 'stoneFloor'));
-    if (fy > 0.05 && f.solidBase !== false) {
-      addBox(fw - 0.04, fy, fd - 0.04, f.x + fw * 0.5, fy * 0.5 - 0.02, f.z + fd * 0.5, getMat('stoneBase'));
+    const grp = new T.Group();
+    grp.position.set(f.x + fw * 0.5, fy, f.z + fd * 0.5);
+    const slab = new T.Mesh(unitBox, getMat(f.mat || 'stoneFloor'));
+    slab.position.set(0, -fh * 0.5, 0);
+    slab.scale.set(fw, fh, fd);
+    const plinth = new T.Mesh(unitBox, plinthMat);
+    const showBase = fy > 0.05 && f.solidBase !== false;
+    plinth.visible = showBase;
+    if (showBase) {
+      plinth.position.set(0, -fy * 0.5 - 0.02, 0);
+      plinth.scale.set(Math.max(0.1, fw - 0.04), fy, Math.max(0.1, fd - 0.04));
     }
-  });
-  d.ramps.forEach(r => {
-    const m = new T.Mesh(makeRampGeo(r.x, r.z, r.w, r.d, r.y0 || 0, r.y1 || 0, r.dir || '+z'), getMat(r.mat || 'stoneBase'));
-    t3.mapGroup.add(m);
-  });
-  d.walls.forEach(w => {
-    const ww = Math.max(0.2, +w.w || 1), wd = Math.max(0.2, +w.d || 1), wy = +w.y || 0, wh = Math.max(0.3, +w.h || 4);
-    addBox(ww, wh, wd, w.x + ww * 0.5, wy + wh * 0.5, w.z + wd * 0.5, getMat(w.mat || 'plaster'));
-    if (w.trim !== false && wy < 0.25 && wh >= 2.2) {
-      addBox(ww + 0.08, 0.38, wd + 0.08, w.x + ww * 0.5, wy + 0.19, w.z + wd * 0.5, getMat('stoneBase'));
-    }
-  });
-  d.crates.forEach(c => {
-    const cw = Math.max(0.4, +c.w || 1.6), cd = Math.max(0.4, +c.d || 1.6), cy = +c.y || 0, ch = Math.max(0.4, +c.h || 1.6);
-    addBox(cw, ch, cd, c.x + cw * 0.5, cy + ch * 0.5, c.z + cd * 0.5, getMat(c.mat || 'woodCrate'));
-  });
-  const doorMat = new T.MeshLambertMaterial({ color: 0x2fd0c8, emissive: 0x104a42 });
-  d.doors.forEach(dr => {
-    const dw = Math.max(0.25, +dr.w || 0.4), dd = Math.max(0.25, +dr.d || 4), dy = +dr.y || 0, dh = Math.max(2.2, +dr.h || 3.4);
-    addBox(dw, dh, dd, dr.x + dw * 0.5, dy + dh * 0.5, dr.z + dd * 0.5, doorMat);
-  });
-  d.roofs.forEach(rf => {
-    const rw = Math.max(0.6, +rf.w || 4), rd = Math.max(0.6, +rf.d || 4), ry = +rf.y || 5, rh = Math.max(0.18, +rf.h || 0.35);
-    addBox(rw + 0.2, rh, rd + 0.2, rf.x + rw * 0.5, ry + rh * 0.5, rf.z + rd * 0.5, getMat(rf.mat || 'terracottaRoof'));
-  });
-  const siteMat = new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.26, side: T.DoubleSide, depthWrite: false });
-  const siteEdgeMat = new T.MeshBasicMaterial({ color: 0xffd24c });
-  d.sites.forEach(st => {
-    const sx = st.x + st.w * 0.5, sz = st.z + st.d * 0.5, sy = +st.y || 0;
-    addBox(st.w, 1.4, st.d, sx, sy + 0.72, sz, siteMat);
-    addBox(st.w, 0.08, 0.12, sx, sy + 0.06, st.z, siteEdgeMat);
-    addBox(st.w, 0.08, 0.12, sx, sy + 0.06, st.z + st.d, siteEdgeMat);
-    addBox(0.12, 0.08, st.d, st.x, sy + 0.06, sz, siteEdgeMat);
-    addBox(0.12, 0.08, st.d, st.x + st.w, sy + 0.06, sz, siteEdgeMat);
+    grp.add(slab, plinth);
+    t3.mapGroup.add(grp);
+    register3DEntry('floors', null, idx, f, grp, slab, { slab, plinth });
+    t3.floorMeshes.push(slab);
   });
 
-  // 1.80m Scale Reference Capsules at Spawns (r128 compatible: cylinder + 2 spheres)
-  const addCap = (arr, colHex) => {
-    const m = new T.MeshLambertMaterial({ color: colHex });
-    arr.forEach(sp => {
+  // Ramps (local wedge geometry so XZ slide is zero-allocation)
+  d.ramps.forEach((r, idx) => {
+    const grp = new T.Group();
+    grp.position.set(r.x, 0, r.z);
+    const geo = makeLocalRampGeo(Math.max(0.5, +r.w || 2), Math.max(0.5, +r.d || 2), +r.y0 || 0, +r.y1 || 0, r.dir || '+z');
+    const m = new T.Mesh(geo, getMat(r.mat || 'stoneBase'));
+    grp.add(m);
+    t3.mapGroup.add(grp);
+    register3DEntry('ramps', null, idx, r, grp, m, { mesh: m, sig: `${r.w}|${r.d}|${r.y0}|${r.y1}|${r.dir}` });
+    t3.floorMeshes.push(m);
+  });
+
+  // Walls
+  d.walls.forEach((w, idx) => {
+    const ww = Math.max(0.2, +w.w || 1), wd = Math.max(0.2, +w.d || 1), wy = +w.y || 0, wh = Math.max(0.25, +w.h || 4);
+    const grp = new T.Group();
+    grp.position.set(w.x + ww * 0.5, wy, w.z + wd * 0.5);
+    const main = new T.Mesh(unitBox, getMat(w.mat || 'plaster'));
+    main.position.set(0, wh * 0.5, 0);
+    main.scale.set(ww, wh, wd);
+    const trim = new T.Mesh(unitBox, plinthMat);
+    const showTrim = w.trim !== false && wy < 0.25 && wh >= 2.2;
+    trim.visible = showTrim;
+    if (showTrim) {
+      trim.position.set(0, 0.19, 0);
+      trim.scale.set(ww + 0.08, 0.38, wd + 0.08);
+    }
+    grp.add(main, trim);
+    t3.mapGroup.add(grp);
+    register3DEntry('walls', null, idx, w, grp, main, { main, trim });
+  });
+
+  // Crates
+  d.crates.forEach((c, idx) => {
+    const cw = Math.max(0.4, +c.w || 1.6), cd = Math.max(0.4, +c.d || 1.6), cy = +c.y || 0, ch = Math.max(0.25, +c.h || 1.5);
+    const grp = new T.Group();
+    grp.position.set(c.x + cw * 0.5, cy, c.z + cd * 0.5);
+    const main = new T.Mesh(unitBox, getMat(c.mat || 'woodCrate'));
+    main.position.set(0, ch * 0.5, 0);
+    main.scale.set(cw, ch, cd);
+    grp.add(main);
+    t3.mapGroup.add(grp);
+    register3DEntry('crates', null, idx, c, grp, main, { main });
+  });
+
+  // Blast Doors
+  const doorMat = get3DMat('door', () => new T.MeshLambertMaterial({ color: 0x2fd0c8, emissive: 0x104a42 }));
+  d.doors.forEach((dr, idx) => {
+    const dw = Math.max(0.25, +dr.w || 0.4), dd = Math.max(0.25, +dr.d || 4), dy = +dr.y || 0, dh = Math.max(0.25, +dr.h || 2.8);
+    const grp = new T.Group();
+    grp.position.set(dr.x + dw * 0.5, dy, dr.z + dd * 0.5);
+    const main = new T.Mesh(unitBox, doorMat);
+    main.position.set(0, dh * 0.5, 0);
+    main.scale.set(dw, dh, dd);
+    grp.add(main);
+    t3.mapGroup.add(grp);
+    register3DEntry('doors', null, idx, dr, grp, main, { main });
+  });
+
+  // Roofs
+  d.roofs.forEach((rf, idx) => {
+    const rw = Math.max(0.6, +rf.w || 4), rd = Math.max(0.6, +rf.d || 4), ry = +rf.y || 5, rh = Math.max(0.18, +rf.h || 0.35);
+    const grp = new T.Group();
+    grp.position.set(rf.x + rw * 0.5, ry, rf.z + rd * 0.5);
+    const main = new T.Mesh(unitBox, getMat(rf.mat || 'terracottaRoof'));
+    main.position.set(0, rh * 0.5, 0);
+    main.scale.set(rw + 0.2, rh, rd + 0.2);
+    grp.add(main);
+    t3.mapGroup.add(grp);
+    register3DEntry('roofs', null, idx, rf, grp, main, { main });
+  });
+
+  // Bomb Sites (selectable ONLY when ZONES toggle is ON)
+  const siteMat = get3DMat('siteVol', () => new T.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.24, side: T.DoubleSide, depthWrite: false }));
+  const siteEdgeMat = get3DMat('siteEdge', () => new T.MeshBasicMaterial({ color: 0xffd24c }));
+  d.sites.forEach((st, idx) => {
+    const w = Math.max(1, +st.w || 4), dd = Math.max(1, +st.d || 4), sy = +st.y || 0;
+    const grp = new T.Group();
+    grp.position.set(st.x + w * 0.5, sy, st.z + dd * 0.5);
+    const vol = new T.Mesh(unitBox, siteMat); vol.scale.set(w, 1.4, dd); vol.position.set(0, 0.72, 0);
+    const eN = new T.Mesh(unitBox, siteEdgeMat); eN.scale.set(w, 0.08, 0.12); eN.position.set(0, 0.06, -dd * 0.5);
+    const eS = new T.Mesh(unitBox, siteEdgeMat); eS.scale.set(w, 0.08, 0.12); eS.position.set(0, 0.06, dd * 0.5);
+    const eW = new T.Mesh(unitBox, siteEdgeMat); eW.scale.set(0.12, 0.08, dd); eW.position.set(-w * 0.5, 0.06, 0);
+    const eE = new T.Mesh(unitBox, siteEdgeMat); eE.scale.set(0.12, 0.08, dd); eE.position.set(w * 0.5, 0.06, 0);
+    grp.add(vol, eN, eS, eW, eE);
+    t3.mapGroup.add(grp);
+    register3DEntry('sites', null, idx, st, grp, vol, { vol, eN, eS, eW, eE });
+  });
+
+  // 1.80m Scale Reference Capsules at Spawns (r128 compatible shared geometries)
+  const addCap = (arr, sub, colHex) => {
+    const m = get3DMat('sp:' + sub, () => new T.MeshLambertMaterial({ color: colHex }));
+    arr.forEach((sp, idx) => {
       const grp = new T.Group();
-      const baseY = +sp.y || 0;
-      const body = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 1.16, 10), m);
-      body.position.y = 0.9;
-      const top = new T.Mesh(new T.SphereGeometry(0.32, 10, 8), m); top.position.y = 1.48;
-      const bot = new T.Mesh(new T.SphereGeometry(0.32, 10, 8), m); bot.position.y = 0.32;
-      const nose = new T.Mesh(new T.ConeGeometry(0.14, 0.38, 6), m);
+      const body = new T.Mesh(t3.sharedGeos.unitCyl, m); body.position.y = 0.9;
+      const top = new T.Mesh(t3.sharedGeos.unitSph, m); top.position.y = 1.48;
+      const bot = new T.Mesh(t3.sharedGeos.unitSph, m); bot.position.y = 0.32;
+      const nose = new T.Mesh(t3.sharedGeos.unitCone, m);
       nose.rotation.x = -Math.PI * 0.5;
       nose.position.set(0, 1.48, -0.46);
       grp.add(body, top, bot, nose);
-      grp.position.set(sp.x, baseY, sp.z);
+      grp.position.set(sp.x, +sp.y || 0, sp.z);
       grp.rotation.y = sp.yaw || 0;
       t3.mapGroup.add(grp);
+      register3DEntry('spawns', sub, idx, sp, grp, body);
+      top.userData = grp.userData; bot.userData = grp.userData; nose.userData = grp.userData;
+      t3.selectMeshes.push(top, bot);
     });
   };
-  addCap(d.spawns.atk, 0x45e394);
-  addCap(d.spawns.def, 0xff6b63);
-  addCap(d.spawns.dm,  0xb388ff);
+  addCap(d.spawns.atk, 'atk', 0x45e394);
+  addCap(d.spawns.def, 'def', 0xff6b63);
+  addCap(d.spawns.dm,  'dm',  0xb388ff);
 
-  // Decor: lanterns, prayer flag cords, grass tint pads
-  const lanMat = new T.MeshBasicMaterial({ color: 0xffcf6e });
-  d.decor.lanterns.forEach(ln => {
-    const m = new T.Mesh(new T.SphereGeometry(0.24, 8, 6), lanMat);
-    m.position.set(ln.x, +ln.y || 3.4, ln.z);
-    t3.mapGroup.add(m);
+  // Decor: lanterns, prayer flag cords, grass zones
+  const lanMat = get3DMat('lan', () => new T.MeshBasicMaterial({ color: 0xffcf6e }));
+  d.decor.lanterns.forEach((ln, idx) => {
+    const grp = new T.Group();
+    grp.position.set(ln.x, +ln.y || 3.4, ln.z);
+    const m = new T.Mesh(t3.sharedGeos.lanSph, lanMat);
+    grp.add(m);
+    t3.mapGroup.add(grp);
+    register3DEntry('decor', 'lanterns', idx, ln, grp, m);
   });
-  const flagLineMat = new T.LineBasicMaterial({ color: 0xff9a76 });
+  const flagLineMat = get3DMat('flagLine', () => new T.LineBasicMaterial({ color: 0xff9a76 }));
   d.decor.flags.forEach(fl => {
     const pts = [];
     for (let i = 0; i <= 8; i++) {
@@ -2941,10 +3387,15 @@ function rebuild3DMap() {
     const g = new T.BufferGeometry().setFromPoints(pts);
     t3.mapGroup.add(new T.Line(g, flagLineMat));
   });
-  const grassMat = new T.MeshBasicMaterial({ color: 0x6ea654, transparent: true, opacity: 0.25 });
+  const grassMat = get3DMat('grass', () => new T.MeshBasicMaterial({ color: 0x6ea654, transparent: true, opacity: 0.25 }));
   d.decor.grassZones.forEach(gz => {
-    addBox(gz.w, 0.04, gz.d, gz.x + gz.w * 0.5, (+gz.y || 0) + 0.03, gz.z + gz.d * 0.5, grassMat);
+    const m = new T.Mesh(unitBox, grassMat);
+    m.scale.set(gz.w, 0.04, gz.d);
+    m.position.set(gz.x + gz.w * 0.5, (+gz.y || 0) + 0.03, gz.z + gz.d * 0.5);
+    t3.mapGroup.add(m);
   });
+
+  sync3DSelectionUI();
 }
 
 function reset3DCam() {
@@ -2955,19 +3406,123 @@ function reset3DCam() {
   t3.yaw = 0.55;
   t3.pitch = 0.62;
   t3.dist = Math.max(30, Math.max(b.maxX - b.minX, b.maxZ - b.minZ) * 1.05);
-  setFpMode(false);
+  if (t3.fpMode) setFpMode(false);
 }
 
 function setFpMode(on) {
-  t3.fpMode = on;
-  $('btn3dFp').classList.toggle('act', on);
-  $('fpPad').classList.toggle('show', on && viewMode === '3d');
-  if (on) {
-    const sel = getObj(selection);
-    const sp = (selection && selection.col === 'spawns' && sel) ? sel : (mapData.spawns.atk[0] || { x: 0, z: 12, y: 0, yaw: 0 });
-    t3.fpX = sp.x; t3.fpZ = sp.z; t3.fpY = (+sp.y || 0) + 1.6;
-    t3.fpYaw = sp.yaw || 0; t3.fpPitch = 0;
+  const next = !!on;
+  if (next && !t3.fpMode) {
+    t3.savedOrbit = { tx: t3.tx, ty: t3.ty, tz: t3.tz, yaw: t3.yaw, pitch: t3.pitch, dist: t3.dist };
+    if (!t3.physCache) t3.physCache = buildCollisionModel(mapData);
+    const phys = t3.physCache;
+    let sx = t3.tx, sz = t3.tz, sy = phys.getFloorY(sx, sz, 99), syaw = t3.yaw;
+    const b = mapData.bounds;
+    const orbOk = sx >= b.minX + 1 && sx <= b.maxX - 1 && sz >= b.minZ + 1 && sz <= b.maxZ - 1 && !phys.pointBlocked(sx, sz, sy);
+    if (!orbOk) {
+      const sp = mapData.spawns.atk[0] || { x: (b.minX + b.maxX) * 0.5, z: b.maxZ - 5, y: 0, yaw: 0 };
+      sx = sp.x; sz = sp.z; sy = +sp.y || 0; syaw = sp.yaw || 0;
+    }
+    t3.fpX = sx; t3.fpZ = sz; t3.fpFootY = sy; t3.fpY = sy + 1.60;
+    t3.fpYaw = syaw; t3.fpPitch = 0;
+  } else if (!next && t3.fpMode && t3.savedOrbit) {
+    t3.tx = t3.savedOrbit.tx; t3.ty = t3.savedOrbit.ty; t3.tz = t3.savedOrbit.tz;
+    t3.yaw = t3.savedOrbit.yaw; t3.pitch = t3.savedOrbit.pitch; t3.dist = t3.savedOrbit.dist;
+    t3.savedOrbit = null;
   }
+  t3.fpMode = next;
+  t3.mv.f = t3.mv.b = t3.mv.l = t3.mv.r = false;
+  document.querySelectorAll('#fpPad button').forEach(b => b.classList.remove('held'));
+  $('btn3dFp').classList.toggle('act', next);
+  $('fpPad').classList.toggle('show', next && viewMode === '3d');
+  $('fpCross').classList.toggle('show', next && viewMode === '3d');
+  if (t3.ready) sync3DSelectionUI();
+}
+
+function get3DNdc(clientX, clientY) {
+  const r = p3cv.getBoundingClientRect();
+  t3.ndc.set(((clientX - r.left) / Math.max(1, r.width)) * 2 - 1, -((clientY - r.top) / Math.max(1, r.height)) * 2 + 1);
+  return { sx: clientX - r.left, sy: clientY - r.top, width: r.width };
+}
+
+function raycast3DSelectable(clientX, clientY) {
+  get3DNdc(clientX, clientY);
+  t3.raycaster.setFromCamera(t3.ndc, t3.camera);
+  const targets = zonesEditable
+    ? t3.selectMeshes
+    : t3.selectMeshes.filter(m => !isSiteLockedFor3D(m.userData && m.userData.col));
+  const hits = t3.raycaster.intersectObjects(targets, false);
+  if (!hits.length) return null;
+  const h = hits[0];
+  const md = h.object.userData;
+  if (!md || !md.col) return null;
+  return { hit: h, sel: { col: md.col, sub: md.sub || undefined, idx: md.idx } };
+}
+
+function raycast3DHeightHandle(clientX, clientY) {
+  if (!t3.heightHandle || !t3.heightHandle.visible || !t3.heightHitProxy || !selection) return null;
+  get3DNdc(clientX, clientY);
+  t3.raycaster.setFromCamera(t3.ndc, t3.camera);
+  const hits = t3.raycaster.intersectObject(t3.heightHitProxy, false);
+  return hits.length ? hits[0] : null;
+}
+
+function raycast3DPlaceSurface(clientX, clientY) {
+  get3DNdc(clientX, clientY);
+  t3.raycaster.setFromCamera(t3.ndc, t3.camera);
+  const hits = t3.raycaster.intersectObjects(t3.floorMeshes, false);
+  if (hits.length) {
+    const p = hits[0].point;
+    return { x: p.x, y: Math.max(0, r2(p.y)), z: p.z };
+  }
+  t3.upPlane.set(t3.upVec, 0);
+  if (t3.raycaster.ray.intersectPlane(t3.upPlane, t3.tmpV1)) {
+    return { x: t3.tmpV1.x, y: 0, z: t3.tmpV1.z };
+  }
+  return null;
+}
+
+function placeIn3DAt(tool, dt, pt) {
+  const b = mapData.bounds;
+  const hx = pt.x, hz = pt.z, hy = Math.max(0, r2(pt.y));
+  if (hx < b.minX - 2 || hx > b.maxX + 2 || hz < b.minZ - 2 || hz > b.maxZ + 2) {
+    toast('Tap inside map bounds'); return;
+  }
+  if (tool === 'crate') {
+    mapData.crates.push({ x: r2(snapVal(hx - 0.8)), z: r2(snapVal(hz - 0.8)), w: 1.6, d: 1.6, y: hy, h: 1.5, mat: 'woodCrate' });
+    selection = { col: 'crates', idx: mapData.crates.length - 1 };
+    toast('Crate placed — slide or drag height handle');
+  } else if (tool === 'wall') {
+    mapData.walls.push({ x: r2(snapVal(hx - 2.0)), z: r2(snapVal(hz - 0.4)), w: 4.0, d: 0.8, y: hy, h: 3.6, mat: 'plaster', trim: hy < 0.25, windows: false });
+    selection = { col: 'walls', idx: mapData.walls.length - 1 };
+    toast('Wall placed — slide or pull height handle');
+  } else if (tool === 'floor') {
+    mapData.floors.push({ x: r2(snapVal(hx - 2.0)), z: r2(snapVal(hz - 2.0)), w: 4.0, d: 4.0, y: hy, h: 0.3, mat: 'stoneFloor', solidBase: hy > 0.05 });
+    selection = { col: 'floors', idx: mapData.floors.length - 1 };
+    toast('Floor platform placed');
+  } else if (tool === 'ramp') {
+    mapData.ramps.push({ x: r2(snapVal(hx - 1.5)), z: r2(snapVal(hz - 2.0)), w: 3.0, d: 4.0, y0: hy, y1: r2(hy + 1.6), dir: '-z', mat: 'stoneBase' });
+    selection = { col: 'ramps', idx: mapData.ramps.length - 1 };
+    toast('Ramp placed');
+  } else if (tool === 'door') {
+    mapData.doors.push({ x: r2(snapVal(hx - 1.5)), z: r2(snapVal(hz - 0.2)), w: 3.0, d: 0.4, y: hy, h: 2.8, axis: 'x', hp: 60 });
+    selection = { col: 'doors', idx: mapData.doors.length - 1 };
+    toast('Door placed');
+  } else if (tool === 'spawn') {
+    const sub = mapData.spawns.atk.length < 5 ? 'atk' : (mapData.spawns.def.length < 5 ? 'def' : 'dm');
+    mapData.spawns[sub].push({ x: r2(snapVal(hx)), z: r2(snapVal(hz)), y: hy, yaw: sub === 'def' ? Math.PI : 0 });
+    selection = { col: 'spawns', sub, idx: mapData.spawns[sub].length - 1 };
+    toast(`${sub.toUpperCase()} spawn placed`);
+  } else if (tool === 'decor' && dt === 'lanterns') {
+    mapData.decor.lanterns.push({ x: r2(snapVal(hx)), z: r2(snapVal(hz)), y: r2(hy + 2.8) });
+    selection = { col: 'decor', sub: 'lanterns', idx: mapData.decor.lanterns.length - 1 };
+    toast('Lantern placed — pull handle to adjust Y');
+  } else {
+    toast('Use 2D mode for this zone tool');
+    return;
+  }
+  inspectorOpen = false;
+  afterMapChange(true);
+  setTool('select', true);
 }
 
 let last3dT = performance.now();
@@ -2976,13 +3531,21 @@ function loop3D(now) {
   const dt = Math.min(0.05, (now - last3dT) * 0.001); last3dT = now;
 
   if (t3.fpMode) {
-    const spd = 8.5 * dt;
+    const spd = 8.0 * dt;
     const fx = -Math.sin(t3.fpYaw), fz = -Math.cos(t3.fpYaw);
     const rx = Math.cos(t3.fpYaw), rz = -Math.sin(t3.fpYaw);
-    if (t3.mv.f) { t3.fpX += fx * spd; t3.fpZ += fz * spd; }
-    if (t3.mv.b) { t3.fpX -= fx * spd; t3.fpZ -= fz * spd; }
-    if (t3.mv.r) { t3.fpX += rx * spd; t3.fpZ += rz * spd; }
-    if (t3.mv.l) { t3.fpX -= rx * spd; t3.fpZ -= rz * spd; }
+    let nx = t3.fpX, nz = t3.fpZ;
+    if (t3.mv.f) { nx += fx * spd; nz += fz * spd; }
+    if (t3.mv.b) { nx -= fx * spd; nz -= fz * spd; }
+    if (t3.mv.r) { nx += rx * spd; nz += rz * spd; }
+    if (t3.mv.l) { nx -= rx * spd; nz -= rz * spd; }
+    if (!t3.physCache) t3.physCache = buildCollisionModel(mapData);
+    const b = mapData.bounds;
+    t3.fpX = clamp(nx, b.minX + 0.5, b.maxX - 0.5);
+    t3.fpZ = clamp(nz, b.minZ + 0.5, b.maxZ - 0.5);
+    const targetFoot = t3.physCache.getFloorY(t3.fpX, t3.fpZ, t3.fpFootY + STEP_H);
+    t3.fpFootY = targetFoot;
+    t3.fpY += ((targetFoot + 1.60) - t3.fpY) * Math.min(1, dt * 14);
     t3.camera.position.set(t3.fpX, t3.fpY, t3.fpZ);
     t3.camera.rotation.order = 'YXZ';
     t3.camera.rotation.set(t3.fpPitch, t3.fpYaw, 0);
@@ -2992,30 +3555,118 @@ function loop3D(now) {
     const cz = t3.tz + Math.cos(t3.yaw) * Math.cos(t3.pitch) * t3.dist;
     t3.camera.position.set(cx, cy, cz);
     t3.camera.lookAt(t3.tx, t3.ty, t3.tz);
+    // Keep vertical handle readable & easy to tap at any orbit zoom distance
+    if (t3.heightHandle && t3.heightHandle.visible) {
+      const d = t3.camera.position.distanceTo(t3.heightHandle.position);
+      const hs = clamp(d * 0.042, 0.85, 2.6);
+      t3.heightHandle.scale.setScalar(hs);
+    }
   }
   t3.renderer.render(t3.scene, t3.camera);
   t3.raf = requestAnimationFrame(loop3D);
 }
 
-// 3D Touch/Mouse Orbit Controls
+function cancel3DDragAndRevert() {
+  if (t3.drag && (t3.drag.kind === 'slide' || t3.drag.kind === 'height') && t3.drag.moved && t3.drag.orig) {
+    const o = getObj(t3.drag.sel);
+    if (o) {
+      Object.keys(o).forEach(k => delete o[k]);
+      Object.assign(o, t3.drag.orig);
+      update3DObjectTransform(t3.drag.sel);
+      sync3DSelectionUI();
+    }
+  }
+  t3.drag = null;
+  showDim(null);
+}
+
+// 3D Touch/Mouse Interactive Controls
 p3cv.addEventListener('contextmenu', e => e.preventDefault());
 p3cv.addEventListener('pointerdown', e => {
-  p3cv.setPointerCapture(e.pointerId);
+  if (!t3.ready) return;
+  closePopovers();
+  try { p3cv.setPointerCapture(e.pointerId); } catch (_) {}
   t3.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (t3.ptrs.size === 2) {
-    const ps = Array.from(t3.ptrs.values());
-    t3.pinch = { dist: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, mx: (ps[0].x + ps[1].x) * 0.5, my: (ps[0].y + ps[1].y) * 0.5, d: t3.dist, tx: t3.tx, tz: t3.tz };
-    t3.drag = null; return;
+
+  // 2nd finger immediately cancels any 1-finger drag and starts smooth pinch-zoom + 2-finger pan
+  if (t3.ptrs.size >= 2) {
+    t3.pinchCooldown = true;
+    cancel3DDragAndRevert();
+    if (!t3.fpMode) {
+      const ps = Array.from(t3.ptrs.values());
+      t3.pinch = { dist: Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1, mx: (ps[0].x + ps[1].x) * 0.5, my: (ps[0].y + ps[1].y) * 0.5, d: t3.dist, tx: t3.tx, tz: t3.tz };
+    }
+    return;
   }
-  t3.drag = { x: e.clientX, y: e.clientY, pan: e.button === 1 || e.button === 2, yaw: t3.yaw, pitch: t3.pitch, fpYaw: t3.fpYaw, fpPitch: t3.fpPitch, tx: t3.tx, tz: t3.tz };
+  if (t3.pinchCooldown) return;
+
+  // Peek 1.6m aim look (right half on touch, anywhere on desktop mouse)
+  if (t3.fpMode) {
+    const r = p3cv.getBoundingClientRect();
+    if (e.pointerType === 'touch' && (e.clientX - r.left) < r.width * 0.36) return;
+    t3.drag = { kind: 'fpLook', x: e.clientX, y: e.clientY, fpYaw: t3.fpYaw, fpPitch: t3.fpPitch };
+    return;
+  }
+
+  // 1) In SELECT mode with an active selection, check vertical height handle FIRST
+  if (activeTool === 'select' && selection) {
+    const hHit = raycast3DHeightHandle(e.clientX, e.clientY);
+    if (hHit) {
+      const o = getObj(selection);
+      if (o) {
+        const hp = t3.heightHandle.position;
+        const n = t3.tmpV2.set(t3.camera.position.x - hp.x, 0, t3.camera.position.z - hp.z);
+        if (n.lengthSq() < 0.0001) n.set(0, 0, 1); else n.normalize();
+        const vPlane = new window.THREE.Plane().setFromNormalAndCoplanarPoint(n, hp);
+        t3.raycaster.ray.intersectPlane(vPlane, t3.tmpV1);
+        const isElevOnly = (selection.col === 'spawns' || (selection.col === 'decor' && selection.sub === 'lanterns'));
+        t3.drag = {
+          kind: 'height', sel: clone(selection), orig: clone(o), isElevOnly,
+          startX: e.clientX, startY: e.clientY, movedPx: 0, moved: false,
+          plane: vPlane, startHitY: t3.tmpV1.y,
+          startVal: isElevOnly ? (+o.y || 0) : (+o.h || 1)
+        };
+        return;
+      }
+    }
+
+    // 2) Check touch directly on ALREADY selected object for 1-finger horizontal XZ floor slide
+    const objHit = raycast3DSelectable(e.clientX, e.clientY);
+    if (objHit && objHit.sel.col === selection.col && (objHit.sel.sub || null) === (selection.sub || null) && objHit.sel.idx === selection.idx) {
+      const o = getObj(selection);
+      if (o && (selection.col !== 'decor' || selection.sub === 'lanterns')) {
+        const planeY = selection.col === 'ramps' ? (+o.y0 || 0) : (+o.y || 0);
+        const slidePlane = new window.THREE.Plane(t3.upVec, -planeY);
+        get3DNdc(e.clientX, e.clientY);
+        t3.raycaster.setFromCamera(t3.ndc, t3.camera);
+        if (t3.raycaster.ray.intersectPlane(slidePlane, t3.tmpV1)) {
+          t3.drag = {
+            kind: 'slide', sel: clone(selection), orig: clone(o),
+            startX: e.clientX, startY: e.clientY, movedPx: 0, active: false, moved: false,
+            plane: slidePlane, grabOffX: t3.tmpV1.x - o.x, grabOffZ: t3.tmpV1.z - o.z
+          };
+          return;
+        }
+      }
+    }
+  }
+
+  // 3) Otherwise: orbit/pan on drag >= 8px, tap-to-select/place/erase on clean tap < 8px
+  t3.drag = {
+    kind: 'orbitTap', x: e.clientX, y: e.clientY, movedPx: 0,
+    pan: e.button === 1 || e.button === 2,
+    yaw: t3.yaw, pitch: t3.pitch, tx: t3.tx, tz: t3.tz
+  };
 });
+
 p3cv.addEventListener('pointermove', e => {
   if (!t3.ptrs.has(e.pointerId)) return;
   t3.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (t3.pinch && t3.ptrs.size >= 2) {
+
+  if (t3.pinch && t3.ptrs.size >= 2 && !t3.fpMode) {
     const ps = Array.from(t3.ptrs.values());
     const dist = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1;
-    t3.dist = clamp(t3.pinch.d * (t3.pinch.dist / dist), 8, 130);
+    t3.dist = clamp(t3.pinch.d * (t3.pinch.dist / dist), 7, 135);
     const mx = (ps[0].x + ps[1].x) * 0.5, my = (ps[0].y + ps[1].y) * 0.5;
     const dx = (mx - t3.pinch.mx) * (t3.dist * 0.0018), dy = (my - t3.pinch.my) * (t3.dist * 0.0018);
     const rx = Math.cos(t3.yaw), rz = -Math.sin(t3.yaw);
@@ -3024,37 +3675,179 @@ p3cv.addEventListener('pointermove', e => {
     t3.tz = t3.pinch.tz - rz * dx + fz * dy;
     return;
   }
-  if (!t3.drag) return;
-  const dx = e.clientX - t3.drag.x, dy = e.clientY - t3.drag.y;
-  if (t3.fpMode) {
-    t3.fpYaw = t3.drag.fpYaw - dx * 0.0055;
-    t3.fpPitch = clamp(t3.drag.fpPitch - dy * 0.0045, -1.2, 1.2);
-  } else if (t3.drag.pan) {
-    const s = t3.dist * 0.0018;
-    const rx = Math.cos(t3.yaw), rz = -Math.sin(t3.yaw);
-    const fx = -Math.sin(t3.yaw), fz = -Math.cos(t3.yaw);
-    t3.tx = t3.drag.tx - rx * dx * s + fx * dy * s;
-    t3.tz = t3.drag.tz - rz * dx * s + fz * dy * s;
-  } else {
-    t3.yaw = t3.drag.yaw - dx * 0.007;
-    t3.pitch = clamp(t3.drag.pitch + dy * 0.006, 0.12, 1.48);
+
+  if (t3.pinchCooldown || !t3.drag) return;
+  const dr = t3.drag;
+
+  if (dr.kind === 'fpLook') {
+    const dx = e.clientX - dr.x, dy = e.clientY - dr.y;
+    t3.fpYaw = dr.fpYaw - dx * 0.0055;
+    t3.fpPitch = clamp(dr.fpPitch - dy * 0.0045, -1.25, 1.25);
+    return;
+  }
+
+  if (dr.kind === 'height') {
+    dr.movedPx = Math.max(dr.movedPx, Math.hypot(e.clientX - dr.startX, e.clientY - dr.startY));
+    if (dr.movedPx < 4) return;
+    get3DNdc(e.clientX, e.clientY);
+    t3.raycaster.setFromCamera(t3.ndc, t3.camera);
+    if (!t3.raycaster.ray.intersectPlane(dr.plane, t3.tmpV1)) return;
+    const deltaY = t3.tmpV1.y - dr.startHitY;
+    const hStep = snap <= 0.5 ? 0.25 : 0.5;
+    const snappedDelta = Math.round(deltaY / hStep) * hStep;
+    const o = getObj(dr.sel);
+    if (!o) return;
+    if (dr.isElevOnly) {
+      const minY = (dr.sel.col === 'decor' && dr.sel.sub === 'lanterns') ? 0.5 : 0;
+      const ny = r2(Math.max(minY, dr.startVal + snappedDelta));
+      if (ny !== o.y) {
+        o.y = ny; dr.moved = true;
+        update3DObjectTransform(dr.sel);
+        sync3DSelectionUI();
+      }
+      showDim(`Y: ${(+o.y || 0).toFixed(2)}m`);
+    } else {
+      const nh = r2(Math.max(0.25, dr.startVal + snappedDelta));
+      if (nh !== o.h) {
+        o.h = nh; dr.moved = true;
+        update3DObjectTransform(dr.sel);
+        sync3DSelectionUI();
+      }
+      const top = (+o.y || 0) + (+o.h || 0);
+      showDim(`H: ${(+o.h || 0).toFixed(2)}m (Top: ${top.toFixed(2)}m)`);
+    }
+    return;
+  }
+
+  if (dr.kind === 'slide') {
+    dr.movedPx = Math.max(dr.movedPx, Math.hypot(e.clientX - dr.startX, e.clientY - dr.startY));
+    if (!dr.active) {
+      if (dr.movedPx < MOVE_DEADZONE_PX) return;
+      dr.active = true;
+    }
+    get3DNdc(e.clientX, e.clientY);
+    t3.raycaster.setFromCamera(t3.ndc, t3.camera);
+    if (!t3.raycaster.ray.intersectPlane(dr.plane, t3.tmpV1)) return;
+    const o = getObj(dr.sel);
+    if (!o) return;
+    const nx = r2(snapVal(t3.tmpV1.x - dr.grabOffX));
+    const nz = r2(snapVal(t3.tmpV1.z - dr.grabOffZ));
+    if (nx !== o.x || nz !== o.z) {
+      o.x = nx; o.z = nz; dr.moved = true;
+      update3DObjectTransform(dr.sel);
+      sync3DSelectionUI();
+    }
+    showDim(o.w !== undefined ? `${r2(o.w)}m × ${r2(o.d)}m · (${o.x}, ${o.z})` : `x:${o.x} z:${o.z}`);
+    return;
+  }
+
+  if (dr.kind === 'orbitTap') {
+    const dx = e.clientX - dr.x, dy = e.clientY - dr.y;
+    dr.movedPx = Math.max(dr.movedPx, Math.hypot(dx, dy));
+    if (dr.movedPx < MOVE_DEADZONE_PX) return;
+    if (dr.pan) {
+      const s = t3.dist * 0.0018;
+      const rx = Math.cos(t3.yaw), rz = -Math.sin(t3.yaw);
+      const fx = -Math.sin(t3.yaw), fz = -Math.cos(t3.yaw);
+      t3.tx = dr.tx - rx * dx * s + fx * dy * s;
+      t3.tz = dr.tz - rz * dx * s + fz * dy * s;
+    } else {
+      t3.yaw = dr.yaw - dx * 0.007;
+      t3.pitch = clamp(dr.pitch + dy * 0.006, 0.1, 1.48);
+    }
   }
 });
-const end3d = e => { t3.ptrs.delete(e.pointerId); if (t3.ptrs.size < 2) t3.pinch = null; if (t3.ptrs.size === 0) t3.drag = null; };
+
+const end3d = e => {
+  t3.ptrs.delete(e.pointerId);
+  if (t3.ptrs.size < 2) t3.pinch = null;
+
+  if (e.type === 'pointercancel') {
+    cancel3DDragAndRevert();
+    if (t3.ptrs.size === 0) t3.pinchCooldown = false;
+    return;
+  }
+  if (t3.pinchCooldown) {
+    t3.drag = null;
+    showDim(null);
+    if (t3.ptrs.size === 0) t3.pinchCooldown = false;
+    return;
+  }
+  const dr = t3.drag;
+  t3.drag = null;
+  showDim(null);
+  if (!dr || t3.fpMode) return;
+
+  if (dr.kind === 'height' || dr.kind === 'slide') {
+    if (dr.moved) afterMapChange(true, { skip3D: true, live3dSel: dr.sel });
+    else sync3DSelectionUI();
+    return;
+  }
+
+  if (dr.kind === 'orbitTap' && dr.movedPx < MOVE_DEADZONE_PX) {
+    if (activeTool === 'select') {
+      const hit = raycast3DSelectable(e.clientX, e.clientY);
+      if (hit) {
+        const sameSel = selection && selection.col === hit.sel.col && (selection.sub || null) === (hit.sel.sub || null) && selection.idx === hit.sel.idx;
+        selection = hit.sel;
+        if (!sameSel) inspectorOpen = false;
+        renderProps();
+        sync3DSelectionUI();
+        requestDraw();
+      } else {
+        clearSelection();
+      }
+      return;
+    }
+    if (activeTool === 'erase') {
+      const hit = raycast3DSelectable(e.clientX, e.clientY);
+      if (hit && hit.sel) {
+        getList(hit.sel.col, hit.sel.sub).splice(hit.sel.idx, 1);
+        selection = null; inspectorOpen = false;
+        afterMapChange(true);
+        toast('Deleted');
+      }
+      return;
+    }
+    // Tap-to-place tactical defaults directly in 3D
+    const surf = raycast3DPlaceSurface(e.clientX, e.clientY);
+    if (surf) placeIn3DAt(activeTool, decorType, surf);
+  }
+};
 p3cv.addEventListener('pointerup', end3d);
 p3cv.addEventListener('pointercancel', end3d);
 p3cv.addEventListener('wheel', e => {
   e.preventDefault();
-  t3.dist = clamp(t3.dist * (e.deltaY > 0 ? 1.12 : 0.89), 8, 130);
+  if (!t3.fpMode) t3.dist = clamp(t3.dist * (e.deltaY > 0 ? 1.12 : 0.89), 7, 135);
 }, { passive: false });
 
-document.querySelectorAll('#fpPad button').forEach(btn => {
-  const k = btn.dataset.mv;
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); t3.mv[k] = true; });
-  btn.addEventListener('pointerup', () => t3.mv[k] = false);
-  btn.addEventListener('pointercancel', () => t3.mv[k] = false);
-  btn.addEventListener('pointerleave', () => t3.mv[k] = false);
+// Translucent sliding left-thumb D-pad for Peek 1.6m walkthrough
+const fpPadEl = $('fpPad');
+function applyFpPadFromPoint(clientX, clientY) {
+  const el = document.elementFromPoint(clientX, clientY);
+  const mvKey = el && el.dataset && el.dataset.mv;
+  ['f', 'b', 'l', 'r'].forEach(k => { t3.mv[k] = (k === mvKey); });
+  fpPadEl.querySelectorAll('button').forEach(b => b.classList.toggle('held', b.dataset.mv === mvKey));
+}
+function clearFpPad() {
+  t3.mv.f = t3.mv.b = t3.mv.l = t3.mv.r = false;
+  fpPadEl.querySelectorAll('button').forEach(b => b.classList.remove('held'));
+}
+let fpPadPtr = null;
+fpPadEl.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  fpPadPtr = e.pointerId;
+  try { fpPadEl.setPointerCapture(e.pointerId); } catch (_) {}
+  applyFpPadFromPoint(e.clientX, e.clientY);
 });
+fpPadEl.addEventListener('pointermove', e => {
+  if (fpPadPtr !== e.pointerId) return;
+  e.preventDefault(); e.stopPropagation();
+  applyFpPadFromPoint(e.clientX, e.clientY);
+});
+const endFpPad = e => { if (fpPadPtr === e.pointerId) { fpPadPtr = null; clearFpPad(); } };
+fpPadEl.addEventListener('pointerup', endFpPad);
+fpPadEl.addEventListener('pointercancel', endFpPad);
 
 function setViewMode(mode) {
   viewMode = mode;
@@ -3066,6 +3859,7 @@ function setViewMode(mode) {
     last3dT = performance.now();
     t3.raf = requestAnimationFrame(loop3D);
     $('fpPad').classList.toggle('show', t3.fpMode);
+    $('fpCross').classList.toggle('show', t3.fpMode);
   } else {
     dispose3D();
     requestDraw();
@@ -3205,13 +3999,191 @@ $('btnSaveSettings').addEventListener('click', () => {
   toast('Map settings saved');
 });
 
+// EXIT TO LOBBY (immediately saves draft cleanly so no edits are ever lost)
+function exitToLobby() {
+  try { saveNow(); } catch (_) {}
+  location.href = './index.html';
+}
+$('btnExit').addEventListener('click', exitToLobby);
+$('btnModalExit').addEventListener('click', exitToLobby);
+
+// USER-CREATED MAPS STORAGE (ovl_custom_maps) & STRICT BUILT-IN PROTECTION
+function loadCustomMaps() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_MAPS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter(m => m && validateSchemaStrict(m).ok)
+      .map(m => ensureMapShape(m))
+      .filter(m => !isBuiltinMapId(m.id) && m.id !== 'draft');
+  } catch (_) {
+    return [];
+  }
+}
+function saveCustomMaps(list) {
+  const safe = (Array.isArray(list) ? list : [])
+    .filter(m => m && validateSchemaStrict(m).ok && !isBuiltinMapId(m.id) && m.id !== 'draft');
+  localStorage.setItem(CUSTOM_MAPS_KEY, JSON.stringify(safe));
+  return safe;
+}
+function getDraftEntry() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!validateSchemaStrict(parsed).ok) return null;
+    return ensureMapShape(parsed);
+  } catch (_) {
+    return null;
+  }
+}
+function makeUniqueCustomId(baseId, existingList) {
+  const clean = String(baseId || 'custom_map').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'custom_map';
+  const taken = new Set((existingList || []).map(m => String(m.id || '').toLowerCase()));
+  if (!isBuiltinMapId(clean) && clean !== 'draft' && !taken.has(clean)) return clean;
+  let n = 1;
+  while (n < 9999) {
+    const cand = `${clean}_custom_${n}`;
+    if (!isBuiltinMapId(cand) && cand !== 'draft' && !taken.has(cand)) return cand;
+    n++;
+  }
+  return `${clean}_custom_${Date.now()}`;
+}
+function saveCurrentToMyMaps() {
+  const v = validateSchemaStrict(mapData);
+  if (!v.ok) {
+    toast('Cannot save invalid map: ' + v.error, 3000);
+    return false;
+  }
+  const list = loadCustomMaps();
+  const prevId = String(mapData.id || 'custom_map').toLowerCase();
+  let renamedNote = '';
+  if (isBuiltinMapId(prevId) || prevId === 'draft') {
+    const uniqueId = makeUniqueCustomId(prevId === 'draft' ? 'custom_map' : prevId, list);
+    mapData.id = uniqueId;
+    renamedNote = ` (saved as "${uniqueId}")`;
+    if (mapData.name && prevId === 'bazaar' && /^bazaar$/i.test(mapData.name.trim())) {
+      mapData.name = 'Bazaar Remix';
+    }
+  }
+  const targetId = String(mapData.id).toLowerCase();
+  if (isBuiltinMapId(targetId) || targetId === 'draft') {
+    toast('Protected built-in map cannot be overwritten');
+    return false;
+  }
+  const entry = clone(ensureMapShape(mapData));
+  const idx = list.findIndex(m => String(m.id || '').toLowerCase() === targetId);
+  const updated = idx >= 0;
+  if (updated) list[idx] = entry;
+  else list.push(entry);
+
+  saveCustomMaps(list);
+  activeCustomId = targetId;
+  saveNow();
+  $('mapNameLbl').textContent = mapData.name || mapData.id;
+  renderMyMapsList();
+  toast(updated ? `Updated "${entry.name}" in My Maps` : `Saved "${entry.name}" to My Maps${renamedNote}`, 2400);
+  return true;
+}
+function deleteCustomMapById(id) {
+  const target = String(id || '').trim().toLowerCase();
+  if (!target || isBuiltinMapId(target) || target === 'draft') {
+    toast('Built-in maps cannot be deleted');
+    return false;
+  }
+  const list = loadCustomMaps();
+  const found = list.find(m => String(m.id || '').toLowerCase() === target);
+  if (!found) return false;
+  if (!confirm(`Delete '${found.name || found.id}'? This cannot be undone.`)) return false;
+  const next = list.filter(m => String(m.id || '').toLowerCase() !== target);
+  saveCustomMaps(next);
+  if (activeCustomId === target || String(mapData.id || '').toLowerCase() === target) {
+    activeCustomId = null;
+  }
+  renderMyMapsList();
+  toast(`Deleted "${found.name || found.id}"`);
+  return true;
+}
+function deleteDraftMap() {
+  if (!confirm("Delete 'Unsaved Draft'? This cannot be undone.")) return false;
+  clearTimeout(saveTimer);
+  try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+  renderMyMapsList();
+  toast('Deleted Unsaved Draft');
+  return true;
+}
+function renderMyMapsList() {
+  const wrap = $('myMapsList');
+  const countEl = $('myMapsCount');
+  const hintEl = $('saveMapHint');
+  if (!wrap) return;
+  const list = loadCustomMaps();
+  const draft = getDraftEntry();
+  const curId = String((mapData && mapData.id) || '').toLowerCase();
+  if (hintEl) {
+    if (isBuiltinMapId(curId)) {
+      hintEl.textContent = `Remixing built-in "${curId}" — saving creates a custom copy`;
+    } else if (list.some(m => String(m.id).toLowerCase() === curId)) {
+      hintEl.textContent = `Editing "${mapData.name}" (${curId}) — tap to update in place`;
+    } else {
+      hintEl.textContent = `Will save as "${curId}" in localStorage (ovl_custom_maps)`;
+    }
+  }
+  if (countEl) countEl.textContent = `${list.length} saved`;
+  wrap.innerHTML = '';
+
+  if (draft) {
+    const row = document.createElement('div');
+    row.className = 'm-row draft';
+    row.innerHTML = `<div class="m-row-meta">
+        <b>Unsaved Draft <span class="m-tag drf">DRAFT</span></b>
+        <small>${escHtml(draft.name || draft.id)} · ${draft.sites.length}-site · ${escHtml(draft.theme || 'alpine')}</small>
+      </div>
+      <div class="m-row-acts">
+        <button class="m-mini-btn load" type="button">LOAD</button>
+        <button class="m-mini-btn del" type="button" aria-label="Delete Unsaved Draft">DELETE</button>
+      </div>`;
+    row.querySelector('.load').addEventListener('click', () => loadNewMap(draft, 'Unsaved Draft', null));
+    row.querySelector('.del').addEventListener('click', deleteDraftMap);
+    wrap.appendChild(row);
+  }
+
+  if (!list.length && !draft) {
+    wrap.innerHTML = '<div class="m-empty">No user-created maps yet. Tap SAVE TO MY MAPS above to keep your map!</div>';
+    return;
+  }
+
+  list.forEach(m => {
+    if (isBuiltinMapId(m.id)) return; // extra UI safety guard: never render delete for built-ins
+    const mid = String(m.id).toLowerCase();
+    const row = document.createElement('div');
+    row.className = 'm-row' + (activeCustomId === mid ? ' active' : '');
+    row.innerHTML = `<div class="m-row-meta">
+        <b>${escHtml(m.name || m.id)} <span class="m-tag usr">${escHtml(m.sites.length + '-SITE')}</span></b>
+        <small>id: ${escHtml(m.id)} · ${escHtml(m.theme || 'alpine')} · ${escHtml(m.defaultLighting || 'DAY')}</small>
+      </div>
+      <div class="m-row-acts">
+        <button class="m-mini-btn load" type="button">LOAD</button>
+        <button class="m-mini-btn del" type="button" aria-label="Delete ${escHtml(m.name || m.id)}">DELETE</button>
+      </div>`;
+    row.querySelector('.load').addEventListener('click', () => loadNewMap(m, m.name || m.id, mid));
+    row.querySelector('.del').addEventListener('click', () => deleteCustomMapById(mid));
+    wrap.appendChild(row);
+  });
+}
+
 // FILE / JSON modal
 $('btnFile').addEventListener('click', () => {
   $('jsonErr').style.display = 'none';
+  renderMyMapsList();
   $('fileModal').classList.add('open');
 });
-function loadNewMap(data, label) {
+$('btnSaveMyMap').addEventListener('click', saveCurrentToMyMaps);
+function loadNewMap(data, label, customId = null) {
   mapData = ensureMapShape(clone(data));
+  activeCustomId = (customId && !isBuiltinMapId(customId)) ? String(customId).toLowerCase() : null;
   selection = null;
   inspectorOpen = false;
   history = []; histIdx = -1;
@@ -3220,8 +4192,8 @@ function loadNewMap(data, label) {
   $('fileModal').classList.remove('open');
   toast(`Loaded ${label}`);
 }
-$('tplBlank').addEventListener('click', () => loadNewMap(tplBlankGrid(), 'Blank Grid'));
-$('tplComp').addEventListener('click', () => loadNewMap(tplTwoSiteStarter(), '2-Site Starter'));
+$('tplBlank').addEventListener('click', () => loadNewMap(tplBlankGrid(), 'Blank Grid', null));
+$('tplComp').addEventListener('click', () => loadNewMap(tplTwoSiteStarter(), '2-Site Starter', null));
 $('tplBazaar').addEventListener('click', async () => {
   try {
     const res = await fetch('./maps/bazaar.json', { cache: 'no-cache' });
@@ -3229,7 +4201,7 @@ $('tplBazaar').addEventListener('click', async () => {
     const json = await res.json();
     const v = validateSchemaStrict(json);
     if (!v.ok) throw new Error(v.error);
-    loadNewMap(json, 'Bazaar (Remix)');
+    loadNewMap(json, 'Bazaar (Remix)', null);
   } catch (e) {
     toast('Failed to load bazaar.json: ' + e.message, 3200);
   }
@@ -3336,12 +4308,18 @@ window.addEventListener('keyup', e => {
 // 11. BOOT (RESTORE DRAFT FROM localStorage OR LOAD 2-SITE STARTER)
 // =========================================================================
 function boot() {
+  loadRegistryProtection();
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (validateSchemaStrict(parsed).ok) {
         mapData = ensureMapShape(parsed);
+        const saved = loadCustomMaps();
+        const curId = String(mapData.id || '').toLowerCase();
+        if (!isBuiltinMapId(curId) && saved.some(m => String(m.id || '').toLowerCase() === curId)) {
+          activeCustomId = curId;
+        }
         toast('Restored last draft');
       }
     }

@@ -12,11 +12,11 @@
   --panel:#0e1722;
   --panel2:#131f2e;
   --line:rgba(255,255,255,.11);
-  --line2:rgba(255,255,255,.2);
+  --line2:rgba(255,255,255,.22);
   --txt:#e8f1f8;
   --mut:#89a3b8;
   --acc:#3ce8d4;
-  --accBg:rgba(24,86,80,.62);
+  --accBg:rgba(24,86,80,.72);
   --gold:#ffd24c;
   --red:#ff5e57;
   --amber:#ffb020;
@@ -26,9 +26,9 @@
   --safeR:env(safe-area-inset-right,0px);
   --safeB:env(safe-area-inset-bottom,0px);
   --safeL:env(safe-area-inset-left,0px);
-  --topH:42px;
-  --railW:52px;
-  --propW:242px;
+  --topH:40px;
+  --railW:50px;
+  --propW:260px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
@@ -40,124 +40,120 @@ html,body{
   touch-action:none;
 }
 button,input,select,textarea{font-family:inherit;color:inherit}
-#app{
-  position:fixed;inset:0;width:100%;height:100dvh;
-  display:flex;flex-direction:column;
-  padding:var(--safeT) var(--safeR) var(--safeB) var(--safeL);
-  background:var(--bg);
-}
 
-/* TOP ACTION BAR */
+/* =====================================================================
+   LOCKED CHROME: topBar, toolRail, viewport all use position:fixed so
+   opening/closing ANY overlay never changes canvas size or origin.
+   ===================================================================== */
 #topBar{
-  height:var(--topH);flex:0 0 var(--topH);
+  position:fixed;
+  top:0;left:0;right:0;
+  height:calc(var(--safeT) + var(--topH));
+  padding:var(--safeT) calc(var(--safeR) + 6px) 0 calc(var(--safeL) + 6px);
   display:flex;align-items:center;gap:5px;
-  padding:0 7px;
   background:linear-gradient(180deg,#121d2b 0%,#0c141e 100%);
   border-bottom:1px solid var(--line);
-  overflow-x:auto;overflow-y:hidden;
-  scrollbar-width:none;
-  touch-action:pan-x;
-  z-index:20;
+  z-index:40;
 }
-#topBar::-webkit-scrollbar{display:none}
-.tb-sep{width:1px;height:20px;background:var(--line);flex:0 0 1px;margin:0 1px}
+.tb-scroll{
+  flex:1 1 auto;min-width:0;
+  display:flex;align-items:center;gap:4px;
+  overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+  padding:2px 0;
+}
+.tb-scroll::-webkit-scrollbar{display:none}
+.tb-pinned{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:4px;
+  padding-left:6px;
+  border-left:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(12,20,30,0.92),#0c141e 12%);
+}
+.tb-sep{width:1px;height:18px;background:var(--line);flex:0 0 1px;margin:0 1px}
 .tb-btn{
   flex:0 0 auto;height:28px;padding:0 8px;
   display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  background:rgba(255,255,255,.05);
+  background:rgba(255,255,255,.06);
   border:1px solid var(--line);border-radius:6px;
-  color:#c8dae8;font-size:10.5px;font-weight:800;letter-spacing:.45px;
+  color:#d2e2ee;font-size:10px;font-weight:800;letter-spacing:.35px;
   cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s;
 }
-.tb-btn:active{transform:scale(.97)}
-.tb-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
-.tb-btn.gold{background:rgba(92,70,18,.68);border-color:rgba(255,210,76,.62);color:#ffe896}
+.tb-btn:active{transform:scale(.96)}
+.tb-btn.act{background:var(--accBg);border-color:var(--acc);color:#c2fff7}
+.tb-btn.zones-on{background:rgba(130,96,20,.65);border-color:var(--gold);color:#ffea9e}
+.tb-btn.gold{background:rgba(92,70,18,.72);border-color:rgba(255,210,76,.65);color:#ffe896}
 .tb-btn.play{
-  background:linear-gradient(135deg,#1cb5a3,#0f7b72);
-  border-color:#68fff0;color:#05201d;
-  font-weight:900;letter-spacing:.6px;padding:0 11px;
-  box-shadow:0 0 12px rgba(60,232,212,.28);
+  background:linear-gradient(135deg,#1ec4b0,#0f8076);
+  border-color:#70fff1;color:#041e1b;
+  font-weight:900;letter-spacing:.55px;padding:0 11px;
+  box-shadow:0 0 12px rgba(60,232,212,.32);
 }
 .tb-btn.icon{width:28px;padding:0;font-size:13px}
-.tb-btn:disabled{opacity:.35;pointer-events:none}
+.tb-btn:disabled{opacity:.32;pointer-events:none}
 .tb-brand{
-  display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;
-  height:28px;padding:0 8px;border-radius:6px;
-  background:rgba(255,255,255,.04);border:1px solid var(--line);
-  cursor:pointer;max-width:165px;
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
+  height:28px;padding:0 7px;border-radius:6px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+  cursor:pointer;max-width:122px;
 }
-.tb-logo{font-size:10px;font-weight:900;letter-spacing:1.1px;color:var(--acc)}
-.tb-mname{font-size:11px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-gear{font-size:11px;color:var(--acc);line-height:1}
+.tb-mname{font-size:10.5px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-badge{
   display:inline-flex;align-items:center;justify-content:center;
   min-width:16px;height:16px;padding:0 4px;border-radius:8px;
-  font-size:9.5px;font-weight:900;line-height:1;
+  font-size:9px;font-weight:900;line-height:1;
 }
-.tb-badge.ok{background:rgba(69,227,148,.2);color:var(--green);border:1px solid rgba(69,227,148,.5)}
-.tb-badge.warn{background:rgba(255,176,32,.2);color:var(--amber);border:1px solid rgba(255,176,32,.6)}
-.tb-badge.err{background:rgba(255,94,87,.22);color:#ff948d;border:1px solid rgba(255,94,87,.65)}
-.tb-seg{display:inline-flex;flex:0 0 auto;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:6px;padding:1px;gap:1px}
+.tb-badge.ok{background:rgba(69,227,148,.22);color:var(--green);border:1px solid rgba(69,227,148,.55)}
+.tb-badge.warn{background:rgba(255,176,32,.22);color:var(--amber);border:1px solid rgba(255,176,32,.65)}
+.tb-badge.err{background:rgba(255,94,87,.24);color:#ff948d;border:1px solid rgba(255,94,87,.7)}
+.tb-seg{display:inline-flex;flex:0 0 auto;background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:6px;padding:1px;gap:1px}
 .tb-seg button{
-  height:24px;padding:0 6px;border:none;border-radius:4px;background:transparent;
+  height:24px;padding:0 7px;border:none;border-radius:4px;background:transparent;
   color:var(--mut);font-size:9.5px;font-weight:800;letter-spacing:.35px;cursor:pointer;white-space:nowrap;
 }
-.tb-seg button.act{background:rgba(60,232,212,.22);color:#9dfff2}
-.tb-spacer{flex:1 1 auto;min-width:4px}
+.tb-seg button.act{background:rgba(60,232,212,.24);color:#a6fff3}
 
-/* WORKSPACE */
-#workspace{
-  flex:1 1 auto;min-height:0;position:relative;
-  display:flex;overflow:hidden;
-}
-
-/* LEFT TOOL RAIL */
+/* LEFT TOOL RAIL (FIXED) */
 #toolRail{
-  width:var(--railW);flex:0 0 var(--railW);
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH));
+  left:0;bottom:0;
+  width:calc(var(--safeL) + var(--railW));
+  padding:5px 4px calc(var(--safeB) + 6px) calc(var(--safeL) + 4px);
   background:var(--panel);border-right:1px solid var(--line);
   display:flex;flex-direction:column;align-items:center;
-  gap:3px;padding:5px 4px;
+  gap:3px;
   overflow-y:auto;overflow-x:hidden;
   touch-action:pan-y;-webkit-overflow-scrolling:touch;
-  scrollbar-width:none;z-index:12;
+  scrollbar-width:none;z-index:35;
 }
 #toolRail::-webkit-scrollbar{display:none}
 .tl-btn{
-  width:42px;min-height:38px;flex:0 0 auto;
+  width:42px;min-height:36px;flex:0 0 auto;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   border-radius:7px;border:1px solid transparent;
   background:transparent;color:#9eb5c8;cursor:pointer;
   padding:3px 2px;
 }
-.tl-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tl-btn span{font-size:7.6px;font-weight:800;letter-spacing:.3px;line-height:1;text-transform:uppercase}
-.tl-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6;box-shadow:inset 0 0 8px rgba(60,232,212,.15)}
-.tl-btn.erase.act{background:rgba(110,28,28,.65);border-color:var(--red);color:#ffb3ae}
+.tl-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tl-btn span{font-size:7.4px;font-weight:800;letter-spacing:.25px;line-height:1;text-transform:uppercase}
+.tl-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6;box-shadow:inset 0 0 8px rgba(60,232,212,.16)}
+.tl-btn.erase.act{background:rgba(110,28,28,.7);border-color:var(--red);color:#ffb3ae}
 .tl-sep{width:28px;height:1px;background:var(--line);flex:0 0 1px;margin:2px 0}
 
-/* DECOR SUB-PICKER POPOVER */
-#decorPop{
-  position:absolute;left:calc(var(--railW) + 6px);bottom:12px;
-  display:none;flex-direction:column;gap:4px;
-  background:rgba(14,23,34,.96);border:1px solid var(--line2);border-radius:9px;
-  padding:6px;z-index:25;box-shadow:0 10px 26px rgba(0,0,0,.55);
-  min-width:128px;
-}
-#decorPop.open{display:flex}
-.dp-btn{
-  height:32px;padding:0 9px;border-radius:6px;border:1px solid var(--line);
-  background:rgba(255,255,255,.04);color:#dceaf4;
-  font-size:10.5px;font-weight:800;letter-spacing:.35px;
-  display:flex;align-items:center;gap:7px;cursor:pointer;text-align:left;
-}
-.dp-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
-.dp-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
-
-/* CENTER VIEWPORT */
+/* MAIN CANVAS VIEWPORT (PERMANENTLY LOCKED FULL REMAINING AREA) */
 #viewport{
-  flex:1 1 auto;min-width:0;min-height:0;
-  position:relative;overflow:hidden;
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH));
+  left:calc(var(--safeL) + var(--railW));
+  right:0;
+  bottom:0;
+  overflow:hidden;
   background:#0a1017;
   touch-action:none;
+  z-index:1;
 }
 #bpCanvas,#previewCanvas{
   position:absolute;inset:0;width:100%;height:100%;
@@ -167,38 +163,70 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 #viewport.mode3d #bpCanvas{display:none}
 #viewport.mode3d #previewCanvas{display:block}
 
+/* DECOR SUB-PICKER POPOVER (FIXED OVERLAY) */
+#decorPop{
+  position:fixed;
+  left:calc(var(--safeL) + var(--railW) + 8px);
+  bottom:calc(var(--safeB) + 12px);
+  display:none;flex-direction:column;gap:4px;
+  background:rgba(14,23,34,.96);border:1px solid var(--line2);border-radius:9px;
+  padding:6px;z-index:45;box-shadow:0 10px 26px rgba(0,0,0,.58);
+  min-width:136px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+#decorPop.open{display:flex}
+.dp-btn{
+  height:32px;padding:0 9px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:#dceaf4;
+  font-size:10.5px;font-weight:800;letter-spacing:.3px;
+  display:flex;align-items:center;gap:7px;cursor:pointer;text-align:left;
+}
+.dp-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
+.dp-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+
 /* HUD PILLS OVER CANVAS */
 #dimPill{
-  position:absolute;top:8px;left:50%;transform:translateX(-50%);
-  padding:3px 9px;border-radius:12px;
-  background:rgba(7,12,18,.88);border:1px solid rgba(60,232,212,.55);
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH) + 8px);
+  left:calc(50% + (var(--safeL) + var(--railW)) * 0.5);
+  transform:translateX(-50%);
+  padding:3px 10px;border-radius:12px;
+  background:rgba(7,12,18,.9);border:1px solid rgba(60,232,212,.6);
   color:#9dfff2;font-size:11px;font-weight:800;letter-spacing:.4px;
-  pointer-events:none;display:none;z-index:10;white-space:nowrap;
+  pointer-events:none;display:none;z-index:22;white-space:nowrap;
 }
+#dimPill.invalid{border-color:rgba(255,176,32,.75);color:#ffd580}
 #statusPill{
-  position:absolute;bottom:7px;left:8px;
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH) + 7px);
+  left:calc(var(--safeL) + var(--railW) + 8px);
   padding:3px 8px;border-radius:6px;
-  background:rgba(9,15,22,.78);border:1px solid rgba(255,255,255,.1);
-  color:#8ea8bc;font-size:9.5px;font-weight:700;letter-spacing:.3px;
-  pointer-events:none;z-index:9;white-space:nowrap;
+  background:rgba(9,15,22,.76);border:1px solid rgba(255,255,255,.1);
+  color:#97b1c6;font-size:9.2px;font-weight:700;letter-spacing:.25px;
+  pointer-events:none;z-index:20;white-space:nowrap;
 }
 #toast{
-  position:absolute;top:40px;left:50%;transform:translateX(-50%);
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH) + 34px);
+  left:calc(50% + (var(--safeL) + var(--railW)) * 0.5);
+  transform:translateX(-50%);
   padding:5px 12px;border-radius:14px;
   background:rgba(14,24,34,.95);border:1px solid var(--acc);
-  color:#d9fff9;font-size:11px;font-weight:800;letter-spacing:.35px;
-  pointer-events:none;opacity:0;transition:opacity .18s;z-index:50;white-space:nowrap;
-  box-shadow:0 6px 20px rgba(0,0,0,.45);
+  color:#d9fff9;font-size:11px;font-weight:800;letter-spacing:.3px;
+  pointer-events:none;opacity:0;transition:opacity .16s;z-index:70;white-space:nowrap;
+  box-shadow:0 6px 20px rgba(0,0,0,.48);
 }
 #toast.show{opacity:1}
 
 /* 3D CONTROLS OVERLAY */
 #view3dHud{
-  position:absolute;right:8px;bottom:8px;
+  position:fixed;
+  right:calc(var(--safeR) + 10px);
+  bottom:calc(var(--safeB) + 10px);
   display:none;flex-direction:column;gap:5px;align-items:flex-end;
-  z-index:14;
+  z-index:24;transition:bottom .14s ease;
 }
-#viewport.mode3d #view3dHud{display:flex}
+#viewport.mode3d ~ #view3dHud{display:flex}
+body.qb-open #view3dHud{bottom:calc(var(--safeB) + 58px)}
 .v3-row{display:flex;gap:5px}
 .v3-btn{
   height:30px;padding:0 9px;border-radius:7px;
@@ -208,10 +236,13 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 }
 .v3-btn.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
 #fpPad{
-  position:absolute;left:10px;bottom:34px;
+  position:fixed;
+  left:calc(var(--safeL) + var(--railW) + 10px);
+  bottom:calc(var(--safeB) + 10px);
   display:none;grid-template-columns:36px 36px 36px;grid-template-rows:34px 34px;gap:4px;
-  z-index:14;
+  z-index:24;transition:bottom .14s ease;
 }
+body.qb-open #fpPad{bottom:calc(var(--safeB) + 58px)}
 #fpPad.show{display:grid}
 #fpPad button{
   border-radius:7px;border:1px solid var(--line2);
@@ -220,102 +251,171 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 }
 #fpPad button:active{background:var(--accBg);border-color:var(--acc)}
 
-/* RIGHT PROPERTIES DRAWER (AUTO-COLLAPSIBLE) */
+/* FLOATING BOTTOM QUICK-BAR (REPLACES AUTO-OPENING SIDE PANEL) */
+#quickBarWrap{
+  position:fixed;
+  left:calc(var(--safeL) + var(--railW) + 6px);
+  right:calc(var(--safeR) + 6px);
+  bottom:calc(var(--safeB) + 7px);
+  display:none;justify-content:center;
+  pointer-events:none;
+  z-index:42;
+}
+#quickBarWrap.open{display:flex}
+#quickBar{
+  pointer-events:auto;
+  max-width:100%;
+  display:flex;align-items:center;gap:5px;
+  padding:4px 6px;
+  background:rgba(11,19,29,.9);
+  border:1px solid rgba(60,232,212,.45);
+  border-radius:999px;
+  box-shadow:0 8px 26px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  touch-action:pan-x;
+}
+#quickBar::-webkit-scrollbar{display:none}
+.qb-badge{
+  flex:0 0 auto;
+  height:28px;padding:0 9px;border-radius:999px;
+  display:inline-flex;align-items:center;
+  background:rgba(60,232,212,.14);border:1px solid rgba(60,232,212,.38);
+  color:#c2fff7;font-size:9.5px;font-weight:900;letter-spacing:.35px;
+  white-space:nowrap;
+}
+.qb-step{
+  flex:0 0 auto;
+  display:inline-flex;align-items:center;gap:2px;
+  height:28px;padding:0 3px 0 6px;border-radius:999px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line2);
+}
+.qb-sk{font-size:8.5px;font-weight:900;color:var(--mut);letter-spacing:.35px;text-transform:uppercase;margin-right:1px}
+.qb-sbtn{
+  width:24px;height:22px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(255,255,255,.09);color:#f0f8ff;
+  font-size:14px;font-weight:800;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+}
+.qb-sbtn:active{background:var(--accBg);border-color:var(--acc)}
+.qb-sval{
+  min-width:27px;text-align:center;
+  font-size:10px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;
+}
+.qb-btn{
+  flex:0 0 auto;height:28px;padding:0 9px;border-radius:999px;
+  border:1px solid var(--line2);background:rgba(255,255,255,.08);
+  color:#eaf4fc;font-size:9.5px;font-weight:900;letter-spacing:.4px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;
+}
+.qb-btn:active{transform:scale(.96)}
+.qb-btn.edit.act{background:var(--accBg);border-color:var(--acc);color:#c2fff7}
+.qb-btn.del{background:rgba(128,30,30,.68);border-color:rgba(255,94,87,.7);color:#ffb4af}
+.qb-btn.close{width:28px;padding:0;font-size:15px;color:#b8ccdc}
+
+/* FLOATING OVERLAY INSPECTOR DRAWER (EXPLICIT EDIT ONLY, NEVER SHIFTS CANVAS) */
 #propDrawer{
-  width:var(--propW);flex:0 0 var(--propW);
-  background:var(--panel);border-left:1px solid var(--line);
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH) + 6px);
+  right:calc(var(--safeR) + 6px);
+  bottom:calc(var(--safeB) + 52px);
+  width:min(var(--propW),calc(100vw - var(--safeL) - var(--safeR) - var(--railW) - 18px));
+  background:rgba(13,22,32,.96);
+  border:1px solid var(--line2);
+  border-radius:11px;
+  box-shadow:0 16px 40px rgba(0,0,0,.68);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   display:none;flex-direction:column;
-  min-height:0;z-index:16;
+  min-height:0;overflow:hidden;
+  z-index:46;
 }
 #propDrawer.open{display:flex}
-@media (max-width:740px){
-  #propDrawer{
-    position:absolute;top:0;right:0;bottom:0;
-    width:min(248px,76vw);
-    box-shadow:-12px 0 32px rgba(0,0,0,.55);
-  }
-}
 .pd-hdr{
-  height:34px;flex:0 0 34px;
+  height:32px;flex:0 0 32px;
   display:flex;align-items:center;justify-content:space-between;
-  padding:0 8px 0 10px;border-bottom:1px solid var(--line);
+  padding:0 7px 0 10px;border-bottom:1px solid var(--line);
   background:var(--panel2);
 }
-.pd-title{font-size:10.5px;font-weight:900;letter-spacing:.7px;color:var(--acc);text-transform:uppercase}
+.pd-title{font-size:10px;font-weight:900;letter-spacing:.6px;color:var(--acc);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd-close{
-  width:26px;height:26px;border-radius:6px;border:1px solid var(--line);
-  background:rgba(255,255,255,.05);color:#dceaf4;font-size:16px;line-height:1;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  width:24px;height:24px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:#dceaf4;font-size:15px;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 24px;
 }
+.pd-tabs{
+  flex:0 0 30px;display:flex;gap:3px;padding:3px 6px;
+  border-bottom:1px solid var(--line);background:rgba(0,0,0,.22);
+}
+.pd-tab{
+  flex:1;border:1px solid transparent;border-radius:6px;background:transparent;
+  color:var(--mut);font-size:9.5px;font-weight:900;letter-spacing:.5px;cursor:pointer;
+}
+.pd-tab.act{background:var(--accBg);border-color:var(--acc);color:#c2fff7}
+.pd-tab:disabled{opacity:.32;cursor:default}
 .pd-body{
   flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
   padding:8px;display:flex;flex-direction:column;gap:8px;
   touch-action:pan-y;-webkit-overflow-scrolling:touch;
 }
+.pd-empty{font-size:10.5px;color:var(--mut);text-align:center;padding:18px 8px;line-height:1.4}
 .pd-sec{display:flex;flex-direction:column;gap:4px}
-.pd-lbl{font-size:9px;font-weight:800;letter-spacing:.65px;color:var(--mut);text-transform:uppercase}
+.pd-lbl{font-size:8.8px;font-weight:800;letter-spacing:.6px;color:var(--mut);text-transform:uppercase}
 .step-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .step-box{
   display:flex;flex-direction:column;gap:2px;
-  background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:6px;padding:3px 4px;
+  background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:6px;padding:3px 4px;
 }
-.step-box .sk{font-size:8.5px;font-weight:800;color:#7e98ad;letter-spacing:.5px;text-transform:uppercase;padding-left:2px}
+.step-box .sk{font-size:8.2px;font-weight:800;color:#7e98ad;letter-spacing:.45px;text-transform:uppercase;padding-left:2px}
 .step-row{display:flex;align-items:center;gap:2px}
 .step-btn{
-  width:28px;height:28px;flex:0 0 28px;
+  width:27px;height:27px;flex:0 0 27px;
   border-radius:5px;border:1px solid var(--line2);
-  background:rgba(255,255,255,.07);color:#eef6fc;
+  background:rgba(255,255,255,.08);color:#eef6fc;
   font-size:15px;font-weight:800;line-height:1;
   display:flex;align-items:center;justify-content:center;cursor:pointer;
 }
 .step-btn:active{background:var(--accBg);border-color:var(--acc)}
 .step-val{
   flex:1 1 auto;min-width:0;text-align:center;
-  font-size:11px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;
+  font-size:10.5px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;
 }
 .chip-row{display:flex;flex-wrap:wrap;gap:4px}
 .opt-chip{
   flex:1 1 auto;min-width:34px;height:28px;padding:0 7px;
   border-radius:6px;border:1px solid var(--line);
-  background:rgba(255,255,255,.05);color:#bfd2e0;
+  background:rgba(255,255,255,.06);color:#bfd2e0;
   font-size:10px;font-weight:800;letter-spacing:.35px;cursor:pointer;
   display:inline-flex;align-items:center;justify-content:center;
 }
 .opt-chip.act{background:var(--accBg);border-color:var(--acc);color:#b8fff6}
 .mat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .mat-chip{
-  height:30px;border-radius:5px;border:2px solid rgba(255,255,255,.14);
+  height:32px;border-radius:5px;border:2px solid rgba(255,255,255,.14);
   cursor:pointer;position:relative;overflow:hidden;padding:0;
   display:flex;align-items:flex-end;justify-content:center;
 }
 .mat-chip span{
   width:100%;font-size:6.8px;font-weight:800;letter-spacing:.15px;
-  color:#fff;background:rgba(0,0,0,.58);padding:1px 0;text-align:center;
+  color:#fff;background:rgba(0,0,0,.6);padding:1px 0;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.mat-chip.act{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 10px rgba(60,232,212,.35)}
+.mat-chip.act{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 10px rgba(60,232,212,.38)}
 .pd-in{
   width:100%;height:30px;border-radius:6px;border:1px solid var(--line2);
   background:#081018;color:#fff;padding:0 8px;font-size:11.5px;font-weight:700;
   user-select:text;-webkit-user-select:text;touch-action:auto;
 }
-.pd-foot{
-  flex:0 0 auto;display:flex;gap:5px;padding:7px 8px;
-  border-top:1px solid var(--line);background:var(--panel2);
-}
-.pd-act{
-  flex:1;height:32px;border-radius:6px;border:1px solid var(--line2);
-  background:rgba(255,255,255,.06);color:#e4f1fb;
-  font-size:10px;font-weight:900;letter-spacing:.45px;cursor:pointer;
-}
-.pd-act.del{background:rgba(125,30,30,.58);border-color:rgba(255,94,87,.65);color:#ffb0ab}
 
-/* VALIDATION REPORT PANEL */
+/* VALIDATION REPORT PANEL (FIXED OVERLAY) */
 #valPanel{
-  position:absolute;top:8px;right:8px;width:min(300px,82vw);max-height:66%;
+  position:fixed;
+  top:calc(var(--safeT) + var(--topH) + 8px);
+  right:calc(var(--safeR) + 8px);
+  width:min(300px,80vw);
+  max-height:calc(100dvh - var(--safeT) - var(--topH) - var(--safeB) - 70px);
   display:none;flex-direction:column;
   background:rgba(11,18,27,.97);border:1px solid var(--line2);border-radius:10px;
-  box-shadow:0 14px 36px rgba(0,0,0,.6);z-index:26;overflow:hidden;
+  box-shadow:0 14px 36px rgba(0,0,0,.62);z-index:47;overflow:hidden;
 }
 #valPanel.open{display:flex}
 .vp-hdr{
@@ -344,7 +444,7 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   position:fixed;inset:0;background:rgba(4,8,13,.76);
   display:none;align-items:center;justify-content:center;
   padding:calc(var(--safeT) + 10px) calc(var(--safeR) + 10px) calc(var(--safeB) + 10px) calc(var(--safeL) + 10px);
-  z-index:60;
+  z-index:80;
 }
 .modal-bg.open{display:flex}
 .modal{
@@ -397,130 +497,139 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 </style>
 </head>
 <body>
-<div id="app">
-  <!-- TOP ACTION BAR -->
-  <header id="topBar">
+<!-- TOP ACTION BAR (LEFT/MID SCROLLABLE, RIGHT PINNED) -->
+<header id="topBar">
+  <div class="tb-scroll">
     <button class="tb-brand" id="btnSettings" title="Map Settings">
-      <span class="tb-logo">OVL</span>
+      <span class="tb-gear">⚙</span>
       <span class="tb-mname" id="mapNameLbl">Untitled</span>
     </button>
     <div class="tb-sep"></div>
     <button class="tb-btn icon" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
     <button class="tb-btn icon" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
-    <button class="tb-btn" id="btnSnap" title="Grid Snap">SNAP: 1.0m</button>
-    <div class="tb-sep"></div>
-    <div class="tb-seg" id="layerSeg" title="Layer Filter">
-      <button data-layer="all" class="act">ALL</button>
-      <button data-layer="l1">L1 GROUND</button>
-      <button data-layer="l2">L2 UPPER</button>
-      <button data-layer="roofs">ROOFS</button>
-    </div>
-    <div class="tb-spacer"></div>
+    <button class="tb-btn" id="btnSnap" title="Grid Snap">1m</button>
+    <button class="tb-btn" id="btnLayer" title="Cycle Active Layer">LAYER: ALL</button>
+    <button class="tb-btn" id="btnZones" title="Toggle Editing for Callout & Site Zones">ZONES</button>
+  </div>
+  <div class="tb-pinned">
     <div class="tb-seg" id="viewSeg" title="View Mode">
       <button data-view="2d" class="act">2D</button>
       <button data-view="3d">3D</button>
     </div>
     <button class="tb-btn" id="btnValidate" title="Validate Map">
-      <span>VALIDATE</span>
+      <span>CHECK</span>
       <span class="tb-badge ok" id="valBadge">✓</span>
     </button>
-    <button class="tb-btn gold" id="btnFile" title="Templates & JSON">FILE / JSON</button>
-    <button class="tb-btn play" id="btnPlaytest" title="Playtest in Overload">PLAYTEST ▶</button>
-  </header>
+    <button class="tb-btn gold" id="btnFile" title="Templates & JSON">FILE</button>
+    <button class="tb-btn play" id="btnPlaytest" title="Playtest in Overload">PLAY</button>
+  </div>
+</header>
 
-  <!-- MAIN WORKSPACE -->
-  <div id="workspace">
-    <!-- LEFT TOOL RAIL -->
-    <nav id="toolRail" aria-label="Editor Tools">
-      <button class="tl-btn act" data-tool="select" title="Select / Move / Resize (V)">
-        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10.5 20z"/></svg><span>Select</span>
-      </button>
-      <div class="tl-sep"></div>
-      <button class="tl-btn" data-tool="wall" title="Wall (W)">
-        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/></svg><span>Wall</span>
-      </button>
-      <button class="tl-btn" data-tool="floor" title="Floor / Platform (F)">
-        <svg viewBox="0 0 24 24"><polygon points="12 3 21 8 12 13 3 8 12 3"/><path d="M3 13l9 5 9-5"/></svg><span>Floor</span>
-      </button>
-      <button class="tl-btn" data-tool="ramp" title="Ramp (R)">
-        <svg viewBox="0 0 24 24"><polygon points="3 18 21 18 21 7"/><path d="M7 13l6-4m0 0h-3m3 0v3"/></svg><span>Ramp</span>
-      </button>
-      <button class="tl-btn" data-tool="crate" title="Cover Crate (C)">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 4l16 16M20 4L4 20"/></svg><span>Crate</span>
-      </button>
-      <button class="tl-btn" data-tool="door" title="Blast Door (B)">
-        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M9 12h.01M15 12h.01"/></svg><span>Door</span>
-      </button>
-      <div class="tl-sep"></div>
-      <button class="tl-btn" data-tool="site" title="Bomb Site (A/B/C)">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2"/><path d="M9 16l3-8 3 8M10.2 13.5h3.6"/></svg><span>Site</span>
-      </button>
-      <button class="tl-btn" data-tool="spawn" title="Spawn Point (S)">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg><span>Spawn</span>
-      </button>
-      <button class="tl-btn" data-tool="callout" title="Callout Zone">
-        <svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg><span>Callout</span>
-      </button>
-      <button class="tl-btn" data-tool="decor" id="btnDecorTool" title="Decor Sub-Picker">
-        <svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.2L20 9l-4 4 1 5.8-5-2.7-5 2.7 1-5.8-4-4 5.6-.8z"/></svg><span>Decor</span>
-      </button>
-      <div class="tl-sep"></div>
-      <button class="tl-btn erase" data-tool="erase" title="Erase (E)">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Erase</span>
-      </button>
-    </nav>
+<!-- LEFT TOOL RAIL (FIXED) -->
+<nav id="toolRail" aria-label="Editor Tools">
+  <button class="tl-btn act" data-tool="select" title="Select / Move / Resize (V)">
+    <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10.5 20z"/></svg><span>Select</span>
+  </button>
+  <div class="tl-sep"></div>
+  <button class="tl-btn" data-tool="wall" title="Wall (W)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/></svg><span>Wall</span>
+  </button>
+  <button class="tl-btn" data-tool="floor" title="Floor / Platform (F)">
+    <svg viewBox="0 0 24 24"><polygon points="12 3 21 8 12 13 3 8 12 3"/><path d="M3 13l9 5 9-5"/></svg><span>Floor</span>
+  </button>
+  <button class="tl-btn" data-tool="ramp" title="Ramp (R)">
+    <svg viewBox="0 0 24 24"><polygon points="3 18 21 18 21 7"/><path d="M7 13l6-4m0 0h-3m3 0v3"/></svg><span>Ramp</span>
+  </button>
+  <button class="tl-btn" data-tool="roof" title="Roof / Canopy (O)">
+    <svg viewBox="0 0 24 24"><path d="M2 12L12 4l10 8"/><path d="M5 12v7h14v-7"/></svg><span>Roof</span>
+  </button>
+  <button class="tl-btn" data-tool="crate" title="Cover Crate (C)">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 4l16 16M20 4L4 20"/></svg><span>Crate</span>
+  </button>
+  <button class="tl-btn" data-tool="door" title="Blast Door (B)">
+    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M9 12h.01M15 12h.01"/></svg><span>Door</span>
+  </button>
+  <div class="tl-sep"></div>
+  <button class="tl-btn" data-tool="site" title="Bomb Site (A/B/C)">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2"/><path d="M9 16l3-8 3 8M10.2 13.5h3.6"/></svg><span>Site</span>
+  </button>
+  <button class="tl-btn" data-tool="spawn" title="Spawn Point (S)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg><span>Spawn</span>
+  </button>
+  <button class="tl-btn" data-tool="callout" title="Callout Zone">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg><span>Callout</span>
+  </button>
+  <button class="tl-btn" data-tool="decor" id="btnDecorTool" title="Decor Sub-Picker">
+    <svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.2L20 9l-4 4 1 5.8-5-2.7-5 2.7 1-5.8-4-4 5.6-.8z"/></svg><span>Decor</span>
+  </button>
+  <div class="tl-sep"></div>
+  <button class="tl-btn erase" data-tool="erase" title="Erase (E)">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Erase</span>
+  </button>
+</nav>
 
-    <!-- DECOR SUB-PICKER -->
-    <div id="decorPop">
-      <button class="dp-btn act" data-decor="lanterns"><span class="dp-dot" style="background:#ffbe55"></span>Lantern</button>
-      <button class="dp-btn" data-decor="flags"><span class="dp-dot" style="background:#ff6f61"></span>Prayer Flag</button>
-      <button class="dp-btn" data-decor="grassZones"><span class="dp-dot" style="background:#6da353"></span>Grass Zone</button>
-    </div>
+<!-- PERMANENTLY LOCKED CANVAS VIEWPORT -->
+<main id="viewport">
+  <canvas id="bpCanvas"></canvas>
+  <canvas id="previewCanvas"></canvas>
+</main>
 
-    <!-- CENTER VIEWPORT -->
-    <main id="viewport">
-      <canvas id="bpCanvas"></canvas>
-      <canvas id="previewCanvas"></canvas>
-      <div id="dimPill"></div>
-      <div id="statusPill">x: 0.0 · z: 0.0 · 100%</div>
-      <div id="toast"></div>
+<!-- FLOATING OVERLAYS (NEVER AFFECT #viewport LAYOUT BOX) -->
+<div id="dimPill"></div>
+<div id="statusPill">x: 0.0 · z: 0.0 · 100%</div>
+<div id="toast"></div>
 
-      <!-- 3D CONTROLS -->
-      <div id="view3dHud">
-        <div class="v3-row">
-          <button class="v3-btn" id="btn3dFp">EYE 1.6m</button>
-          <button class="v3-btn" id="btn3dReset">RESET CAM</button>
-        </div>
-      </div>
-      <div id="fpPad" aria-label="First Person Move Pad">
-        <div></div><button data-mv="f">▲</button><div></div>
-        <button data-mv="l">◀</button><button data-mv="b">▼</button><button data-mv="r">▶</button>
-      </div>
+<div id="decorPop">
+  <button class="dp-btn act" data-decor="lanterns"><span class="dp-dot" style="background:#ffbe55"></span>Lantern</button>
+  <button class="dp-btn" data-decor="flags"><span class="dp-dot" style="background:#ff6f61"></span>Prayer Flag</button>
+  <button class="dp-btn" data-decor="grassZones"><span class="dp-dot" style="background:#6da353"></span>Grass Zone</button>
+</div>
 
-      <!-- VALIDATION PANEL -->
-      <section id="valPanel" aria-label="Validation Report">
-        <div class="vp-hdr">
-          <span id="valTitle">VALIDATION REPORT</span>
-          <button class="pd-close" id="btnValClose">×</button>
-        </div>
-        <div class="vp-list" id="valList"></div>
-      </section>
-    </main>
-
-    <!-- AUTO-COLLAPSIBLE RIGHT PROPERTIES DRAWER -->
-    <aside id="propDrawer" aria-label="Object Properties">
-      <div class="pd-hdr">
-        <span class="pd-title" id="pdTitle">PROPERTIES</span>
-        <button class="pd-close" id="btnPropClose">×</button>
-      </div>
-      <div class="pd-body" id="pdBody"></div>
-      <div class="pd-foot">
-        <button class="pd-act" id="btnDup">DUPLICATE</button>
-        <button class="pd-act del" id="btnDel">DELETE</button>
-      </div>
-    </aside>
+<div id="view3dHud">
+  <div class="v3-row">
+    <button class="v3-btn" id="btn3dFp">EYE 1.6m</button>
+    <button class="v3-btn" id="btn3dReset">RESET CAM</button>
   </div>
 </div>
+<div id="fpPad" aria-label="First Person Move Pad">
+  <div></div><button data-mv="f">▲</button><div></div>
+  <button data-mv="l">◀</button><button data-mv="b">▼</button><button data-mv="r">▶</button>
+</div>
+
+<!-- FLOATING BOTTOM QUICK-BAR -->
+<div id="quickBarWrap" aria-label="Quick Selection Bar">
+  <div id="quickBar">
+    <span class="qb-badge" id="qbBadge">OBJ #1</span>
+    <div id="qbSteppers" style="display:inline-flex;align-items:center;gap:4px"></div>
+    <button class="qb-btn edit" id="qbEdit">EDIT</button>
+    <button class="qb-btn" id="qbDup">DUP</button>
+    <button class="qb-btn del" id="qbDel">DEL</button>
+    <button class="qb-btn close" id="qbClose" title="Deselect">×</button>
+  </div>
+</div>
+
+<!-- FLOATING OVERLAY INSPECTOR DRAWER (EXPLICIT EDIT ONLY) -->
+<aside id="propDrawer" aria-label="Object Inspector">
+  <div class="pd-hdr">
+    <span class="pd-title" id="pdTitle">INSPECTOR</span>
+    <button class="pd-close" id="btnPropClose" title="Close Inspector">×</button>
+  </div>
+  <div class="pd-tabs" id="pdTabs">
+    <button class="pd-tab act" data-tab="size">SIZE</button>
+    <button class="pd-tab" data-tab="mat">MAT</button>
+    <button class="pd-tab" data-tab="props">PROPS</button>
+  </div>
+  <div class="pd-body" id="pdBody"></div>
+</aside>
+
+<!-- VALIDATION PANEL (FIXED OVERLAY) -->
+<section id="valPanel" aria-label="Validation Report">
+  <div class="vp-hdr">
+    <span id="valTitle">VALIDATION REPORT</span>
+    <button class="pd-close" id="btnValClose">×</button>
+  </div>
+  <div class="vp-list" id="valList"></div>
+</section>
 
 <!-- MAP SETTINGS MODAL -->
 <div class="modal-bg" id="settingsModal">
@@ -849,20 +958,35 @@ function tplTwoSiteStarter() {
 // =========================================================================
 let mapData = null;
 let snap = 1.0;
-let layerFilter = 'all'; // 'all' | 'l1' | 'l2' | 'roofs'
-let viewMode = '2d';     // '2d' | '3d'
+let layerFilter = 'all';   // 'all' | 'l1' | 'l2' | 'roofs'
+let zonesEditable = false; // false = CALLOUT/SITE click-through during normal build
+let viewMode = '2d';       // '2d' | '3d'
 let activeTool = 'select';
 let decorType = 'lanterns'; // 'lanterns' | 'flags' | 'grassZones'
-let selection = null;    // { col, sub?, idx }
+let selection = null;      // { col, sub?, idx }
+let inspectorOpen = false; // overlay inspector only opens on explicit EDIT tap
+let propTab = 'size';      // 'size' | 'mat' | 'props'
 let history = [];
 let histIdx = -1;
 let saveTimer = null;
 let valIssues = [];
-let pulseIssue = null;   // { x, z, sev, until }
+let pulseIssue = null;     // { x, z, sev, until }
 let lastMouseW = { x: 0, z: 0 };
+
+const LAYER_ORDER = ['all', 'l1', 'l2', 'roofs'];
+const LAYER_LABELS = { all: 'ALL', l1: 'L1', l2: 'L2', roofs: 'ROOF' };
+const MAT_COLS = new Set(['floors', 'walls', 'ramps', 'crates', 'roofs']);
 
 // 2D camera state
 const cam2d = { x: 0, z: 0, zoom: 11 }; // zoom = px per meter
+
+function clearSelection() {
+  if (!selection && !inspectorOpen) return;
+  selection = null;
+  inspectorOpen = false;
+  renderProps();
+  requestDraw();
+}
 
 function ensureMapShape(d) {
   if (!d || typeof d !== 'object') return tplTwoSiteStarter();
@@ -938,6 +1062,8 @@ function undo() {
   histIdx--;
   mapData = ensureMapShape(JSON.parse(history[histIdx]));
   selection = null;
+  inspectorOpen = false;
+  syncUndoBtns();
   afterMapChange(false);
   toast('Undo');
 }
@@ -946,6 +1072,8 @@ function redo() {
   histIdx++;
   mapData = ensureMapShape(JSON.parse(history[histIdx]));
   selection = null;
+  inspectorOpen = false;
+  syncUndoBtns();
   afterMapChange(false);
   toast('Redo');
 }
@@ -980,8 +1108,12 @@ function afterMapChange(recordHist = true) {
 }
 
 // =========================================================================
-// 4. LAYER FILTER HELPERS
+// 4. LAYER FILTER & CLICK-THROUGH ZONE HELPERS
 // =========================================================================
+function currentLayerBaseY() {
+  if (layerFilter === 'l2') return 1.6;
+  return 0;
+}
 function objLayer(col, sub, o) {
   if (col === 'roofs') return 'roofs';
   if (col === 'decor' && sub === 'flags') return 'roofs';
@@ -1013,6 +1145,12 @@ function isInteractiveLayer(col, sub, o) {
   const ly = objLayer(col, sub, o);
   if (layerFilter === 'l2' && col === 'ramps') return true;
   return ly === layerFilter;
+}
+function isZoneSelectable(col, sub) {
+  if (col === 'callouts') return zonesEditable || activeTool === 'callout';
+  if (col === 'sites') return zonesEditable || activeTool === 'site';
+  if (col === 'decor' && sub === 'grassZones') return zonesEditable || (activeTool === 'decor' && decorType === 'grassZones');
+  return true;
 }
 
 // =========================================================================
@@ -1175,12 +1313,15 @@ function draw2D() {
     ctx.restore();
   });
 
-  // 3) Callouts
+  // 3) Callouts (click-through unless ZONES toggle or CALLOUT tool is active)
+  const calloutEditable = isZoneSelectable('callouts');
   mapData.callouts.forEach(c => {
     ctx.save(); ctx.globalAlpha = layerAlpha('callouts', null, c);
-    const rc = drawRect(c, 'rgba(56,148,196,0.06)', 'rgba(120,205,245,0.34)', 1, [3, 4]);
+    const fill = calloutEditable ? 'rgba(56,148,196,0.10)' : 'rgba(56,148,196,0.03)';
+    const stroke = calloutEditable ? 'rgba(130,218,255,0.58)' : 'rgba(120,205,245,0.24)';
+    const rc = drawRect(c, fill, stroke, calloutEditable ? 1.3 : 1, [4, 5]);
     if (rc.w > 28 && rc.h > 14) {
-      ctx.fillStyle = 'rgba(150,218,248,0.62)';
+      ctx.fillStyle = calloutEditable ? 'rgba(165,228,255,0.85)' : 'rgba(150,218,248,0.44)';
       ctx.font = '800 9px system-ui';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(c.name || '').toUpperCase(), rc.x + rc.w * 0.5, rc.y + rc.h * 0.5);
@@ -1357,7 +1498,7 @@ function draw2D() {
   drawSpawnSet(mapData.spawns.def, 'def', '#ff6b63', 'D');
   drawSpawnSet(mapData.spawns.dm,  'dm',  '#b388ff', 'M');
 
-  // Selection Highlight & Resize Handles
+  // Selection Highlight & Large Touch-Friendly Resize Handles (7.5px visual radius, 23px hit radius)
   const selObj = getObj(selection);
   if (selObj) {
     ctx.save();
@@ -1366,47 +1507,88 @@ function draw2D() {
       const w = selObj.w * cam2d.zoom, h = selObj.d * cam2d.zoom;
       ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.4;
       ctx.strokeRect(p.x - 1, p.y - 1, w + 2, h + 2);
-      // 4 corner handles
+      // 4 corner handles (visual radius 7.5px; nudged outward slightly on tiny boxes so they never clump)
+      const tinyOff = (w < 30 || h < 30) ? 7 : 0;
       getBoxCorners(selObj).forEach(cn => {
         const hp = w2s(cn.x, cn.z);
-        ctx.fillStyle = '#0b1822'; ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.rect(hp.x - 5.5, hp.y - 5.5, 11, 11); ctx.fill(); ctx.stroke();
+        const ox = cn.k.includes('w') ? -tinyOff : tinyOff;
+        const oy = cn.k.includes('n') ? -tinyOff : tinyOff;
+        const dx = hp.x + ox, dy = hp.y + oy;
+        const activeCn = dragState && dragState.kind === 'resize' && dragState.corner === cn.k;
+        const hr = activeCn ? 9 : 7;
+        if (tinyOff) {
+          ctx.strokeStyle = 'rgba(60,232,212,0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(hp.x, hp.y); ctx.lineTo(dx, dy); ctx.stroke();
+        }
+        ctx.fillStyle = activeCn ? '#3ce8d4' : 'rgba(11,24,34,0.82)';
+        ctx.strokeStyle = activeCn ? '#e8fffc' : '#3ce8d4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dx, dy, hr, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        if (!activeCn) {
+          ctx.fillStyle = '#9dfff2';
+          ctx.beginPath(); ctx.arc(dx, dy, 2, 0, Math.PI * 2); ctx.fill();
+        }
       });
     } else if (selection.col === 'decor' && selection.sub === 'flags') {
       const p1 = w2s(selObj.x1, selObj.z1), p2 = w2s(selObj.x2, selObj.z2);
       ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-      [p1, p2].forEach(hp => {
-        ctx.fillStyle = '#0b1822'; ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(hp.x, hp.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      [p1, p2].forEach((hp, i) => {
+        const activeEnd = dragState && dragState.kind === 'flagEnd' && dragState.end === (i + 1);
+        ctx.fillStyle = activeEnd ? '#3ce8d4' : '#0b1822';
+        ctx.strokeStyle = activeEnd ? '#e8fffc' : '#3ce8d4';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(hp.x, hp.y, activeEnd ? 9 : 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
     } else {
       const p = w2s(selObj.x, selObj.z);
       ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
   }
 
-  // Active draw preview
-  if (dragState && dragState.kind === 'draw') {
+  // Active draw preview (structural drag tools only; props use single-tap drop)
+  if (dragState && dragState.kind === 'draw' && dragState.movedPx >= 4) {
     ctx.save();
     if (dragState.tool === 'decor' && dragState.decorType === 'flags') {
       const p1 = w2s(dragState.x1, dragState.z1), p2 = w2s(dragState.x2, dragState.z2);
-      ctx.strokeStyle = '#ffb86c'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+      const len = Math.hypot(dragState.x2 - dragState.x1, dragState.z2 - dragState.z1);
+      const ok = dragState.movedPx >= 14 && len >= 1.0;
+      ctx.strokeStyle = ok ? '#ffb86c' : 'rgba(255,176,32,0.55)';
+      ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-    } else if (dragState.tool === 'spawn') {
-      const p = w2s(dragState.x1, dragState.z1);
-      const fx = -Math.sin(dragState.yaw), fz = -Math.cos(dragState.yaw);
-      ctx.strokeStyle = '#3ce8d4'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + fx * 26, p.y + fz * 26); ctx.stroke();
-      ctx.fillStyle = 'rgba(69,227,148,0.85)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
     } else {
       const x = Math.min(dragState.x1, dragState.x2), z = Math.min(dragState.z1, dragState.z2);
-      const w = Math.max(snap, Math.abs(dragState.x2 - dragState.x1));
-      const d = Math.max(snap, Math.abs(dragState.z2 - dragState.z1));
-      drawRect({ x, z, w, d }, 'rgba(60,232,212,0.18)', '#3ce8d4', 2, [5, 3]);
+      const rawW = Math.abs(dragState.x2 - dragState.x1);
+      const rawD = Math.abs(dragState.z2 - dragState.z1);
+      const ok = dragState.movedPx >= 14 && Math.max(rawW, rawD) >= 1.0;
+      const w = Math.max(snap, rawW);
+      const d = Math.max(snap, rawD);
+      const rc = drawRect(
+        { x, z, w, d },
+        ok ? 'rgba(60,232,212,0.18)' : 'rgba(255,176,32,0.12)',
+        ok ? '#3ce8d4' : '#ffb020',
+        2,
+        [5, 3]
+      );
+      // On-canvas crisp dimension readout pill
+      const label = `${w.toFixed(1)}m × ${d.toFixed(1)}m`;
+      ctx.font = '800 10px system-ui';
+      const tw = ctx.measureText(label).width + 10;
+      const lx = rc.x + rc.w * 0.5 - tw * 0.5;
+      const ly = Math.max(4, rc.y - 20);
+      ctx.fillStyle = 'rgba(7,12,18,0.88)';
+      ctx.fillRect(lx, ly, tw, 16);
+      ctx.strokeStyle = ok ? '#3ce8d4' : '#ffb020';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(lx, ly, tw, 16);
+      ctx.fillStyle = ok ? '#b8fff6' : '#ffd88a';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, lx + tw * 0.5, ly + 8.5);
     }
     ctx.restore();
   }
@@ -1434,24 +1616,40 @@ function draw2D() {
   ctx.restore();
 }
 
+const HANDLE_HIT_PX = 23; // generous 22-24px touch radius for corner resize handles
+
 function hitTest(wx, wz, sx, sy) {
-  // Check selected resize handle first
+  // 0. Check selected resize corner handles FIRST (nearest within 23px).
+  // For tiny boxes (<34px on screen at overview zoom), tapping directly inside the
+  // box body still moves it instead of letting 23px corner radii swallow the whole box;
+  // grabbing near/outside any corner (within 23px) reliably resizes.
   const selObj = getObj(selection);
   if (selObj && isBoxCol(selection.col, selection.sub)) {
+    const sw = selObj.w * cam2d.zoom, sh = selObj.d * cam2d.zoom;
+    const isTiny = Math.min(sw, sh) < 34;
+    const insideBody = wx >= selObj.x && wx <= selObj.x + selObj.w && wz >= selObj.z && wz <= selObj.z + selObj.d;
+    let bestCn = null, bestDist = HANDLE_HIT_PX;
     for (const cn of getBoxCorners(selObj)) {
       const hp = w2s(cn.x, cn.z);
-      if (Math.hypot(sx - hp.x, sy - hp.y) <= 15) {
-        return { kind: 'handle', corner: cn.k, sel: selection };
+      const dist = Math.hypot(sx - hp.x, sy - hp.y);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        bestCn = cn;
       }
+    }
+    if (bestCn && !(isTiny && insideBody)) {
+      return { kind: 'handle', corner: bestCn.k, sel: selection, cx: bestCn.x, cz: bestCn.z };
     }
   }
   if (selObj && selection.col === 'decor' && selection.sub === 'flags') {
     const p1 = w2s(selObj.x1, selObj.z1), p2 = w2s(selObj.x2, selObj.z2);
-    if (Math.hypot(sx - p1.x, sy - p1.y) <= 15) return { kind: 'flagEnd', end: 1, sel: selection };
-    if (Math.hypot(sx - p2.x, sy - p2.y) <= 15) return { kind: 'flagEnd', end: 2, sel: selection };
+    const d1 = Math.hypot(sx - p1.x, sy - p1.y);
+    const d2 = Math.hypot(sx - p2.x, sy - p2.y);
+    if (d1 <= HANDLE_HIT_PX && d1 <= d2) return { kind: 'flagEnd', end: 1, sel: selection, cx: selObj.x1, cz: selObj.z1 };
+    if (d2 <= HANDLE_HIT_PX) return { kind: 'flagEnd', end: 2, sel: selection, cx: selObj.x2, cz: selObj.z2 };
   }
 
-  const pickRad = Math.max(0.75, 13 / cam2d.zoom);
+  const pickRad = Math.max(0.75, 16 / cam2d.zoom);
   const checkPt = (arr, col, sub) => {
     for (let i = arr.length - 1; i >= 0; i--) {
       if (!isInteractiveLayer(col, sub, arr[i])) continue;
@@ -1459,7 +1657,32 @@ function hitTest(wx, wz, sx, sy) {
     }
     return null;
   };
+  const checkFlag = () => {
+    const arr = mapData.decor.flags;
+    // Endpoints first (high precision)
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const fl = arr[i];
+      if (!isInteractiveLayer('decor', 'flags', fl)) continue;
+      const p1 = w2s(fl.x1, fl.z1), p2 = w2s(fl.x2, fl.z2);
+      if (Math.hypot(sx - p1.x, sy - p1.y) <= 18 || Math.hypot(sx - p2.x, sy - p2.y) <= 18) {
+        return { kind: 'obj', sel: { col: 'decor', sub: 'flags', idx: i } };
+      }
+    }
+    // Cord segment
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const fl = arr[i];
+      if (!isInteractiveLayer('decor', 'flags', fl)) continue;
+      const p1 = w2s(fl.x1, fl.z1), p2 = w2s(fl.x2, fl.z2);
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, l2 = dx * dx + dy * dy || 1;
+      const t = clamp(((sx - p1.x) * dx + (sy - p1.y) * dy) / l2, 0, 1);
+      if (Math.hypot(sx - (p1.x + t * dx), sy - (p1.y + t * dy)) <= 12) {
+        return { kind: 'obj', sel: { col: 'decor', sub: 'flags', idx: i } };
+      }
+    }
+    return null;
+  };
   const checkBox = (arr, col, sub) => {
+    if (!isZoneSelectable(col, sub)) return null;
     for (let i = arr.length - 1; i >= 0; i--) {
       const o = arr[i];
       if (!isInteractiveLayer(col, sub, o)) continue;
@@ -1470,51 +1693,67 @@ function hitTest(wx, wz, sx, sy) {
     }
     return null;
   };
-  const checkFlag = () => {
-    const arr = mapData.decor.flags;
-    for (let i = arr.length - 1; i >= 0; i--) {
-      const fl = arr[i];
-      if (!isInteractiveLayer('decor', 'flags', fl)) continue;
-      const p1 = w2s(fl.x1, fl.z1), p2 = w2s(fl.x2, fl.z2);
-      const dx = p2.x - p1.x, dy = p2.y - p1.y, l2 = dx*dx + dy*dy || 1;
-      const t = clamp(((sx - p1.x)*dx + (sy - p1.y)*dy) / l2, 0, 1);
-      if (Math.hypot(sx - (p1.x + t*dx), sy - (p1.y + t*dy)) <= 12) return { kind: 'obj', sel: { col: 'decor', sub: 'flags', idx: i } };
-    }
-    return null;
-  };
 
-  return checkPt(mapData.spawns.atk, 'spawns', 'atk')
+  // Strict smallest-prop-to-largest-volume priority order (top-to-bottom within active layer):
+  // 1. SPAWN / LANTERN / FLAG endpoints
+  // 2. DOOR
+  // 3. CRATE
+  // 4. RAMP
+  // 5. WALL
+  // 6. ROOF
+  // 7. FLOOR (and decor grassZones when editable)
+  // 8. SITE (click-through unless ZONES toggle or SITE tool)
+  // 9. CALLOUT (click-through unless ZONES toggle or CALLOUT tool)
+  // Note: When ZONES mode is explicitly turned ON (or SITE/CALLOUT tool is active),
+  // SITE/CALLOUT are checked ahead of the full-map FLOOR so they remain tappable above floors,
+  // while still strictly below tactical props/walls/roofs.
+  const baseHit = checkPt(mapData.spawns.atk, 'spawns', 'atk')
       || checkPt(mapData.spawns.def, 'spawns', 'def')
       || checkPt(mapData.spawns.dm,  'spawns', 'dm')
       || checkPt(mapData.decor.lanterns, 'decor', 'lanterns')
       || checkFlag()
       || checkBox(mapData.doors, 'doors')
-      || checkBox(mapData.sites, 'sites')
       || checkBox(mapData.crates, 'crates')
-      || checkBox(mapData.walls, 'walls')
       || checkBox(mapData.ramps, 'ramps')
-      || checkBox(mapData.roofs, 'roofs')
-      || checkBox(mapData.callouts, 'callouts')
+      || checkBox(mapData.walls, 'walls')
+      || checkBox(mapData.roofs, 'roofs');
+  if (baseHit) return baseHit;
+
+  if (zonesEditable || activeTool === 'site' || activeTool === 'callout') {
+    const zoneHit = checkBox(mapData.sites, 'sites')
+                 || checkBox(mapData.callouts, 'callouts');
+    if (zoneHit) return zoneHit;
+  }
+
+  return checkBox(mapData.floors, 'floors')
       || checkBox(mapData.decor.grassZones, 'decor', 'grassZones')
-      || checkBox(mapData.floors, 'floors');
+      || checkBox(mapData.sites, 'sites')
+      || checkBox(mapData.callouts, 'callouts');
 }
 
-function showDim(txt) {
+function showDim(txt, invalid = false) {
   const el = $('dimPill');
-  if (!txt) { el.style.display = 'none'; return; }
-  el.textContent = txt; el.style.display = 'block';
+  if (!txt) { el.style.display = 'none'; el.classList.remove('invalid'); return; }
+  el.textContent = txt;
+  el.classList.toggle('invalid', !!invalid);
+  el.style.display = 'block';
 }
 function updateStatus(wx, wz) {
   lastMouseW = { x: wx, z: wz };
   const pct = Math.round((cam2d.zoom / 11) * 100);
-  $('statusPill').textContent = `x: ${r2(wx).toFixed(1)}m · z: ${r2(wz).toFixed(1)}m · ${pct}% · ${layerFilter.toUpperCase()}`;
+  const zTag = zonesEditable ? ' · ZONES' : '';
+  $('statusPill').textContent = `x: ${r2(wx).toFixed(1)} · z: ${r2(wz).toFixed(1)} · ${pct}% · ${LAYER_LABELS[layerFilter]}${zTag}`;
 }
 
 // =========================================================================
 // 6. TOUCH & MOUSE GESTURES (2D CANVAS)
 // =========================================================================
+const MOVE_DEADZONE_PX = 8;
+const DRAW_MIN_PX = 14;
+const DRAW_MIN_M = 1.0;
 const pointers = new Map();
 let pinchState = null;
+let pinchCooldown = false; // prevents stray tap/drop while lifting fingers after a pinch
 let spacePan = false;
 
 function getCanvasPt(e) {
@@ -1522,17 +1761,40 @@ function getCanvasPt(e) {
   return { sx: e.clientX - r.left, sy: e.clientY - r.top };
 }
 
+function isSingleTapPropTool(tool, dt) {
+  return tool === 'crate' || tool === 'door' || tool === 'spawn' || (tool === 'decor' && dt === 'lanterns');
+}
+
+function cancelActiveDragAndRevert() {
+  if (dragState && (dragState.kind === 'move' || dragState.kind === 'resize' || dragState.kind === 'flagEnd') && dragState.moved && dragState.orig) {
+    const o = getObj(dragState.sel);
+    if (o) {
+      Object.keys(o).forEach(k => delete o[k]);
+      Object.assign(o, dragState.orig);
+    }
+  }
+  dragState = null;
+  showDim(null);
+  requestDraw();
+}
+
+function isCompletelyOutsideBounds(x, z, w, d) {
+  const b = mapData.bounds;
+  return (x + w <= b.minX) || (x >= b.maxX) || (z + d <= b.minZ) || (z >= b.maxZ);
+}
+
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (viewMode !== '2d') return;
   closePopovers();
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const { sx, sy } = getCanvasPt(e);
   pointers.set(e.pointerId, { sx, sy });
 
-  // 2-finger pinch-to-zoom + pan
-  if (pointers.size === 2) {
-    dragState = null; showDim(null);
+  // 2-finger pinch-to-zoom + pan across ALL tools (cancels & reverts any active 1-finger drag/draw)
+  if (pointers.size >= 2) {
+    pinchCooldown = true;
+    cancelActiveDragAndRevert();
     const pts = Array.from(pointers.values());
     const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy) || 1;
     const midX = (pts[0].sx + pts[1].sx) * 0.5, midY = (pts[0].sy + pts[1].sy) * 0.5;
@@ -1540,23 +1802,20 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
 
+  if (pinchCooldown) return;
+
   const w = s2w(sx, sy);
   updateStatus(w.x, w.z);
 
   // Desktop middle/right/space pan
   if (e.button === 1 || e.button === 2 || spacePan) {
-    dragState = { kind: 'pan', sx, sy, cx: cam2d.x, cz: cam2d.z };
+    dragState = { kind: 'pan', sx, sy, startPx: sx, startPy: sy, cx: cam2d.x, cz: cam2d.z, deselectOnTap: false, panned: false };
     return;
   }
 
   if (activeTool === 'erase') {
-    const hit = hitTest(w.x, w.z, sx, sy);
-    if (hit && hit.sel) {
-      getList(hit.sel.col, hit.sel.sub).splice(hit.sel.idx, 1);
-      if (selection && selection.col === hit.sel.col && selection.sub === hit.sel.sub && selection.idx === hit.sel.idx) selection = null;
-      afterMapChange(true);
-      toast('Deleted');
-    }
+    // Commit erase on pointerup (< 8px move, no pinch) so pinching never deletes objects
+    dragState = { kind: 'eraseTap', startPx: sx, startPy: sy, wx: w.x, wz: w.z, sx, sy, movedPx: 0 };
     return;
   }
 
@@ -1564,48 +1823,62 @@ cv.addEventListener('pointerdown', e => {
     const hit = hitTest(w.x, w.z, sx, sy);
     if (hit && hit.kind === 'handle') {
       const o = getObj(hit.sel);
-      dragState = { kind: 'resize', sel: hit.sel, corner: hit.corner, orig: clone(o) };
+      dragState = {
+        kind: 'resize', sel: hit.sel, corner: hit.corner, orig: clone(o),
+        startPx: sx, startPy: sy,
+        grabOffsetX: w.x - hit.cx, grabOffsetZ: w.z - hit.cz,
+        active: false, moved: false
+      };
       return;
     }
     if (hit && hit.kind === 'flagEnd') {
       const o = getObj(hit.sel);
-      dragState = { kind: 'flagEnd', sel: hit.sel, end: hit.end, orig: clone(o) };
+      dragState = {
+        kind: 'flagEnd', sel: hit.sel, end: hit.end, orig: clone(o),
+        startPx: sx, startPy: sy,
+        grabOffsetX: w.x - hit.cx, grabOffsetZ: w.z - hit.cz,
+        active: false, moved: false
+      };
       return;
     }
     if (hit && hit.kind === 'obj') {
+      const sameSel = selection && selection.col === hit.sel.col && selection.sub === hit.sel.sub && selection.idx === hit.sel.idx;
       selection = hit.sel;
+      if (!sameSel) inspectorOpen = false; // never auto-open full inspector on tap
       const o = getObj(selection);
-      dragState = { kind: 'move', sel: selection, sx0: w.x, sz0: w.z, orig: clone(o), moved: false };
-      renderProps(); requestDraw();
+      const isFlag = selection.col === 'decor' && selection.sub === 'flags';
+      dragState = {
+        kind: 'move', sel: selection, orig: clone(o),
+        startPx: sx, startPy: sy,
+        grabOffsetX: w.x - (isFlag ? o.x1 : o.x),
+        grabOffsetZ: w.z - (isFlag ? o.z1 : o.z),
+        active: false, moved: false
+      };
+      renderProps();
+      requestDraw();
       return;
     }
-    // Empty tap: deselect & pan smoothly
-    selection = null;
-    renderProps(); requestDraw();
-    dragState = { kind: 'pan', sx, sy, cx: cam2d.x, cz: cam2d.z };
+    // Empty space or click-through background: smooth 1-finger pan (deselect on clean tap < 8px)
+    dragState = { kind: 'pan', sx, sy, startPx: sx, startPy: sy, cx: cam2d.x, cz: cam2d.z, deselectOnTap: true, panned: false };
     return;
   }
 
-  // Placement tools
+  // Single-tap drop for tactical props (committed on pointerup so 2-finger pinch never spams)
+  if (isSingleTapPropTool(activeTool, decorType)) {
+    dragState = {
+      kind: 'propTap', tool: activeTool, decorType,
+      startPx: sx, startPy: sy, wx: w.x, wz: w.z, movedPx: 0
+    };
+    return;
+  }
+
+  // Structural drag tools (WALL, FLOOR, RAMP, ROOF, SITE, CALLOUT, grassZones, flags)
   const gx = snapVal(w.x), gz = snapVal(w.z);
-  if (activeTool === 'decor' && decorType === 'lanterns') {
-    const ly = layerFilter === 'roofs' ? 4.8 : (layerFilter === 'l2' ? 3.4 : 3.2);
-    mapData.decor.lanterns.push({ x: r2(gx), z: r2(gz), y: ly });
-    selection = { col: 'decor', sub: 'lanterns', idx: mapData.decor.lanterns.length - 1 };
-    afterMapChange(true);
-    toast('Lantern placed');
-    return;
-  }
-  if (activeTool === 'spawn') {
-    const sy0 = layerFilter === 'l2' ? 1.5 : 0;
-    const sub = mapData.spawns.atk.length < 5 ? 'atk' : (mapData.spawns.def.length < 5 ? 'def' : 'dm');
-    const yaw = sub === 'def' ? Math.PI : 0;
-    dragState = { kind: 'draw', tool: 'spawn', sub, x1: gx, z1: gz, y: sy0, yaw };
-    showDim(`${sub.toUpperCase()} SPAWN · drag to aim`);
-    requestDraw();
-    return;
-  }
-  dragState = { kind: 'draw', tool: activeTool, decorType, x1: gx, z1: gz, x2: gx, z2: gz };
+  dragState = {
+    kind: 'draw', tool: activeTool, decorType,
+    startPx: sx, startPy: sy, movedPx: 0,
+    x1: gx, z1: gz, x2: gx, z2: gz
+  };
   requestDraw();
 });
 
@@ -1631,152 +1904,291 @@ cv.addEventListener('pointermove', e => {
     return;
   }
 
-  if (!dragState) return;
+  if (pinchCooldown || !dragState) return;
+
   if (dragState.kind === 'pan') {
+    if (!dragState.panned && Math.hypot(sx - dragState.startPx, sy - dragState.startPy) >= MOVE_DEADZONE_PX) {
+      dragState.panned = true;
+    }
     cam2d.x = dragState.cx - (sx - dragState.sx) / cam2d.zoom;
     cam2d.z = dragState.cz - (sy - dragState.sy) / cam2d.zoom;
     requestDraw();
     return;
   }
+
+  if (dragState.kind === 'propTap' || dragState.kind === 'eraseTap') {
+    dragState.movedPx = Math.max(dragState.movedPx, Math.hypot(sx - dragState.startPx, sy - dragState.startPy));
+    // Allow 1-finger pan while using prop/erase tools if user drags past deadzone
+    if (dragState.movedPx >= MOVE_DEADZONE_PX) {
+      dragState = {
+        kind: 'pan', sx: dragState.startPx, sy: dragState.startPy,
+        startPx: dragState.startPx, startPy: dragState.startPy,
+        cx: cam2d.x, cz: cam2d.z, deselectOnTap: false, panned: true
+      };
+      cam2d.x = dragState.cx - (sx - dragState.sx) / cam2d.zoom;
+      cam2d.z = dragState.cz - (sy - dragState.sy) / cam2d.zoom;
+      requestDraw();
+    }
+    return;
+  }
+
   if (dragState.kind === 'move') {
+    if (!dragState.active) {
+      if (Math.hypot(sx - dragState.startPx, sy - dragState.startPy) < MOVE_DEADZONE_PX) return;
+      dragState.active = true;
+    }
     const o = getObj(dragState.sel); if (!o) return;
-    const dx = snapVal(w.x - dragState.sx0), dz = snapVal(w.z - dragState.sz0);
-    if (dx !== 0 || dz !== 0) dragState.moved = true;
+    const nx = r2(snapVal(w.x - dragState.grabOffsetX));
+    const nz = r2(snapVal(w.z - dragState.grabOffsetZ));
     if (dragState.sel.col === 'decor' && dragState.sel.sub === 'flags') {
+      const dx = r2(nx - dragState.orig.x1), dz = r2(nz - dragState.orig.z1);
       o.x1 = r2(dragState.orig.x1 + dx); o.z1 = r2(dragState.orig.z1 + dz);
       o.x2 = r2(dragState.orig.x2 + dx); o.z2 = r2(dragState.orig.z2 + dz);
+      dragState.moved = (dx !== 0 || dz !== 0);
       showDim(`(${o.x1}, ${o.z1}) → (${o.x2}, ${o.z2})`);
     } else {
-      o.x = r2(dragState.orig.x + dx);
-      o.z = r2(dragState.orig.z + dz);
-      showDim(isBoxCol(dragState.sel.col, dragState.sel.sub) ? `${r2(o.w)}m × ${r2(o.d)}m` : `x:${o.x} z:${o.z}`);
+      o.x = nx; o.z = nz;
+      dragState.moved = (o.x !== dragState.orig.x || o.z !== dragState.orig.z);
+      showDim(isBoxCol(dragState.sel.col, dragState.sel.sub) ? `${r2(o.w)}m × ${r2(o.d)}m · (${o.x}, ${o.z})` : `x:${o.x} z:${o.z}`);
     }
     requestDraw();
     return;
   }
+
   if (dragState.kind === 'resize') {
+    if (!dragState.active) {
+      if (Math.hypot(sx - dragState.startPx, sy - dragState.startPy) < MOVE_DEADZONE_PX) return;
+      dragState.active = true;
+    }
     const o = getObj(dragState.sel); if (!o) return;
     const ox = dragState.orig.x, oz = dragState.orig.z, ow = dragState.orig.w, od = dragState.orig.d;
     let x0 = ox, x1 = ox + ow, z0 = oz, z1 = oz + od;
-    const gx = snapVal(w.x), gz = snapVal(w.z);
-    if (dragState.corner.includes('w')) x0 = Math.min(gx, x1 - snap);
-    if (dragState.corner.includes('e')) x1 = Math.max(gx, x0 + snap);
-    if (dragState.corner.includes('n')) z0 = Math.min(gz, z1 - snap);
-    if (dragState.corner.includes('s')) z1 = Math.max(gz, z0 + snap);
-    o.x = r2(x0); o.z = r2(z0); o.w = r2(Math.max(snap, x1 - x0)); o.d = r2(Math.max(snap, z1 - z0));
-    dragState.moved = true;
+    const gx = snapVal(w.x - dragState.grabOffsetX);
+    const gz = snapVal(w.z - dragState.grabOffsetZ);
+    const minDim = Math.max(0.5, snap);
+    if (dragState.corner.includes('w')) x0 = Math.min(gx, x1 - minDim);
+    if (dragState.corner.includes('e')) x1 = Math.max(gx, x0 + minDim);
+    if (dragState.corner.includes('n')) z0 = Math.min(gz, z1 - minDim);
+    if (dragState.corner.includes('s')) z1 = Math.max(gz, z0 + minDim);
+    o.x = r2(x0); o.z = r2(z0);
+    o.w = r2(Math.max(minDim, x1 - x0));
+    o.d = r2(Math.max(minDim, z1 - z0));
+    dragState.moved = (o.x !== ox || o.z !== oz || o.w !== ow || o.d !== od);
     showDim(`${o.w.toFixed(1)}m × ${o.d.toFixed(1)}m`);
     requestDraw();
     return;
   }
+
   if (dragState.kind === 'flagEnd') {
+    if (!dragState.active) {
+      if (Math.hypot(sx - dragState.startPx, sy - dragState.startPy) < MOVE_DEADZONE_PX) return;
+      dragState.active = true;
+    }
     const o = getObj(dragState.sel); if (!o) return;
-    const gx = r2(snapVal(w.x)), gz = r2(snapVal(w.z));
+    const gx = r2(snapVal(w.x - dragState.grabOffsetX));
+    const gz = r2(snapVal(w.z - dragState.grabOffsetZ));
     if (dragState.end === 1) { o.x1 = gx; o.z1 = gz; } else { o.x2 = gx; o.z2 = gz; }
-    dragState.moved = true;
+    dragState.moved = (o.x1 !== dragState.orig.x1 || o.z1 !== dragState.orig.z1 || o.x2 !== dragState.orig.x2 || o.z2 !== dragState.orig.z2);
     showDim(`${Math.hypot(o.x2 - o.x1, o.z2 - o.z1).toFixed(1)}m cord`);
     requestDraw();
     return;
   }
+
   if (dragState.kind === 'draw') {
-    if (dragState.tool === 'spawn') {
-      const dx = w.x - dragState.x1, dz = w.z - dragState.z1;
-      if (Math.hypot(dx, dz) > 0.35) {
-        dragState.yaw = Math.atan2(-dx, -dz);
-        showDim(`${dragState.sub.toUpperCase()} · yaw ${Math.round(dragState.yaw * 180 / Math.PI)}°`);
-      }
-      requestDraw();
-      return;
-    }
+    dragState.movedPx = Math.max(dragState.movedPx, Math.hypot(sx - dragState.startPx, sy - dragState.startPy));
     dragState.x2 = snapVal(w.x); dragState.z2 = snapVal(w.z);
     if (dragState.tool === 'decor' && dragState.decorType === 'flags') {
-      showDim(`${Math.hypot(dragState.x2 - dragState.x1, dragState.z2 - dragState.z1).toFixed(1)}m flag line`);
+      const len = Math.hypot(dragState.x2 - dragState.x1, dragState.z2 - dragState.z1);
+      const ok = dragState.movedPx >= DRAW_MIN_PX && len >= DRAW_MIN_M;
+      showDim(`${len.toFixed(1)}m flag line${ok ? '' : ' (drag ≥1m)'}`, !ok);
     } else {
-      const ww = Math.max(snap, Math.abs(dragState.x2 - dragState.x1));
-      const dd = Math.max(snap, Math.abs(dragState.z2 - dragState.z1));
-      showDim(`${ww.toFixed(1)}m × ${dd.toFixed(1)}m`);
+      const rawW = Math.abs(dragState.x2 - dragState.x1);
+      const rawD = Math.abs(dragState.z2 - dragState.z1);
+      const ok = dragState.movedPx >= DRAW_MIN_PX && Math.max(rawW, rawD) >= DRAW_MIN_M;
+      const ww = Math.max(snap, rawW), dd = Math.max(snap, rawD);
+      showDim(`${ww.toFixed(1)}m × ${dd.toFixed(1)}m${ok ? '' : ' (drag ≥1m)'}`, !ok);
     }
     requestDraw();
   }
 });
 
+function dropPropAt(tool, dt, wx, wz) {
+  const baseY = currentLayerBaseY();
+  const b = mapData.bounds;
+  if (wx < b.minX - 1 || wx > b.maxX + 1 || wz < b.minZ - 1 || wz > b.maxZ + 1) {
+    toast('Outside map bounds');
+    return;
+  }
+  if (tool === 'crate') {
+    const x = r2(snapVal(wx - 0.8)), z = r2(snapVal(wz - 0.8));
+    mapData.crates.push({ x, z, w: 1.6, d: 1.6, y: baseY, h: 1.5, mat: 'woodCrate' });
+    selection = { col: 'crates', idx: mapData.crates.length - 1 };
+    inspectorOpen = false;
+    afterMapChange(true);
+    setTool('select', true);
+    toast('Crate placed — drag or tap DUP');
+    return;
+  }
+  if (tool === 'door') {
+    const x = r2(snapVal(wx - 1.5)), z = r2(snapVal(wz - 0.2));
+    mapData.doors.push({ x, z, w: 3.0, d: 0.4, y: baseY, h: 2.8, axis: 'x', hp: 60 });
+    selection = { col: 'doors', idx: mapData.doors.length - 1 };
+    inspectorOpen = false;
+    afterMapChange(true);
+    setTool('select', true);
+    toast('Door placed — drag or tap EDIT');
+    return;
+  }
+  if (tool === 'spawn') {
+    const gx = r2(snapVal(wx)), gz = r2(snapVal(wz));
+    const sub = mapData.spawns.atk.length < 5 ? 'atk' : (mapData.spawns.def.length < 5 ? 'def' : 'dm');
+    const yaw = sub === 'def' ? Math.PI : 0;
+    mapData.spawns[sub].push({ x: gx, z: gz, y: baseY, yaw });
+    selection = { col: 'spawns', sub, idx: mapData.spawns[sub].length - 1 };
+    inspectorOpen = false;
+    afterMapChange(true);
+    setTool('select', true);
+    toast(`${sub.toUpperCase()} spawn placed`);
+    return;
+  }
+  if (tool === 'decor' && dt === 'lanterns') {
+    const gx = r2(snapVal(wx)), gz = r2(snapVal(wz));
+    const layerY = layerFilter === 'roofs' ? 2.4 : baseY;
+    mapData.decor.lanterns.push({ x: gx, z: gz, y: r2(layerY + 2.8) });
+    selection = { col: 'decor', sub: 'lanterns', idx: mapData.decor.lanterns.length - 1 };
+    inspectorOpen = false;
+    afterMapChange(true);
+    setTool('select', true);
+    toast('Lantern placed');
+  }
+}
+
 function endPointer(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinchState = null;
-  if (!dragState) return;
-  const ds = dragState; dragState = null;
-  showDim(null);
 
-  if ((ds.kind === 'move' || ds.kind === 'resize' || ds.kind === 'flagEnd') && ds.moved) {
-    afterMapChange(true);
+  if (e.type === 'pointercancel') {
+    cancelActiveDragAndRevert();
+    if (pointers.size === 0) pinchCooldown = false;
     return;
   }
-  if (ds.kind === 'draw') {
-    if (ds.tool === 'spawn') {
-      const obj = { x: r2(ds.x1), z: r2(ds.z1), y: ds.y, yaw: r2(ds.yaw) };
-      mapData.spawns[ds.sub].push(obj);
-      selection = { col: 'spawns', sub: ds.sub, idx: mapData.spawns[ds.sub].length - 1 };
-      afterMapChange(true);
-      toast(`${ds.sub.toUpperCase()} spawn added`);
-      return;
+
+  if (pinchCooldown) {
+    dragState = null;
+    showDim(null);
+    if (pointers.size === 0) pinchCooldown = false;
+    requestDraw();
+    return;
+  }
+
+  if (!dragState) return;
+  const ds = dragState;
+  dragState = null;
+  showDim(null);
+
+  if (ds.kind === 'pan') {
+    if (ds.deselectOnTap && !ds.panned) {
+      clearSelection();
     }
+    return;
+  }
+
+  if (ds.kind === 'eraseTap') {
+    const hit = hitTest(ds.wx, ds.wz, ds.sx, ds.sy);
+    if (hit && hit.sel) {
+      getList(hit.sel.col, hit.sel.sub).splice(hit.sel.idx, 1);
+      if (selection && selection.col === hit.sel.col && selection.sub === hit.sel.sub && selection.idx === hit.sel.idx) {
+        selection = null;
+        inspectorOpen = false;
+      }
+      afterMapChange(true);
+      toast('Deleted');
+    }
+    return;
+  }
+
+  if (ds.kind === 'propTap') {
+    dropPropAt(ds.tool, ds.decorType, ds.wx, ds.wz);
+    return;
+  }
+
+  if ((ds.kind === 'move' || ds.kind === 'resize' || ds.kind === 'flagEnd')) {
+    if (ds.active && ds.moved) {
+      afterMapChange(true);
+    } else {
+      requestDraw();
+    }
+    return;
+  }
+
+  if (ds.kind === 'draw') {
     if (ds.tool === 'decor' && ds.decorType === 'flags') {
-      const x1 = r2(ds.x1), z1 = r2(ds.z1);
-      let x2 = r2(ds.x2), z2 = r2(ds.z2);
-      if (Math.hypot(x2 - x1, z2 - z1) < 1) x2 = r2(x1 + 6);
+      const x1 = r2(ds.x1), z1 = r2(ds.z1), x2 = r2(ds.x2), z2 = r2(ds.z2);
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      if (ds.movedPx < DRAW_MIN_PX || len < DRAW_MIN_M) {
+        toast('Drag ≥ 1m to place prayer flag', 1400);
+        requestDraw();
+        return;
+      }
       mapData.decor.flags.push({ x1, z1, y1: 5.2, x2, z2, y2: 5.2 });
       selection = { col: 'decor', sub: 'flags', idx: mapData.decor.flags.length - 1 };
+      inspectorOpen = false;
       afterMapChange(true);
       return;
     }
-    const x = r2(Math.min(ds.x1, ds.x2)), z = r2(Math.min(ds.z1, ds.z2));
-    let w = r2(Math.abs(ds.x2 - ds.x1)), d = r2(Math.abs(ds.z2 - ds.z1));
-    const baseY = layerFilter === 'l2' ? 1.6 : 0;
 
+    const x = r2(Math.min(ds.x1, ds.x2)), z = r2(Math.min(ds.z1, ds.z2));
+    const rawW = r2(Math.abs(ds.x2 - ds.x1)), rawD = r2(Math.abs(ds.z2 - ds.z1));
+    // Enforce >= 14px screen movement AND >= 1.0m on longer side
+    if (ds.movedPx < DRAW_MIN_PX || Math.max(rawW, rawD) < DRAW_MIN_M) {
+      toast(`Drag ≥ 1m to draw ${ds.tool}`, 1400);
+      requestDraw();
+      return;
+    }
+
+    let w = Math.max(snap, rawW), d = Math.max(snap, rawD);
+    if (isCompletelyOutsideBounds(x, z, w, d)) {
+      toast('Outside map bounds — draw closer');
+      requestDraw();
+      return;
+    }
+
+    const baseY = currentLayerBaseY();
     if (ds.tool === 'wall') {
-      if (w < snap && d < snap) { w = 4; d = 1; }
-      w = Math.max(0.5, w); d = Math.max(0.5, d);
+      w = r2(Math.max(0.5, w)); d = r2(Math.max(0.5, d));
       mapData.walls.push({ x, z, w, d, y: baseY, h: 5.2, mat: 'plaster', trim: baseY < 0.2, windows: false });
       selection = { col: 'walls', idx: mapData.walls.length - 1 };
     } else if (ds.tool === 'floor') {
-      if (w < snap && d < snap) { w = 6; d = 6; }
-      w = Math.max(1, w); d = Math.max(1, d);
+      w = r2(Math.max(1.0, w)); d = r2(Math.max(1.0, d));
       mapData.floors.push({ x, z, w, d, y: baseY, h: 0.3, mat: 'stoneFloor', solidBase: baseY > 0.05 });
       selection = { col: 'floors', idx: mapData.floors.length - 1 };
     } else if (ds.tool === 'ramp') {
-      if (w < snap && d < snap) { w = 4; d = 5; }
-      w = Math.max(1.5, w); d = Math.max(1.5, d);
+      w = r2(Math.max(1.0, w)); d = r2(Math.max(1.0, d));
       const dir = w > d ? '+x' : '-z';
       mapData.ramps.push({ x, z, w, d, y0: baseY, y1: r2(baseY + 1.6), dir, mat: 'stoneBase' });
       selection = { col: 'ramps', idx: mapData.ramps.length - 1 };
-    } else if (ds.tool === 'crate') {
-      if (w < snap && d < snap) { w = 2; d = 2; }
-      w = Math.max(0.5, w); d = Math.max(0.5, d);
-      mapData.crates.push({ x, z, w, d, y: baseY, h: 1.7, mat: 'woodCrate' });
-      selection = { col: 'crates', idx: mapData.crates.length - 1 };
-    } else if (ds.tool === 'door') {
-      if (w < snap && d < snap) { w = 0.4; d = 4.0; }
-      const axis = w >= d ? 'x' : 'z';
-      const dw = axis === 'x' ? Math.max(2.0, w) : 0.4;
-      const dd = axis === 'z' ? Math.max(2.0, d) : 0.4;
-      mapData.doors.push({ x, z, w: dw, d: dd, y: baseY, h: 3.4, axis, hp: 60 });
-      selection = { col: 'doors', idx: mapData.doors.length - 1 };
+    } else if (ds.tool === 'roof') {
+      w = r2(Math.max(1.0, w)); d = r2(Math.max(1.0, d));
+      const ry = layerFilter === 'l2' ? 4.8 : 5.2;
+      mapData.roofs.push({ x, z, w, d, y: ry, h: 0.35, mat: 'terracottaRoof', rafters: true });
+      selection = { col: 'roofs', idx: mapData.roofs.length - 1 };
     } else if (ds.tool === 'site') {
       if (mapData.sites.length >= 3) { toast('Max 3 bomb sites (A/B/C)'); return; }
       const used = new Set(mapData.sites.map(s => s.id));
-      const nextId = ['A','B','C'].find(id => !used.has(id)) || 'A';
-      if (w < snap && d < snap) { w = 5.5; d = 5.5; }
-      mapData.sites.push({ id: nextId, x, z, w: Math.max(3, w), d: Math.max(3, d), y: baseY });
+      const nextId = ['A', 'B', 'C'].find(id => !used.has(id)) || 'A';
+      w = r2(Math.max(2.0, w)); d = r2(Math.max(2.0, d));
+      mapData.sites.push({ id: nextId, x, z, w, d, y: baseY });
       selection = { col: 'sites', idx: mapData.sites.length - 1 };
     } else if (ds.tool === 'callout') {
-      if (w < snap && d < snap) { w = 8; d = 8; }
-      mapData.callouts.push({ name: 'ZONE', x, z, w: Math.max(2, w), d: Math.max(2, d) });
+      w = r2(Math.max(2.0, w)); d = r2(Math.max(2.0, d));
+      mapData.callouts.push({ name: 'ZONE', x, z, w, d });
       selection = { col: 'callouts', idx: mapData.callouts.length - 1 };
     } else if (ds.tool === 'decor' && ds.decorType === 'grassZones') {
-      if (w < snap && d < snap) { w = 6; d = 6; }
-      mapData.decor.grassZones.push({ x, z, w: Math.max(2, w), d: Math.max(2, d), y: baseY });
+      w = r2(Math.max(1.0, w)); d = r2(Math.max(1.0, d));
+      mapData.decor.grassZones.push({ x, z, w, d, y: baseY });
       selection = { col: 'decor', sub: 'grassZones', idx: mapData.decor.grassZones.length - 1 };
     }
+    inspectorOpen = false;
     afterMapChange(true);
   }
 }
@@ -1798,15 +2210,32 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 
 // =========================================================================
-// 7. RIGHT PROPERTIES DRAWER (LARGE TAP STEPPERS & SWATCHES)
+// 7. FLOATING BOTTOM QUICK-BAR & TABBED OVERLAY INSPECTOR
 // =========================================================================
+function makeQuickStepper(label, val, step, onChange, fmt = v => r2(v).toFixed(1)) {
+  const wrap = document.createElement('div');
+  wrap.className = 'qb-step';
+  wrap.innerHTML = `<span class="qb-sk">${label}</span>
+    <button class="qb-sbtn" data-d="-1" type="button" aria-label="Decrease ${label}">−</button>
+    <span class="qb-sval">${fmt(val)}</span>
+    <button class="qb-sbtn" data-d="1" type="button" aria-label="Increase ${label}">+</button>`;
+  wrap.querySelectorAll('.qb-sbtn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      onChange(Number(btn.dataset.d) * step);
+      afterMapChange(true);
+    });
+  });
+  return wrap;
+}
+
 function makeStepper(label, val, step, onChange, fmt = v => r2(v).toFixed(step < 0.5 ? 2 : 1)) {
   const box = document.createElement('div');
   box.className = 'step-box';
   box.innerHTML = `<div class="sk">${label}</div><div class="step-row">
-    <button class="step-btn" data-d="-1">−</button>
+    <button class="step-btn" data-d="-1" type="button">−</button>
     <span class="step-val">${fmt(val)}</span>
-    <button class="step-btn" data-d="1">+</button>
+    <button class="step-btn" data-d="1" type="button">+</button>
   </div>`;
   const valEl = box.querySelector('.step-val');
   box.querySelectorAll('.step-btn').forEach(btn => {
@@ -1824,6 +2253,7 @@ function makeChipGroup(label, opts, activeVal, onPick) {
   const row = document.createElement('div'); row.className = 'chip-row';
   opts.forEach(([v, txt]) => {
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'opt-chip' + (v === activeVal ? ' act' : '');
     b.textContent = txt;
     b.addEventListener('click', () => { onPick(v); afterMapChange(true); });
@@ -1834,10 +2264,11 @@ function makeChipGroup(label, opts, activeVal, onPick) {
 }
 function makeMatSwatches(activeMat, onPick) {
   const sec = document.createElement('div'); sec.className = 'pd-sec';
-  const lbl = document.createElement('div'); lbl.className = 'pd-lbl'; lbl.textContent = 'Material (mat)';
+  const lbl = document.createElement('div'); lbl.className = 'pd-lbl'; lbl.textContent = `Material: ${activeMat}`;
   const grid = document.createElement('div'); grid.className = 'mat-grid';
   SWATCH_MATS.forEach(mk => {
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'mat-chip' + (mk === activeMat ? ' act' : '');
     b.style.background = getMatColor(mk, mapData.theme);
     b.title = mk;
@@ -1849,119 +2280,198 @@ function makeMatSwatches(activeMat, onPick) {
   return sec;
 }
 
+function formatObjBadge(col, sub, idx, o) {
+  const n = idx + 1;
+  if (col === 'spawns') return `${sub.toUpperCase()} #${n}`;
+  if (col === 'decor' && sub === 'flags') {
+    const len = Math.hypot((o.x2 || 0) - (o.x1 || 0), (o.z2 || 0) - (o.z1 || 0));
+    return `FLAG #${n} · ${r2(len)}m`;
+  }
+  if (col === 'decor' && sub === 'lanterns') return `LANTERN #${n}`;
+  if (col === 'decor' && sub === 'grassZones') return `GRASS #${n} · ${r2(o.w)}×${r2(o.d)}`;
+  if (col === 'sites') return `SITE ${o.id || 'A'} · ${r2(o.w)}×${r2(o.d)}`;
+  if (col === 'callouts') return `${(o.name || 'ZONE').slice(0, 10).toUpperCase()} · ${r2(o.w)}×${r2(o.d)}`;
+  const tag = col.replace(/s$/, '').toUpperCase();
+  return `${tag} #${n} · ${r2(o.w)}×${r2(o.d)}`;
+}
+
+function renderQuickBar(o) {
+  const wrap = $('quickBarWrap');
+  if (!o || !selection) {
+    wrap.classList.remove('open');
+    document.body.classList.remove('qb-open');
+    return;
+  }
+  wrap.classList.add('open');
+  document.body.classList.add('qb-open');
+
+  const col = selection.col, sub = selection.sub;
+  $('qbBadge').textContent = formatObjBadge(col, sub, selection.idx, o);
+  $('qbEdit').classList.toggle('act', inspectorOpen);
+
+  const st = $('qbSteppers');
+  st.innerHTML = '';
+  const stepElev = Math.min(snap, 0.5);
+  if (col === 'ramps') {
+    st.append(
+      makeQuickStepper('y0', o.y0 || 0, stepElev, d => { o.y0 = r2(Math.max(0, (o.y0 || 0) + d)); }),
+      makeQuickStepper('y1', o.y1 || 0, stepElev, d => { o.y1 = r2(Math.max(0, (o.y1 || 0) + d)); })
+    );
+  } else if (col === 'decor' && sub === 'flags') {
+    st.append(
+      makeQuickStepper('y1', o.y1 || 5.2, 0.5, d => { o.y1 = r2(Math.max(0.5, (o.y1 || 5.2) + d)); }),
+      makeQuickStepper('y2', o.y2 || 5.2, 0.5, d => { o.y2 = r2(Math.max(0.5, (o.y2 || 5.2) + d)); })
+    );
+  } else if (col === 'floors' || col === 'walls' || col === 'crates' || col === 'doors' || col === 'roofs') {
+    st.append(
+      makeQuickStepper('Y', o.y || 0, stepElev, d => { o.y = r2(Math.max(0, (o.y || 0) + d)); }),
+      makeQuickStepper('H', o.h || 1, stepElev, d => { o.h = r2(Math.max(0.1, (o.h || 1) + d)); })
+    );
+  } else if (col === 'spawns' || col === 'sites' || (col === 'decor' && (sub === 'lanterns' || sub === 'grassZones'))) {
+    const minY = (col === 'decor' && sub === 'lanterns') ? 0.5 : 0;
+    st.append(
+      makeQuickStepper('Y', o.y || 0, 0.5, d => { o.y = r2(Math.max(minY, (o.y || 0) + d)); })
+    );
+  }
+}
+
 function renderProps() {
   const drawer = $('propDrawer');
   const o = getObj(selection);
-  if (!o) { drawer.classList.remove('open'); return; }
+  renderQuickBar(o);
+
+  if (!o || !inspectorOpen) {
+    drawer.classList.remove('open');
+    return;
+  }
   drawer.classList.add('open');
 
-  const body = $('pdBody'); body.innerHTML = '';
   const col = selection.col, sub = selection.sub;
+  const hasMat = MAT_COLS.has(col);
+  if (propTab === 'mat' && !hasMat) propTab = 'size';
+
+  document.querySelectorAll('#pdTabs .pd-tab').forEach(btn => {
+    const t = btn.dataset.tab;
+    btn.disabled = (t === 'mat' && !hasMat);
+    btn.classList.toggle('act', t === propTab);
+  });
+
   $('pdTitle').textContent = (sub ? `${col}.${sub}` : col.replace(/s$/, '')).toUpperCase() + ` #${selection.idx + 1}`;
+  const body = $('pdBody');
+  body.innerHTML = '';
 
-  if (col === 'decor' && sub === 'flags') {
+  // TAB 1: SIZE / POSITION
+  if (propTab === 'size') {
     const g = document.createElement('div'); g.className = 'step-grid';
-    g.append(
-      makeStepper('x1', o.x1, snap, d => o.x1 = r2(o.x1 + d)),
-      makeStepper('z1', o.z1, snap, d => o.z1 = r2(o.z1 + d)),
-      makeStepper('y1', o.y1, 0.5,  d => o.y1 = r2(Math.max(0.5, o.y1 + d))),
-      makeStepper('y2', o.y2, 0.5,  d => o.y2 = r2(Math.max(0.5, o.y2 + d))),
-      makeStepper('x2', o.x2, snap, d => o.x2 = r2(o.x2 + d)),
-      makeStepper('z2', o.z2, snap, d => o.z2 = r2(o.z2 + d))
-    );
+    if (col === 'decor' && sub === 'flags') {
+      g.append(
+        makeStepper('x1', o.x1, snap, d => o.x1 = r2(o.x1 + d)),
+        makeStepper('z1', o.z1, snap, d => o.z1 = r2(o.z1 + d)),
+        makeStepper('y1', o.y1, 0.5,  d => o.y1 = r2(Math.max(0.5, o.y1 + d))),
+        makeStepper('y2', o.y2, 0.5,  d => o.y2 = r2(Math.max(0.5, o.y2 + d))),
+        makeStepper('x2', o.x2, snap, d => o.x2 = r2(o.x2 + d)),
+        makeStepper('z2', o.z2, snap, d => o.z2 = r2(o.z2 + d))
+      );
+    } else if (col === 'decor' && sub === 'lanterns') {
+      g.append(
+        makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
+        makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
+        makeStepper('y', o.y, 0.5,  d => o.y = r2(Math.max(0.5, o.y + d)))
+      );
+    } else if (col === 'spawns') {
+      g.append(
+        makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
+        makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
+        makeStepper('y', o.y || 0, 0.5, d => o.y = r2(Math.max(0, (o.y || 0) + d))),
+        makeStepper('yaw°', Math.round((o.yaw || 0) * 180 / Math.PI), 45, d => {
+          const deg = ((Math.round((o.yaw || 0) * 180 / Math.PI) + d + 540) % 360) - 180;
+          o.yaw = r2(deg * Math.PI / 180);
+          return deg;
+        }, v => `${Math.round(v)}°`)
+      );
+    } else {
+      g.append(
+        makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
+        makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
+        makeStepper('w (X)', o.w, snap, d => o.w = r2(Math.max(0.2, o.w + d))),
+        makeStepper('d (Z)', o.d, snap, d => o.d = r2(Math.max(0.2, o.d + d)))
+      );
+      if (col === 'ramps') {
+        g.append(
+          makeStepper('y0', o.y0 || 0, 0.5, d => o.y0 = r2(Math.max(0, (o.y0 || 0) + d))),
+          makeStepper('y1', o.y1 || 0, 0.5, d => o.y1 = r2(Math.max(0, (o.y1 || 0) + d)))
+        );
+      } else {
+        g.append(makeStepper('y (elev)', o.y || 0, 0.5, d => o.y = r2(Math.max(0, (o.y || 0) + d))));
+        if (col !== 'sites' && col !== 'callouts' && !(col === 'decor' && sub === 'grassZones')) {
+          g.append(makeStepper('h (height)', o.h || 1, 0.5, d => o.h = r2(Math.max(0.1, (o.h || 1) + d))));
+        }
+      }
+    }
     body.appendChild(g);
     return;
   }
 
-  if (col === 'decor' && sub === 'lanterns') {
-    const g = document.createElement('div'); g.className = 'step-grid';
-    g.append(
-      makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
-      makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
-      makeStepper('y', o.y, 0.5,  d => o.y = r2(Math.max(0.5, o.y + d)))
-    );
-    body.appendChild(g);
+  // TAB 2: MATERIALS
+  if (propTab === 'mat') {
+    if (hasMat) {
+      body.appendChild(makeMatSwatches(o.mat || 'plaster', mk => { o.mat = mk; }));
+    } else {
+      body.innerHTML = '<div class="pd-empty">This object type uses a fixed visual material.</div>';
+    }
     return;
   }
 
-  if (col === 'spawns') {
+  // TAB 3: TYPE-SPECIFIC PROPS
+  let added = false;
+  if (col === 'floors') {
+    body.appendChild(makeChipGroup('Elevated Base (solidBase)', [[true,'SOLID'],[false,'OPEN']], o.solidBase !== false, v => { o.solidBase = v; }));
+    if ((o.y || 0) <= 0.05) {
+      const note = document.createElement('div');
+      note.className = 'pd-lbl';
+      note.textContent = 'Applies when elevation y > 0.05m';
+      body.appendChild(note);
+    }
+    added = true;
+  } else if (col === 'walls') {
+    body.appendChild(makeChipGroup('Wall Trim (plinth + frieze)', [[true,'ON'],[false,'OFF']], o.trim !== false, v => { o.trim = v; }));
+    body.appendChild(makeChipGroup('Upper Windows', [[true,'ON'],[false,'OFF']], !!o.windows, v => { o.windows = v; }));
+    added = true;
+  } else if (col === 'ramps') {
+    body.appendChild(makeChipGroup('Slope Direction (y0 → y1)', [['+x','+X'],['-x','-X'],['+z','+Z'],['-z','-Z']], o.dir || '+z', v => { o.dir = v; }));
+    added = true;
+  } else if (col === 'doors') {
+    body.appendChild(makeChipGroup('Slide Axis', [['x','X-AXIS'],['z','Z-AXIS']], o.axis === 'z' ? 'z' : 'x', v => { o.axis = v; }));
+    const hg = document.createElement('div'); hg.className = 'step-grid';
+    hg.appendChild(makeStepper('Lock HP', o.hp || 60, 10, d => o.hp = Math.max(10, (o.hp || 60) + d), v => String(Math.round(v))));
+    body.appendChild(hg);
+    added = true;
+  } else if (col === 'sites') {
+    body.appendChild(makeChipGroup('Site ID', [['A','A'],['B','B'],['C','C']], o.id || 'A', v => { o.id = v; }));
+    added = true;
+  } else if (col === 'roofs') {
+    body.appendChild(makeChipGroup('Rafters', [[true,'ON'],[false,'OFF']], o.rafters !== false, v => { o.rafters = v; }));
+    added = true;
+  } else if (col === 'spawns') {
     body.appendChild(makeChipGroup('Team', [['atk','ATK'],['def','DEF'],['dm','DM']], sub, nt => {
       if (nt === sub) return;
       mapData.spawns[sub].splice(selection.idx, 1);
       mapData.spawns[nt].push(o);
       selection = { col: 'spawns', sub: nt, idx: mapData.spawns[nt].length - 1 };
     }));
-    const g = document.createElement('div'); g.className = 'step-grid';
-    g.append(
-      makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
-      makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
-      makeStepper('y', o.y || 0, snap, d => o.y = r2(Math.max(0, (o.y || 0) + d))),
-      makeStepper('yaw°', Math.round((o.yaw || 0) * 180 / Math.PI), 45, d => {
-        const deg = ((Math.round((o.yaw || 0) * 180 / Math.PI) + d + 540) % 360) - 180;
-        o.yaw = r2(deg * Math.PI / 180);
-        return deg;
-      }, v => `${Math.round(v)}°`)
-    );
-    body.appendChild(g);
     body.appendChild(makeChipGroup('Facing', [[0,'N'],[-1.5708,'E'],[3.14159,'S'],[1.5708,'W']], null, yv => { o.yaw = yv; }));
-    return;
-  }
-
-  // Box-based objects
-  const g = document.createElement('div'); g.className = 'step-grid';
-  g.append(
-    makeStepper('x', o.x, snap, d => o.x = r2(o.x + d)),
-    makeStepper('z', o.z, snap, d => o.z = r2(o.z + d)),
-    makeStepper('w (X)', o.w, snap, d => o.w = r2(Math.max(0.2, o.w + d))),
-    makeStepper('d (Z)', o.d, snap, d => o.d = r2(Math.max(0.2, o.d + d)))
-  );
-  if (col === 'ramps') {
-    g.append(
-      makeStepper('y0', o.y0 || 0, snap, d => o.y0 = r2(Math.max(0, (o.y0 || 0) + d))),
-      makeStepper('y1', o.y1 || 0, snap, d => o.y1 = r2(Math.max(0, (o.y1 || 0) + d)))
-    );
-  } else {
-    g.append(makeStepper('y (elev)', o.y || 0, snap, d => o.y = r2(Math.max(0, (o.y || 0) + d))));
-    if (col !== 'sites' && col !== 'callouts' && !(col === 'decor' && sub === 'grassZones')) {
-      g.append(makeStepper('h (height)', o.h || 1, snap, d => o.h = r2(Math.max(0.1, (o.h || 1) + d))));
-    }
-  }
-  body.appendChild(g);
-
-  // Context-specific controls
-  if (col === 'floors' && (o.y || 0) > 0.05) {
-    body.appendChild(makeChipGroup('Elevated Base (solidBase)', [[true,'SOLID'],[false,'OPEN']], o.solidBase !== false, v => { o.solidBase = v; }));
-  }
-  if (col === 'walls') {
-    body.appendChild(makeChipGroup('Wall Trim', [[true,'ON'],[false,'OFF']], o.trim !== false, v => { o.trim = v; }));
-    body.appendChild(makeChipGroup('Windows', [[true,'ON'],[false,'OFF']], !!o.windows, v => { o.windows = v; }));
-  }
-  if (col === 'ramps') {
-    body.appendChild(makeChipGroup('Slope Direction (y0 → y1)', [['+x','+X'],['-x','-X'],['+z','+Z'],['-z','-Z']], o.dir || '+z', v => { o.dir = v; }));
-  }
-  if (col === 'doors') {
-    body.appendChild(makeChipGroup('Slide Axis', [['x','X-AXIS'],['z','Z-AXIS']], o.axis === 'z' ? 'z' : 'x', v => { o.axis = v; }));
-    const hg = document.createElement('div'); hg.className = 'step-grid';
-    hg.appendChild(makeStepper('Lock HP', o.hp || 60, 10, d => o.hp = Math.max(10, (o.hp || 60) + d), v => String(Math.round(v))));
-    body.appendChild(hg);
-  }
-  if (col === 'sites') {
-    body.appendChild(makeChipGroup('Site ID', [['A','A'],['B','B'],['C','C']], o.id || 'A', v => { o.id = v; }));
-  }
-  if (col === 'roofs') {
-    body.appendChild(makeChipGroup('Rafters', [[true,'ON'],[false,'OFF']], o.rafters !== false, v => { o.rafters = v; }));
-  }
-  if (col === 'callouts') {
+    added = true;
+  } else if (col === 'callouts') {
     const sec = document.createElement('div'); sec.className = 'pd-sec';
     sec.innerHTML = `<div class="pd-lbl">Callout Name</div>`;
     const inp = document.createElement('input'); inp.className = 'pd-in'; inp.value = o.name || '';
     inp.addEventListener('change', () => { o.name = inp.value.trim().toUpperCase() || 'ZONE'; afterMapChange(true); });
     sec.appendChild(inp);
     body.appendChild(sec);
-    return;
+    added = true;
   }
-  if (col === 'floors' || col === 'walls' || col === 'ramps' || col === 'crates' || col === 'roofs') {
-    body.appendChild(makeMatSwatches(o.mat || 'plaster', mk => { o.mat = mk; }));
+  if (!added) {
+    body.innerHTML = '<div class="pd-empty">Use SIZE or MAT tabs to adjust this object.</div>';
   }
 }
 
@@ -1985,6 +2495,7 @@ function deleteSelected() {
   if (!selection) return;
   getList(selection.col, selection.sub).splice(selection.idx, 1);
   selection = null;
+  inspectorOpen = false;
   afterMapChange(true);
   toast('Deleted');
 }
@@ -2565,43 +3076,98 @@ function setViewMode(mode) {
 // 10. UI WIRING, MODALS, TEMPLATES, IMPORT/EXPORT & PLAYTEST
 // =========================================================================
 function closePopovers() { $('decorPop').classList.remove('open'); }
-function setTool(tl) {
+function setTool(tl, preserveSelection = false) {
   activeTool = tl;
   document.querySelectorAll('#toolRail .tl-btn').forEach(b => b.classList.toggle('act', b.dataset.tool === tl));
   if (tl === 'decor') $('decorPop').classList.toggle('open');
   else closePopovers();
+  // Auto-deselect when switching to a placement or erase tool
+  if (!preserveSelection && tl !== 'select') {
+    clearSelection();
+  }
+  requestDraw();
 }
 document.querySelectorAll('#toolRail .tl-btn').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 document.querySelectorAll('#decorPop .dp-btn').forEach(b => b.addEventListener('click', () => {
   decorType = b.dataset.decor;
   document.querySelectorAll('#decorPop .dp-btn').forEach(x => x.classList.toggle('act', x.dataset.decor === decorType));
   activeTool = 'decor';
+  clearSelection();
   closePopovers();
   toast(`Decor: ${b.textContent.trim()}`);
 }));
 
-document.querySelectorAll('#layerSeg button').forEach(b => b.addEventListener('click', () => {
-  layerFilter = b.dataset.layer;
-  document.querySelectorAll('#layerSeg button').forEach(x => x.classList.toggle('act', x.dataset.layer === layerFilter));
+// Single cycling LAYER pill (ALL -> L1 -> L2 -> ROOF -> ALL)
+function syncLayerBtn() {
+  $('btnLayer').textContent = `LAYER: ${LAYER_LABELS[layerFilter]}`;
+  $('btnLayer').classList.toggle('act', layerFilter !== 'all');
+}
+$('btnLayer').addEventListener('click', () => {
+  const nextIdx = (LAYER_ORDER.indexOf(layerFilter) + 1) % LAYER_ORDER.length;
+  layerFilter = LAYER_ORDER[nextIdx];
+  syncLayerBtn();
+  clearSelection();
+  updateStatus(lastMouseW.x, lastMouseW.z);
   requestDraw();
-}));
+  toast(`Layer: ${LAYER_LABELS[layerFilter]}`, 1100);
+});
+
+// ZONES edit toggle (click-through CALLOUT/SITE/grassZones when OFF)
+$('btnZones').addEventListener('click', () => {
+  zonesEditable = !zonesEditable;
+  $('btnZones').classList.toggle('zones-on', zonesEditable);
+  if (!zonesEditable && selection && (selection.col === 'callouts' || selection.col === 'sites' || (selection.col === 'decor' && selection.sub === 'grassZones'))) {
+    clearSelection();
+  }
+  updateStatus(lastMouseW.x, lastMouseW.z);
+  requestDraw();
+  toast(zonesEditable ? 'Zones editable (CALLOUT/SITE)' : 'Zones click-through', 1400);
+});
+
 document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => setViewMode(b.dataset.view)));
 
 $('btnUndo').addEventListener('click', undo);
 $('btnRedo').addEventListener('click', redo);
 $('btnSnap').addEventListener('click', () => {
   snap = snap === 1.0 ? 0.5 : 1.0;
-  $('btnSnap').textContent = `SNAP: ${snap.toFixed(1)}m`;
+  $('btnSnap').textContent = snap === 1.0 ? '1m' : '0.5m';
   renderProps();
+  toast(`Snap: ${snap}m`, 1000);
 });
 $('btnValidate').addEventListener('click', () => {
   const open = $('valPanel').classList.contains('open');
   if (open) $('valPanel').classList.remove('open'); else runValidation(true);
 });
 $('btnValClose').addEventListener('click', () => $('valPanel').classList.remove('open'));
-$('btnPropClose').addEventListener('click', () => { selection = null; renderProps(); requestDraw(); });
-$('btnDup').addEventListener('click', duplicateSelected);
-$('btnDel').addEventListener('click', deleteSelected);
+
+// Floating Quick-Bar & Overlay Inspector wiring
+$('qbEdit').addEventListener('click', () => {
+  if (!getObj(selection)) return;
+  inspectorOpen = !inspectorOpen;
+  renderProps();
+});
+$('qbDup').addEventListener('click', duplicateSelected);
+$('qbDel').addEventListener('click', deleteSelected);
+$('qbClose').addEventListener('click', clearSelection);
+$('btnPropClose').addEventListener('click', () => {
+  inspectorOpen = false;
+  renderProps();
+});
+document.querySelectorAll('#pdTabs .pd-tab').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.disabled) return;
+  propTab = btn.dataset.tab;
+  renderProps();
+}));
+
+// Block pointer / wheel / touch events on floating overlays from leaking to canvas behind
+['propDrawer', 'quickBar', 'valPanel', 'decorPop', 'topBar', 'toolRail', 'view3dHud', 'fpPad'].forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  ['pointerdown', 'pointermove', 'pointerup', 'wheel'].forEach(evt => {
+    el.addEventListener(evt, e => e.stopPropagation(), evt === 'wheel' ? { passive: true } : false);
+  });
+});
+
 $('btn3dReset').addEventListener('click', reset3DCam);
 $('btn3dFp').addEventListener('click', () => setFpMode(!t3.fpMode));
 
@@ -2647,6 +3213,7 @@ $('btnFile').addEventListener('click', () => {
 function loadNewMap(data, label) {
   mapData = ensureMapShape(clone(data));
   selection = null;
+  inspectorOpen = false;
   history = []; histIdx = -1;
   afterMapChange(true);
   fitCameraToBounds();
@@ -2738,7 +3305,11 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Delete' || e.key === 'Backspace') { if (selection) { e.preventDefault(); deleteSelected(); } return; }
-  if (e.key === 'Escape') { selection = null; closePopovers(); renderProps(); requestDraw(); return; }
+  if (e.key === 'Escape') {
+    if (inspectorOpen) { inspectorOpen = false; renderProps(); }
+    else { closePopovers(); clearSelection(); }
+    return;
+  }
   if (selection && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
     const o = getObj(selection); if (!o) return;
     e.preventDefault();
@@ -2750,7 +3321,7 @@ window.addEventListener('keydown', e => {
     afterMapChange(true);
     return;
   }
-  const toolKeys = { v:'select', w:'wall', f:'floor', r:'ramp', c:'crate', b:'door', s:'spawn', e:'erase' };
+  const toolKeys = { v:'select', w:'wall', f:'floor', r:'ramp', o:'roof', c:'crate', b:'door', s:'spawn', e:'erase' };
   const tk = toolKeys[e.key.toLowerCase()];
   if (tk) setTool(tk);
 });
@@ -2777,11 +3348,13 @@ function boot() {
   } catch (_) {}
   if (!mapData) mapData = ensureMapShape(tplTwoSiteStarter());
 
+  syncLayerBtn();
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
   pushHistory();
   $('mapNameLbl').textContent = mapData.name || mapData.id;
   fitCameraToBounds();
+  updateStatus(0, 0);
   runValidation(false);
 }
 boot();

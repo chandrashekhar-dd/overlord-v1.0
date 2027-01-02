@@ -627,6 +627,72 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
   .heb-rng input[type="range"]{width:68px}
   .heb-btn{padding:0 6px;font-size:8px}
 }
+/* === PASS 3 UI STYLES === */
+/* Bot Difficulty Selector Bar */
+.lob-botdiff{display:flex;align-items:center;justify-content:center;gap:5px;padding:3px 8px;border-radius:8px;background:rgba(8,15,23,.72);border:1px solid rgba(255,255,255,.12);max-width:fit-content;margin:0 auto}
+.lob-botdiff .bd-lbl{font:800 9.5px system-ui;letter-spacing:.8px;color:#8fb0c4;white-space:nowrap}
+.bd-btn{border:1px solid rgba(255,255,255,.18);background:rgba(20,34,46,.9);color:#b7cbd9;border-radius:6px;padding:3px 9px;font:800 9.5px system-ui;letter-spacing:.6px;cursor:pointer;white-space:nowrap}
+.bd-btn.act{background:#1b5c56;border-color:#58ffe8;color:#86ffea;box-shadow:0 0 8px rgba(88,255,232,.25)}
+.bd-btn.act.easy{background:#1d4d32;border-color:#52f295;color:#9affc3}
+.bd-btn.act.hard{background:#662228;border-color:#ff6b63;color:#ffc4c0}
+.bd-btn:disabled{opacity:.48;cursor:default}
+
+/* Clear On-Screen Overcharge / Objective Cue */
+#coreCue{display:none;padding:2.5px 10px;border-radius:10px;font:800 8.8px/1.2 system-ui;letter-spacing:.65px;text-transform:uppercase;background:rgba(10,18,26,.86);border:1px solid rgba(255,210,76,.48);color:#ffe27a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+#coreCue.oc-active{background:rgba(82,18,14,.92);border-color:#ff6b52;color:#ffd0b8;box-shadow:0 0 12px rgba(255,90,66,.38);animation:coreCuePulse .9s ease-in-out infinite alternate}
+#coreCue.oc-ready{background:rgba(60,40,10,.9);border-color:#ffb020;color:#ffe494}
+#coreCue.def{background:rgba(14,42,46,.9);border-color:#58ffe8;color:#a8fff0}
+@keyframes coreCuePulse{from{opacity:.82}to{opacity:1}}
+
+/* Tactical 1-Tap Ping Button & Projected 2D Labels */
+.b.b-ping{right:124px;bottom:10px;width:40px;height:40px;border-color:#38f2ffaa;color:#9afaff;background:rgba(10,32,42,.82)}
+.b.b-ping svg{width:17px;height:17px}
+#pingLblLayer{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.ping-tag{position:fixed;left:0;top:0;display:none;transform:translate(-50%,-100%);padding:1.5px 6px;border-radius:6px;font:900 8.5px/1.2 system-ui;letter-spacing:.55px;white-space:nowrap;text-shadow:0 1px 2px #000;box-shadow:0 2px 8px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);background:rgba(8,14,22,.82);will-change:transform,opacity}
+.ping-tag.enemy{border-color:#ff7a45;color:#ffb496;background:rgba(62,18,12,.88)}
+.ping-tag.site{border-color:#ffd24c;color:#ffe999;background:rgba(58,42,8,.88)}
+.ping-tag.watch{border-color:#38f2ff;color:#a6fcff;background:rgba(10,38,48,.88)}
+
+/* Compact Death Recap (Combat Report) — Lower-Left Safe Area */
+#deathRecap{position:fixed;z-index:5;left:calc(8px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:236px;max-width:calc(46vw - env(safe-area-inset-left));background:rgba(9,15,22,.86);border:1px solid rgba(141,227,210,.32);border-radius:9px;padding:6px 8px;display:none;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;box-sizing:border-box}
+.dr-head{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:3px}
+.dr-title{font:900 8.5px system-ui;letter-spacing:.9px;color:#86ffea}
+.dr-close{background:transparent;border:1px solid rgba(255,255,255,.22);color:#cfe4ef;border-radius:4px;width:18px;height:18px;padding:0;font:800 11px/1 system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dr-killer{font:800 8.5px system-ui;color:#ffb4aa;background:rgba(92,22,22,.55);border:1px solid rgba(255,107,99,.42);border-radius:5px;padding:2.5px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-rows{display:flex;flex-direction:column;gap:2.5px;max-height:112px;overflow-y:auto}
+.dr-row{display:flex;flex-direction:column;gap:1px;padding:2.5px 5px;border-radius:5px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);font-variant-numeric:tabular-nums}
+.dr-row.killer{border-color:rgba(255,107,99,.48);background:rgba(110,26,24,.28)}
+.dr-rtop{display:flex;align-items:center;justify-content:space-between;gap:4px;font:800 8.5px system-ui;color:#eaf4fb}
+.dr-rtop .dr-tag{font:800 7px system-ui;color:#ffd885;letter-spacing:.4px}
+.dr-rstat{display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 8px ui-monospace,SFMono-Regular,Menlo,monospace}
+.dr-out{color:#86ffea}.dr-in{color:#ff948d}
+
+/* Ability Charge Pips & Count Badge */
+.ab-cnt{position:absolute;top:2px;right:4px;font:900 7.5px/1 system-ui;color:#ffe27a;text-shadow:0 1px 2px #000}
+.ab-pips{display:flex;gap:3px;align-items:center;justify-content:center;margin-top:1px}
+.ab-slot .ab-pip{width:9px;height:2.5px;border-radius:2px;background:#78ffea;margin-top:0}
+.ab-slot .ab-pip.empty{background:#3e4954;opacity:.65}
+.ab-slot.used .ab-cnt{color:#7e8b99}
+
+/* Enhanced Multi-Kill Banner */
+#killMed.pop{display:flex;animation:medPop 1.6s cubic-bezier(.16,1,.3,1) forwards}
+.km-banner{font:900 8.5px/1 system-ui;letter-spacing:1.1px;color:#ffe9a8;background:rgba(18,10,12,.82);border:1px solid rgba(255,226,122,.55);border-radius:8px;padding:2px 7px;text-shadow:0 1px 3px #000;white-space:nowrap;display:none}
+.km-banner.show{display:block}
+.km-banner.hs{border-color:#fff2a6;color:#fff5c2;background:rgba(92,34,14,.88)}
+.km-banner.ace{border-color:#ffd24c;color:#ffe27a;background:linear-gradient(135deg,rgba(120,76,12,.92),rgba(80,18,18,.92))}
+
+/* Buy Shop Compact Ability Row (No-Scroll Fit on iPhone 13 Landscape) */
+.bm-util-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+@media(max-width:720px){
+  .bm-util-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:430px){
+  #coreCue{font-size:8px;padding:2px 8px}
+  #deathRecap{width:214px;padding:4px 6px;bottom:calc(8px + env(safe-area-inset-bottom))}
+  .dr-rows{max-height:86px}
+  .b.b-ping{right:116px;bottom:8px;width:36px;height:36px}
+  .bm-util-row .bm-card{padding:4px 6px}
+}
 </style>
 </head>
 <body>
@@ -637,6 +703,7 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
     <div class="tb-mid" id="clk">1:40</div>
     <div class="tb-side tb-en"><div class="tb-sc" id="sc1">0</div><div class="tb-dots" id="enDots"></div></div>
   </div>
+  <div id="coreCue" aria-live="polite"></div>
   <div id="banner"></div>
   <div id="statusPill"></div>
   <button id="buyBtn" aria-label="Buy Shop"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11.2L21 7H6"/></svg><span id="buyLbl">BUY SHOP</span><span class="kb-hint">(B)</span></button>
@@ -657,6 +724,12 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
 </div>
 <div id="buyModal"></div>
 <div id="feed"></div>
+<div id="pingLblLayer" aria-hidden="true"></div>
+<div id="deathRecap" aria-live="polite">
+  <div class="dr-head"><span class="dr-title">COMBAT REPORT</span><button class="dr-close" id="drClose" aria-label="Hide Combat Report">&times;</button></div>
+  <div class="dr-killer" id="drKiller" style="display:none"></div>
+  <div class="dr-rows" id="drRows"></div>
+</div>
 
 <!-- Dynamic SVG Crosshair + Hitmarker -->
 <svg id="xhair" width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"></svg>
@@ -666,6 +739,7 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
 <!-- Center-Bottom Zero-Overlap Stack: Kill Medallion -> Pickup -> Plant/Defuse Prompt -> Obj Hold Button -> Spectate -->
 <div id="midBotStack">
   <div id="killMed">
+    <div class="km-banner" id="kmBanner"></div>
     <div class="km-wrap"><div class="km-ring" id="kmRing"></div><div class="km-core" id="kmCore">1K</div></div>
     <div class="km-pips" id="kmPips"></div>
   </div>
@@ -686,8 +760,8 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
     <span class="bh-ico" style="margin-left:3px">HP</span><span class="bh-val" id="hpVal">100</span>
   </div>
   <div class="bh-abs" id="abStrip">
-    <div class="ab-slot" id="ab0"><span class="ab-k kb-hint">Q</span><span class="ab-ico" id="ab0i"></span><span class="ab-name" id="ab0n">Dash</span><span class="ab-pip"></span></div>
-    <div class="ab-slot" id="ab1"><span class="ab-k kb-hint">F</span><span class="ab-ico" id="ab1i"></span><span class="ab-name" id="ab1n">Wall</span><span class="ab-pip"></span></div>
+    <div class="ab-slot" id="ab0"><span class="ab-k kb-hint">Q</span><span class="ab-cnt" id="ab0cnt">1</span><span class="ab-ico" id="ab0i"></span><span class="ab-name" id="ab0n">Dash</span><div class="ab-pips" id="ab0pips"><span class="ab-pip"></span></div></div>
+    <div class="ab-slot" id="ab1"><span class="ab-k kb-hint">F</span><span class="ab-cnt" id="ab1cnt">1</span><span class="ab-ico" id="ab1i"></span><span class="ab-name" id="ab1n">Wall</span><div class="ab-pips" id="ab1pips"><span class="ab-pip"></span></div></div>
   </div>
   <div class="bh-stat">
     <span class="bh-val" id="amCur">25</span><span class="bh-sub" id="amMax">/ 25</span>
@@ -1005,6 +1079,7 @@ const HUD_ICO = {
   gfxHigh: '<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
   fsEnter: '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>',
   fsExit:  '<svg viewBox="0 0 24 24"><path d="M9 3v3a2 2 0 0 1-2 2H4m16 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M4 16h3a2 2 0 0 1 2 2v3"/></svg>',
+  ping:    '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2" fill="currentColor" stroke="none"/></svg>',
   // Abilities
   Dash:    '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M3 8h5M3 16h5"/></svg>',
   Scan:    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 1 8.4 0M4.9 4.9a10 10 0 0 1 14.2 0M7.8 16.2a6 6 0 0 0 8.4 0"/></svg>',
@@ -1027,6 +1102,7 @@ function syncAbilityIcons() {
   if (i1) i1.innerHTML = HUD_ICO[p1] || HUD_ICO.Wall;
   if (n0) n0.textContent = p0;
   if (n1) n1.textContent = p1;
+  if (typeof syncAbilityChargesUI === 'function') syncAbilityChargesUI();
 }
 
 // Safe countdown clock formatter: guarantees 60.0 / 59.4 / 100.0 / 119.4 / 0.0 -> 1:00 / 1:00 / 1:40 / 2:00 / 0:00
@@ -1330,7 +1406,8 @@ const ovlSettings = (() => {
     gyroSens: 1.0,
     gyroInvert: false,
     hudPreset: 'standard',
-    lightingPreset: 'day'
+    lightingPreset: 'day',
+    botDiff: 'normal'
   };
   try {
     const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
@@ -1353,11 +1430,56 @@ const ovlSettings = (() => {
       if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
       if (raw.hudPreset === 'compact' || raw.hudPreset === 'standard' || raw.hudPreset === 'wide') def.hudPreset = raw.hudPreset;
       if (raw.lightingPreset === 'day' || raw.lightingPreset === 'golden' || raw.lightingPreset === 'twilight') def.lightingPreset = raw.lightingPreset;
+      if (raw.botDiff === 'easy' || raw.botDiff === 'normal' || raw.botDiff === 'hard') def.botDiff = raw.botDiff;
       if (typeof raw.quality === 'string' && (raw.quality === 'high' || raw.quality === 'balanced' || raw.quality === 'low')) def.quality = raw.quality;
     }
   } catch (_) {}
   return def;
 })();
+const BOT_DIFF_CFG = {
+  easy: {
+    id: 'easy', label: 'EASY',
+    reactMin: 0.55, reactMax: 0.75,
+    gapMin: 0.62, gapMax: 0.88,
+    spreadMult: 1.55, hsRate: 0.06,
+    baseHitMe: 0.44, baseHitBot: 0.46,
+    strafeSpd: 1.45, moveSpd: 3.15, armedSpd: 4.15,
+    idleRot: 4.0, holdDur: 1.4, defuseDelay: 1.6,
+    ecoSmart: false, useUtil: false, counterStrafe: false
+  },
+  normal: {
+    id: 'normal', label: 'NORMAL',
+    reactMin: 0.32, reactMax: 0.48,
+    gapMin: 0.42, gapMax: 0.60,
+    spreadMult: 1.05, hsRate: 0.16,
+    baseHitMe: 0.62, baseHitBot: 0.58,
+    strafeSpd: 2.15, moveSpd: 3.85, armedSpd: 4.85,
+    idleRot: 2.6, holdDur: 0.8, defuseDelay: 0.6,
+    ecoSmart: true, useUtil: false, counterStrafe: false
+  },
+  hard: {
+    id: 'hard', label: 'HARD',
+    reactMin: 0.18, reactMax: 0.28,
+    gapMin: 0.26, gapMax: 0.40,
+    spreadMult: 0.65, hsRate: 0.28,
+    baseHitMe: 0.76, baseHitBot: 0.72,
+    strafeSpd: 2.65, moveSpd: 4.35, armedSpd: 5.30,
+    idleRot: 1.5, holdDur: 0.35, defuseDelay: 0.15,
+    ecoSmart: true, useUtil: true, counterStrafe: true
+  }
+};
+let activeBotDiff = ovlSettings.botDiff || 'normal';
+function getBotDiffCfg() {
+  return BOT_DIFF_CFG[activeBotDiff] || BOT_DIFF_CFG.normal;
+}
+function setBotDifficulty(diff, persist = true) {
+  if (diff !== 'easy' && diff !== 'normal' && diff !== 'hard') return;
+  activeBotDiff = diff;
+  if (persist) {
+    ovlSettings.botDiff = diff;
+    _saveOvlSettings();
+  }
+}
 function _saveOvlSettings() {
   try { _writeLs('ovl_settings', JSON.stringify(ovlSettings)); } catch (_) {}
 }
@@ -4838,7 +4960,7 @@ function classifyImpactSurface(matKey) {
   if (_SURF_METAL.has(matKey)) return 'metal';
   return 'stone';
 }
-const _lastEnvHit = { d: -1, nx: 0, ny: 1, nz: 0, mat: 'stone', surf: 'stone', noDecal: false };
+const _lastEnvHit = { d: -1, nx: 0, ny: 1, nz: 0, mat: 'stone', surf: 'stone', noDecal: false, wallSeg: null };
 let _tmpHitNx = 0, _tmpHitNy = 1, _tmpHitNz = 0;
 
 function rayAABBNorm(ox, oy, oz, dx, dy, dz, invX, invY, invZ, b, maxD) {
@@ -4866,7 +4988,7 @@ function raycastEnv(ox, oy, oz, dx, dy, dz, maxD, includeSmokes, recordHit = fal
   let best = maxD + 1;
   if (recordHit) {
     _lastEnvHit.d = -1; _lastEnvHit.nx = -dx; _lastEnvHit.ny = -dy; _lastEnvHit.nz = -dz;
-    _lastEnvHit.mat = 'stoneFloor'; _lastEnvHit.surf = 'stone'; _lastEnvHit.noDecal = false;
+    _lastEnvHit.mat = 'stoneFloor'; _lastEnvHit.surf = 'stone'; _lastEnvHit.noDecal = false; _lastEnvHit.wallSeg = null;
   }
   if (dy < -1e-4 && oy > 0) {
     const tf = -oy / dy;
@@ -4876,7 +4998,7 @@ function raycastEnv(ox, oy, oz, dx, dy, dz, maxD, includeSmokes, recordHit = fal
         const hx = ox + dx * tf, hz = oz + dz * tf;
         const fMat = (!activeMapMeta || activeMapMeta.gridBased) ? cellFloorMat(cell(Math.floor(hz / CS + ROWS / 2), Math.floor(hx / CS + COLS / 2))) : 'stoneFloor';
         _lastEnvHit.d = tf; _lastEnvHit.nx = 0; _lastEnvHit.ny = 1; _lastEnvHit.nz = 0;
-        _lastEnvHit.mat = fMat; _lastEnvHit.surf = classifyImpactSurface(fMat); _lastEnvHit.noDecal = false;
+        _lastEnvHit.mat = fMat; _lastEnvHit.surf = classifyImpactSurface(fMat); _lastEnvHit.noDecal = false; _lastEnvHit.wallSeg = null;
       }
     }
   }
@@ -4890,6 +5012,7 @@ function raycastEnv(ox, oy, oz, dx, dy, dz, maxD, includeSmokes, recordHit = fal
         const sMat = (hitY < 0.64 && (s.mat === 'redWall' || s.mat === 'blueWall' || s.mat === 'plaster')) ? 'stoneBase' : (s.mat || 'stoneBase');
         _lastEnvHit.d = t; _lastEnvHit.nx = _tmpHitNx; _lastEnvHit.ny = _tmpHitNy; _lastEnvHit.nz = _tmpHitNz;
         _lastEnvHit.mat = sMat; _lastEnvHit.surf = classifyImpactSurface(sMat); _lastEnvHit.noDecal = !!s.noDecal;
+        _lastEnvHit.wallSeg = s.wallSeg || null;
       }
     }
     for (let i = 0; i < rayCeils.length; i++) {
@@ -4900,6 +5023,7 @@ function raycastEnv(ox, oy, oz, dx, dy, dz, maxD, includeSmokes, recordHit = fal
         const sMat = s.mat || 'woodBeam';
         _lastEnvHit.d = t; _lastEnvHit.nx = _tmpHitNx; _lastEnvHit.ny = _tmpHitNy; _lastEnvHit.nz = _tmpHitNz;
         _lastEnvHit.mat = sMat; _lastEnvHit.surf = classifyImpactSurface(sMat); _lastEnvHit.noDecal = false;
+        _lastEnvHit.wallSeg = null;
       }
     }
   } else {
@@ -5305,9 +5429,12 @@ function _clearPassABuffers() {
 
 // CLEAN MEMORY DISPOSAL ON MAP SWITCH (iOS Safari safe — never disposes shared persistent caches!)
 function disposeActiveMap() {
-  // 1) Clear active round decals, dropped weapons, smokes, walls, deployables & VFX pools
+  // 1) Clear active round decals, dropped weapons, smokes, walls, deployables, pings, combat recap & VFX pools
   if (typeof clearFxPools === 'function') clearFxPools();
   if (typeof clearAllDeployables === 'function') clearAllDeployables();
+  if (typeof clearAllWallSegs === 'function') clearAllWallSegs();
+  if (typeof clearAllPings === 'function') clearAllPings();
+  if (typeof resetCombatRecap === 'function') resetCombatRecap();
   if (typeof resetCoreState === 'function') resetCoreState();
   if (typeof soundRipples !== 'undefined') soundRipples.length = 0;
 
@@ -6952,6 +7079,48 @@ let boughtThisRound = [false, false, false, false];
 let shieldBoughtThisRound = false, shieldBoughtCost = 0;
 let eqCount = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
 let eqBoughtThisRound = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+// Pass 3: Ability Charge System (free signature charge at round start, extra charges purchasable in Buy Shop)
+const AB_DEFS = {
+  Dash:   { id: 'Dash',   free: 1, max: 2, cost: 150, desc: 'Quick directional dash' },
+  Scan:   { id: 'Scan',   free: 1, max: 2, cost: 250, desc: '3.2s recon pulse' },
+  Wall:   { id: 'Wall',   free: 1, max: 2, cost: 300, desc: '4-panel breakable wall' },
+  Turret: { id: 'Turret', free: 1, max: 1, cost: 200, desc: 'Auto-spot sentinel' },
+  Decoy:  { id: 'Decoy',  free: 1, max: 2, cost: 150, desc: 'Holo bait clone' },
+  Trip:   { id: 'Trip',   free: 1, max: 2, cost: 200, desc: 'Laser slow trap' },
+  Bait:   { id: 'Bait',   free: 1, max: 2, cost: 150, desc: 'Fake arm / steps pod' }
+};
+let abCharges = [1, 1];
+let abBoughtThisRound = [0, 0];
+function getAbDef(idx) {
+  const n = (typeof picks !== 'undefined' && picks[idx]) || (idx === 0 ? 'Dash' : 'Wall');
+  return AB_DEFS[n] || AB_DEFS.Dash;
+}
+function resetAbilityCharges() {
+  for (let i = 0; i < 2; i++) {
+    const d = getAbDef(i);
+    abCharges[i] = d.free;
+    abBoughtThisRound[i] = 0;
+  }
+  if (typeof used !== 'undefined') { used[0] = abCharges[0] <= 0 ? 1 : 0; used[1] = abCharges[1] <= 0 ? 1 : 0; }
+  syncAbilityChargesUI();
+}
+function syncAbilityChargesUI() {
+  for (let i = 0; i < 2; i++) {
+    const d = getAbDef(i);
+    const ch = Math.max(0, Math.min(d.max, abCharges[i] | 0));
+    const slot = $('ab' + i);
+    const cntEl = $('ab' + i + 'cnt');
+    const pipsEl = $('ab' + i + 'pips');
+    if (slot) slot.classList.toggle('used', ch <= 0);
+    if (cntEl) cntEl.textContent = String(ch);
+    if (pipsEl) {
+      let ph = '';
+      for (let k = 0; k < d.max; k++) ph += `<span class="ab-pip${k < ch ? '' : ' empty'}"></span>`;
+      if (pipsEl._pSig !== ph) { pipsEl._pSig = ph; pipsEl.innerHTML = ph; }
+    }
+    if (typeof used !== 'undefined') used[i] = ch <= 0 ? 1 : 0;
+  }
+}
 let credits = 800, lossStreak = 0, shield = 0, buyOpen = false;
 let lastRoundLoadout = null, _rebuySnapPending = false;
 function isDroppableGun(gid) { return !!gid && gid !== 'knife' && gid !== 'classic' && !!GUNS[gid]; }
@@ -6973,6 +7142,7 @@ function resetBoughtFlags() {
   shieldBoughtThisRound = false;
   shieldBoughtCost = 0;
   eqBoughtThisRound = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+  abBoughtThisRound = [0, 0];
 }
 function snapshotRoundLoadout() {
   const hasAnyBuy = (ownedSlot[1] && W[1].id && GUNS[W[1].id].cost > 0) ||
@@ -7234,6 +7404,21 @@ function renderBuyMenu() {
       <div class="bm-sub"><span>Owned: ${cnt}/${d.max}</span>${rightTag}</div>
     </div>`;
   };
+  const abCard = idx => {
+    const d = getAbDef(idx), cnt = abCharges[idx] | 0, bNow = abBoughtThisRound[idx] | 0;
+    const atMax = cnt >= d.max, canSell = bNow > 0, canBuy = !atMax && credits >= d.cost;
+    const isSellPrimary = atMax && canSell;
+    const keyLbl = idx === 0 ? 'Q' : 'F';
+    const label = isSellPrimary ? `SELL +¤${d.cost}` : atMax ? 'MAXED' : `¤${d.cost}`;
+    const cls = isSellPrimary ? 'sell' : cnt > d.free ? 'own' : !canBuy ? 'cant' : '';
+    const costCls = isSellPrimary ? 'sell' : (atMax && !canSell) ? 'car' : '';
+    const rightTag = canSell && !isSellPrimary ? `<button class="bm-eq-sell" data-absell="${idx}">SELL</button>` : (cnt > 0 ? `<span class="bm-badge">${cnt}/${d.max}</span>` : '');
+    return `<div class="bm-card ${cls}" data-abbuy="${idx}" role="button" tabindex="0">
+      <div class="bm-top"><span class="bm-name"><span class="kb-hint">[${keyLbl}] </span>${d.id}</span><span class="bm-cost ${costCls}">${label}</span></div>
+      <div class="bm-dmg">${d.desc}</div>
+      <div class="bm-sub"><span>Chg: ${cnt}/${d.max}</span>${rightTag}</div>
+    </div>`;
+  };
   const canSkip = (NET.role === 'offline' || NET.role === 'host');
   const rebuyPlan = _computeRebuyPlan();
   const recPlan = _computeRecommendedPlan();
@@ -7256,8 +7441,8 @@ function renderBuyMenu() {
         <div class="bm-col"><div class="bm-cat">SNIPERS</div>${gunCard('marshal')}${gunCard('operator')}</div>
         <div class="bm-col"><div class="bm-cat">SHIELDS</div>${shCard(25, 400, 'Light Shield')}${shCard(50, 1000, 'Heavy Shield')}</div>
       </div>
-      <div class="bm-cat" style="margin-top:2px">EQUIPMENT &amp; UTILITY · FRIENDLY FIRE ON<span class="kb-hint"> · KEYS 5–8</span></div>
-      <div class="bm-grid">${EQ_LIST.map(eqCard).join('')}</div>
+      <div class="bm-cat" style="margin-top:2px">UTILITY &amp; ABILITY CHARGES · FRIENDLY FIRE ON<span class="kb-hint"> · 5–8 / Q·F</span></div>
+      <div class="bm-util-row">${EQ_LIST.map(eqCard).join('')}${abCard(0)}${abCard(1)}</div>
     </div>
     <div class="bm-foot">
       <span class="bm-hint">Tap newly bought items to SELL &amp; REFUND · Live H/B/L dmg from weapons.js</span>
@@ -7341,6 +7526,28 @@ function renderBuyMenu() {
     if (credits < d.cost) { tone(0.12); return; }
     addCredits(-d.cost); eqCount[id]++; eqBoughtThisRound[id]++;
     syncClientLoadout(); renderEqStrip(); hitTick(false); renderBuyMenu();
+  });
+  bm.querySelectorAll('[data-absell]').forEach(el => el.onpointerdown = e => {
+    e.preventDefault(); e.stopPropagation();
+    const idx = Number(el.dataset.absell), d = getAbDef(idx);
+    if (abBoughtThisRound[idx] > 0 && abCharges[idx] > d.free) {
+      abBoughtThisRound[idx]--; abCharges[idx]--; addCredits(d.cost);
+      syncAbilityChargesUI(); hitTick(false); renderBuyMenu();
+    }
+  });
+  bm.querySelectorAll('[data-abbuy]').forEach(el => el.onpointerdown = e => {
+    e.preventDefault(); e.stopPropagation();
+    const idx = Number(el.dataset.abbuy), d = getAbDef(idx);
+    if (abCharges[idx] >= d.max) {
+      if (abBoughtThisRound[idx] > 0) {
+        abBoughtThisRound[idx]--; abCharges[idx]--; addCredits(d.cost);
+        syncAbilityChargesUI(); hitTick(false); renderBuyMenu();
+      } else tone(0.12);
+      return;
+    }
+    if (credits < d.cost) { tone(0.12); return; }
+    addCredits(-d.cost); abCharges[idx]++; abBoughtThisRound[idx]++;
+    syncAbilityChargesUI(); hitTick(false); renderBuyMenu();
   });
   const sk = $('bmSkip');
   if (sk) sk.onpointerdown = e => {
@@ -9328,6 +9535,8 @@ button('sp', 'NEXT',     'spec',   'display:none', () => nextSpec(), 'b-row b-sp
 button('spv', 'VIEW: 3P', 'ads',    'display:none', () => toggleSpecView(), 'b-row b-sp');
 button('d',  'DROP GUN', 'drop',   '', () => { if (cur !== 3 && isDroppableGun(W[cur].id)) dropEquippedGun(); }, 'b-row b-dropgun');
 button('a',  'HOLD: ARM','arm',    '', e => { useId = e.pointerId; onUsePressed(); }, 'b-row b-obj');
+button('p',  'PING',     'ping',   '', () => { if (typeof castLocalPing === 'function') castLocalPing(); }, 'b-ping');
+if ($('drClose')) $('drClose').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (typeof dismissCombatRecap === 'function') dismissCombatRecap(); };
 if (btn.d) {
   const _dk = document.createElement('span');
   _dk.className = 'kb-hint';
@@ -9409,6 +9618,7 @@ addEventListener('pointerdown', e => {
   if (hp <= 0) { if (!isFFA()) nextSpec(); return; }
   if (e.pointerType === 'mouse') {
     if (!document.pointerLockElement && R.domElement.requestPointerLock) R.domElement.requestPointerLock();
+    if (e.button === 1) { e.preventDefault(); if (typeof castLocalPing === 'function') castLocalPing(); return; }
     if (e.button === 2) { toggleAds(); } else { fire = fresh = true; }
     look[e.pointerId] = [e.clientX, e.clientY, 0, undefined, false]; return;
   }
@@ -9490,6 +9700,7 @@ addEventListener('keydown', e => {
     else if (nearLootGun) pickupNearestGun();
   }
   if (e.code === 'KeyR') reload();
+  if (e.code === 'KeyZ' && !e.repeat && typeof castLocalPing === 'function') castLocalPing();
   if (e.code === 'KeyB' && !isFFA() && wait > 0 && hp > 0) { buyOpen = !buyOpen; if (buyOpen) exitAds(); renderBuyMenu(); }
 });
 addEventListener('keyup', e => {
@@ -9516,7 +9727,8 @@ const HUD_CUSTOM_ITEMS = [
   { id: 'dropCore', label: 'DROP CORE',    el: $('dropCoreBtn'), defW: 108, defH: 36, reparent: false },
   { id: 'dropGun',  label: 'DROP GUN',     el: btn.d,            defW: 94,  defH: 38, reparent: false },
   { id: 'abStrip',  label: 'ABILITIES',    el: $('abStrip'),     defW: 94,  defH: 44, reparent: true  },
-  { id: 'eqStrip',  label: 'EQUIPMENT',    el: $('eqStrip'),     defW: 88,  defH: 42, reparent: false }
+  { id: 'eqStrip',  label: 'EQUIPMENT',    el: $('eqStrip'),     defW: 88,  defH: 42, reparent: false },
+  { id: 'ping',     label: 'PING',         el: btn.p,            defW: 40,  defH: 40, reparent: false }
 ];
 const HUD_ITEM_MAP = {};
 HUD_CUSTOM_ITEMS.forEach(it => {
@@ -10078,7 +10290,7 @@ function getNetMapPayload() {
 }
 function hostPushLobby(skipRender = false) {
   if (NET.role !== 'host') return;
-  netBroadcast(Object.assign({ t: 'lobby', mode: curMode, players: NET.players, bots: NET.bots }, getNetMapPayload()));
+  netBroadcast(Object.assign({ t: 'lobby', mode: curMode, botDiff: activeBotDiff, players: NET.players, bots: NET.bots }, getNetMapPayload()));
   if (!skipRender) renderLobby();
 }
 
@@ -10216,7 +10428,24 @@ function clientJoinRoom(rawCode, teamPref) {
 }
 
 function handleHostMsg(pid, msg) {
-  if (!msg || !msg.t) return;
+  if (!msg) return;
+  // Pass 3: Team-only 1-tap tactical ping relay (keeps heartbeat msg.t === 'ping' untouched!)
+  if (msg.type === 'ping' && !menu && !isFFA()) {
+    const sender = NET.players.find(p => p.id === pid);
+    if (!sender || ![msg.x, msg.y, msg.z].every(Number.isFinite)) return;
+    const team = sender.team;
+    const kind = (msg.kind === 'enemy' || msg.kind === 'site' || msg.kind === 'watch') ? msg.kind : 'watch';
+    const label = String(msg.label || (kind === 'enemy' ? 'ENEMY' : kind === 'site' ? 'SITE' : 'WATCH')).slice(0, 12);
+    const pkt = { type: 'ping', x: +msg.x.toFixed(2), y: +msg.y.toFixed(2), z: +msg.z.toFixed(2), kind, label, team, sender: sender.name || 'Ally' };
+    if (team === myTeam && typeof spawnPingBeacon === 'function') spawnPingBeacon(pkt.x, pkt.y, pkt.z, pkt.kind, pkt.label, pkt.sender, false);
+    NET.conns.forEach((c, cid) => {
+      if (cid === pid) return;
+      const pl = NET.players.find(p => p.id === cid);
+      if (pl && pl.team === team) safeSend(c, pkt);
+    });
+    return;
+  }
+  if (!msg.t) return;
   if (msg.t === 'join') {
     const cap = MODES[curMode].ffa ? 10 : MODES[curMode].teamSize * 2;
     if (NET.players.length >= cap) { const c = NET.conns.get(pid); if (c) c.send({ t: 'full' }); return; }
@@ -10319,8 +10548,12 @@ function handleHostMsg(pid, msg) {
     }
   } else if (msg.t === 'ab' && !menu) {
     const a = activeActors.find(x => x.id === pid); if (!a || a.down) return;
-    if (msg.kind === 'Wall') { spawnRemoteWall(msg.x, msg.y, msg.z, msg.rot); netBroadcast({ t: 'fx', kind: 'wall', x: msg.x, y: msg.y, z: msg.z, rot: msg.rot }, pid); }
-    else if (msg.kind === 'Turret' && [msg.x, msg.y, msg.z, msg.yaw].every(Number.isFinite)) {
+    if (msg.kind === 'Wall' && [msg.x, msg.y, msg.z, msg.rot].every(Number.isFinite)) {
+      const wid = String(msg.wallId || (pid + '_w' + (wallSeq++)));
+      const sIds = Array.isArray(msg.segIds) && msg.segIds.length === 4 ? msg.segIds.map(String) : [wid + '_0', wid + '_1', wid + '_2', wid + '_3'];
+      spawnSegmentedWall(wid, msg.x, msg.y, msg.z, msg.rot, a.team, sIds);
+      netBroadcast({ t: 'fx', kind: 'wall', wallId: wid, x: msg.x, y: msg.y, z: msg.z, rot: msg.rot, team: a.team, segIds: sIds }, pid);
+    } else if (msg.kind === 'Turret' && [msg.x, msg.y, msg.z, msg.yaw].every(Number.isFinite)) {
       spawnTurretHost(pid, a.team, msg.x, msg.y, msg.z, msg.yaw, msg.depId);
     } else if (msg.kind === 'Decoy' && [msg.x, msg.y, msg.z, msg.dx, msg.dz].every(Number.isFinite)) {
       spawnDecoyHost(pid, a.team, msg.x, msg.y, msg.z, msg.dx, msg.dz, msg.depId);
@@ -10329,6 +10562,9 @@ function handleHostMsg(pid, msg) {
     } else if (msg.kind === 'Bait' && [msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz].every(Number.isFinite)) {
       spawnBaitHost(pid, a.team, msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz, msg.mode, msg.depId);
     }
+  } else if (msg.t === 'wallHit' && !menu && !isFFA()) {
+    const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
+    if (msg.segId && Number.isFinite(msg.dmg)) damageWallSegHost(String(msg.segId), Math.max(1, Math.min(300, msg.dmg)));
   } else if (msg.t === 'depHit' && !menu && !isFFA()) {
     const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
     if (!msg.id || !Number.isFinite(msg.dmg)) return;
@@ -10373,16 +10609,16 @@ function handleHostMsg(pid, msg) {
       defuseSound(true, armed[0], armed[1]);
       netBroadcast({ t: 'fx', kind: 'defSound', start: true, x: armed[0], z: armed[1] });
     } else if (msg.act === 'defProg' && !isAtk && armed && Number.isFinite(msg.p)) {
-      const clamped = Math.max(0, Math.min(6, msg.p));
-      if (clamped >= 3.0 && !defuseHalfLocked) {
-        defuseHalfLocked = true; defuseProg = 3.0;
+      const clamped = Math.max(0, Math.min(CORE_DEFUSE_TIME, msg.p));
+      if (clamped >= CORE_DEFUSE_HALF && !defuseHalfLocked) {
+        defuseHalfLocked = true; defuseProg = CORE_DEFUSE_HALF;
         netBroadcast({ t: 'fx', kind: 'defHalf' });
         showBanner('DEFUSE CHECKPOINT LOCKED (50%)', 'gold', 1.8);
       } else if (clamped >= defuseProg) {
         defuseProg = clamped;
       }
     } else if (msg.act === 'defuse' && !isAtk && armed) {
-      endRound(attackTeam === 0 ? 1 : 0, 'reactor shut down');
+      completeDefuseHost(1 - attackTeam, pid);
     }
   } else if (msg.t === 'relayHit' && !menu && wait <= 0 && over <= 0) {
     const shooter = activeActors.find(x => x.id === pid); if (!shooter || shooter.down) return;
@@ -10400,10 +10636,18 @@ function handleHostMsg(pid, msg) {
 }
 
 function handleClientMsg(msg) {
-  if (!msg || !msg.t) return;
+  if (!msg) return;
+  if (msg.type === 'ping' && !menu && !isFFA()) {
+    if (msg.team === myTeam && [msg.x, msg.y, msg.z].every(Number.isFinite) && typeof spawnPingBeacon === 'function') {
+      spawnPingBeacon(msg.x, msg.y, msg.z, msg.kind || 'watch', msg.label || 'WATCH', msg.sender || 'Ally', false);
+    }
+    return;
+  }
+  if (!msg.t) return;
   if (msg.t === 'full') { netClose(); NET.status = 'Room is full!'; renderLobby(); return; }
   if (msg.t === 'lobby') {
     curMode = msg.mode; NET.players = msg.players; NET.bots = msg.bots;
+    if (msg.botDiff) setBotDifficulty(msg.botDiff, false);
     const me = NET.players.find(p => p.id === myId);
     if (me) myTeam = me.team;
     if (msg.mapId) {
@@ -10418,6 +10662,7 @@ function handleClientMsg(msg) {
     renderLobby();
   } else if (msg.t === 'startMatch') {
     curMode = msg.mode;
+    if (msg.botDiff) setBotDifficulty(msg.botDiff, false);
     const targetMap = msg.mapId || 'haven';
     let incomingDiff = false;
     if (msg.mapJson) {
@@ -10534,7 +10779,16 @@ function handleClientMsg(msg) {
     else if (msg.kind === 'lootAdd') spawnLootLocal(msg.id, msg.lKind, msg.itemId, msg.ammo, msg.x, msg.y, msg.z);
     else if (msg.kind === 'lootDel') removeLootLocal(msg.id);
     else if (msg.kind === 'lootGrant' && msg.toId === myId) grantLootToLocal(msg.lKind, msg.itemId, msg.ammo);
-    else if (msg.kind === 'wall') spawnRemoteWall(msg.x, msg.y, msg.z, msg.rot);
+    else if (msg.kind === 'wall') {
+      const wid = String(msg.wallId || ('rw_' + (wallSeq++)));
+      const sIds = Array.isArray(msg.segIds) && msg.segIds.length === 4 ? msg.segIds.map(String) : [wid + '_0', wid + '_1', wid + '_2', wid + '_3'];
+      spawnSegmentedWall(wid, msg.x, msg.y, msg.z, msg.rot, msg.team ?? 0, sIds);
+    }
+    else if (msg.kind === 'wallDmg') applyWallSegDmgLocal(msg.segId, msg.hp, !!msg.broken);
+    else if (msg.kind === 'combatEv' && typeof recordCombatEvent === 'function') {
+      if (msg.victimId === myId) recordCombatEvent(msg.shooterId, msg.shooterName, msg.weap, msg.dmg, msg.zone, false, !!msg.kill);
+      else if (msg.shooterId === myId) recordCombatEvent(msg.victimId, msg.victimName, msg.weap, msg.dmg, msg.zone, true, !!msg.kill);
+    }
     else if (msg.kind === 'core') {
       const prevCC = coreCarrierId;
       coreCarrierId = msg.cc || '';
@@ -10543,26 +10797,32 @@ function handleClientMsg(msg) {
       renderTopBar();
     } else if (msg.kind === 'coreArm') {
       if (sites[msg.sIdx]) armed = sites[msg.sIdx];
-      clock = msg.clock || 27; coreSilent = !!msg.silent; coreSilentHideT = msg.silentHideT || 0;
-      coreCarrierId = ''; coreDropped = null; coreOvercharged = false;
+      clock = msg.clock || CORE_FUSE_TIME; coreSilent = !!msg.silent; coreSilentHideT = msg.silentHideT || 0;
+      coreCarrierId = ''; coreDropped = null; coreOvercharged = false; coreWasArmedThisRound = true;
       if (attack) {
-        showBanner(msg.silent ? `REACTOR ${armed[2]} SILENTLY ARMED!` : `REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
-        if (msg.planterId === myId) addCredits(300);
+        if (msg.planterId === myId) { addCredits(300); showBanner(`+¤300 CORE ARMED · REACTOR ${armed[2]}`, 'gold', 2.6); }
+        else showBanner(msg.silent ? `REACTOR ${armed[2]} SILENTLY ARMED!` : `REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
       } else if (!msg.silent) {
         showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
       }
       renderTopBar();
+    } else if (msg.kind === 'coreReveal') {
+      coreSilentHideT = 0;
+      if (!attack && armed) showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+      renderTopBar();
     } else if (msg.kind === 'overcharge') {
-      clock = msg.clock || 20; coreOvercharged = true;
-      if (msg.planterId === myId) addCredits(200);
+      clock = msg.clock || CORE_OVERCHARGE_FUSE; coreOvercharged = true;
+      if (msg.planterId === myId) { addCredits(CORE_OVERCHARGE_BONUS); showBanner(`+¤${CORE_OVERCHARGE_BONUS} OVERCHARGED · ${CORE_OVERCHARGE_FUSE}s FUSE!`, 'gold', 2.6); }
+      else showBanner(`REACTOR OVERCHARGED · ${CORE_OVERCHARGE_FUSE}s FUSE!`, 'red', 2.6);
       if (armed) spawnEqRing(armed[0], armed[4], armed[1], 0xff7b52, 4.5, 0.45);
-      showBanner('REACTOR OVERCHARGED · 20s FUSE!', 'red', 2.6);
       renderTopBar();
     } else if (msg.kind === 'defSound') {
       defuseSound(!!msg.start, msg.x, msg.z);
     } else if (msg.kind === 'defHalf') {
-      defuseHalfLocked = true; defuseProg = Math.max(defuseProg, 3.0);
+      defuseHalfLocked = true; defuseProg = Math.max(defuseProg, CORE_DEFUSE_HALF);
       showBanner('DEFUSE CHECKPOINT LOCKED (50%)', 'gold', 1.8);
+    } else if (msg.kind === 'coreDefuse') {
+      if (msg.defuserId === myId) { addCredits(300); showBanner('+¤300 CORE DEFUSED!', 'gold', 2.4); }
     } else if (msg.kind === 'depAdd') {
       spawnDeployableLocal(msg.dep);
     } else if (msg.kind === 'depDel') {
@@ -10620,6 +10880,8 @@ function handleClientMsg(msg) {
       const won = msg.winTeam === myTeam;
       if (won) { lossStreak = 0; addCredits(3000); }
       else { addCredits(1900 + Math.min(2, lossStreak) * 500); lossStreak++; }
+      if (msg.coreBonusTeam === myTeam) addCredits(300);
+      if (typeof showCombatRecapRoundEnd === 'function') showCombatRecapRoundEnd();
     } else if (msg.kind === 'finisher') spawnFinisher(msg.x, msg.y, msg.z);
   } else if (msg.t === 'backLobby') {
     returnToLobby(false);
@@ -10697,6 +10959,9 @@ function renderLobby() {
   const canSwitchMode = netTab === 'offline' || !inRoom || isHost;
   const modesHtml = `<div class="lob-modes">${Object.values(MODES).map(md =>
     `<button class="m-tab ${curMode === md.id ? 'act' : ''}" data-mode="${md.id}" ${canSwitchMode ? '' : 'disabled'}>${md.label}</button>`
+  ).join('')}</div>`;
+  const botDiffHtml = `<div class="lob-botdiff" role="group" aria-label="Bot Difficulty"><span class="bd-lbl">BOTS:</span>${['easy', 'normal', 'hard'].map(d =>
+    `<button class="bd-btn ${d}${activeBotDiff === d ? ' act' : ''}" data-botdiff="${d}" ${canSwitchMode ? '' : 'disabled'}>${d.toUpperCase()}</button>`
   ).join('')}</div>`;
   const _draftInfo = getDraftMapFromStorage();
   const _hasLocalDraft = !!(_draftInfo && !_draftInfo.invalid);
@@ -10868,9 +11133,15 @@ function renderLobby() {
     }
   </div>`;
 
-  L.innerHTML = `${topHtml}${modesHtml}${mapsHtml}<div class="lob-stage">${stageHtml}</div>${footHtml}`;
+  L.innerHTML = `${topHtml}${modesHtml}${botDiffHtml}${mapsHtml}<div class="lob-stage">${stageHtml}</div>${footHtml}`;
 
   // Wire Lobby Events
+  L.querySelectorAll('[data-botdiff]').forEach(b => b.onclick = () => {
+    if (!canSwitchMode) return;
+    setBotDifficulty(b.dataset.botdiff, true);
+    if (isHost) hostPushLobby();
+    else renderLobby();
+  });
   const nameIn = $('nameIn');
   nameIn.oninput = () => {
     playerName = nameIn.value.slice(0, 12);
@@ -11271,35 +11542,116 @@ function addFeed(killer, weap, hs, victim, isEnemyKill) {
 }
 function renderFeed() { $('feed').innerHTML = feed.map(f => f.html).join(''); }
 
+// Pre-allocated small buffer for crisp headshot ceramic transient (zero per-shot allocation)
+let _hsCrunchBuf = null;
+function _getHsCrunchBuf() {
+  if (_hsCrunchBuf || !ac) return _hsCrunchBuf;
+  const n = Math.max(64, Math.floor(ac.sampleRate * 0.048));
+  const buf = ac.createBuffer(1, n, ac.sampleRate), dat = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+  _hsCrunchBuf = buf;
+  return buf;
+}
 function hitTick(head) {
   const out = getSfxOut(); if (!out) return; const now = ac.currentTime;
   if (head) {
+    // Crisp metallic-ceramic headshot dink (~1.85–2.55 kHz) + tight crunch transient
     const o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
-    o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.setValueAtTime(1680, now); o1.frequency.exponentialRampToValueAtTime(2200, now + 0.05); o2.frequency.setValueAtTime(920, now);
-    g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    o1.connect(g); o2.connect(g); g.connect(out); wireAudioCleanup(o1, [g]); wireAudioCleanup(o2); o1.start(now); o2.start(now); o1.stop(now + 0.15); o2.stop(now + 0.15);
+    o1.type = 'triangle'; o2.type = 'sine';
+    o1.frequency.setValueAtTime(1880, now); o1.frequency.exponentialRampToValueAtTime(2560, now + 0.042);
+    o2.frequency.setValueAtTime(1120, now); o2.frequency.exponentialRampToValueAtTime(840, now + 0.09);
+    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.28, now + 0.004); g.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+    o1.connect(g); o2.connect(g); g.connect(out); wireAudioCleanup(o1, [g]); wireAudioCleanup(o2);
+    o1.start(now); o2.start(now); o1.stop(now + 0.155); o2.stop(now + 0.155);
+    const cBuf = _getHsCrunchBuf();
+    if (cBuf) {
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), cg = ac.createGain();
+      src.buffer = cBuf; f.type = 'bandpass'; f.frequency.value = 2350; f.Q.value = 1.6;
+      cg.gain.setValueAtTime(0.001, now); cg.gain.linearRampToValueAtTime(0.22, now + 0.003); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+      src.connect(f).connect(cg).connect(out); wireAudioCleanup(src, [f, cg]); src.start(now);
+    }
   } else {
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(760, now); g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05); o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.055);
+    // Tight low-mid body thud (~140 Hz -> ~82 Hz)
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(142, now); o.frequency.exponentialRampToValueAtTime(82, now + 0.058);
+    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.21, now + 0.004); g.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+    o.connect(g).connect(out); wireAudioCleanup(o, [g]); o.start(now); o.stop(now + 0.075);
   }
 }
 const KILL_NOTES = [392.0, 440.0, 493.88, 587.33, 659.25];
+const KILL_CHORDS = [
+  [1.0, 1.25],                   // 1K
+  [1.0, 1.25, 1.5],              // 2K DOUBLE
+  [1.0, 1.25, 1.5, 1.875],       // 3K TRIPLE
+  [1.0, 1.25, 1.5, 2.0],         // 4K QUADRA
+  [1.0, 1.25, 1.5, 1.875, 2.0]   // 5K ACE
+];
+const KILL_LABELS = ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'QUADRA KILL', 'ACE'];
 function killChime(rk, hs) {
   const out = getSfxOut(); if (!out) return;
-  const now = ac.currentTime, idx = Math.min(4, Math.max(0, rk - 1)), base = KILL_NOTES[idx];
-  const notes = rk >= 5 ? [base, base * 1.25, base * 1.5, base * 2] : [base, base * (hs ? 1.5 : 1.25)];
-  notes.forEach((freq, i) => {
-    const t = now + i * 0.055, o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
-    o.type = 'triangle'; o2.type = 'sine'; o.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 0.5, t);
-    g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + (rk >= 5 ? 0.85 : 0.36));
-    o.connect(g); o2.connect(g); g.connect(out); wireAudioCleanup(o, [g]); wireAudioCleanup(o2); o.start(t); o2.start(t); o.stop(t + (rk >= 5 ? 0.9 : 0.38)); o2.stop(t + (rk >= 5 ? 0.9 : 0.38));
-  });
+  const now = ac.currentTime, idx = Math.min(4, Math.max(0, (rk | 0) - 1)), base = KILL_NOTES[idx];
+  const ratios = KILL_CHORDS[idx];
+  const dur = rk >= 5 ? 0.88 : (0.34 + idx * 0.07);
+  for (let i = 0; i < ratios.length; i++) {
+    const freq = base * ratios[i] * (hs && i === ratios.length - 1 ? 1.122 : 1.0);
+    const t = now + i * (rk >= 5 ? 0.062 : 0.048);
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o2.type = 'sine';
+    o.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 0.5, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(rk >= 5 ? 0.21 : 0.18 + idx * 0.012, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); o2.connect(g); g.connect(out); wireAudioCleanup(o, [g]); wireAudioCleanup(o2);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
+  }
 }
 function showKillMedallion(rk, hs) {
-  const el = $('killMed'), core = $('kmCore'), ring = $('kmRing');
+  const el = $('killMed'), core = $('kmCore'), ring = $('kmRing'), ban = $('kmBanner');
+  const clamped = Math.max(1, Math.min(5, rk | 0));
   core.textContent = rk >= 5 ? 'ACE' : (rk + 'K'); core.classList.toggle('hs', !!hs);
-  $('kmPips').innerHTML = Array(Math.min(5, rk)).fill('<div class="km-pip"></div>').join('');
+  $('kmPips').innerHTML = Array(clamped).fill('<div class="km-pip"></div>').join('');
+  if (ban) {
+    const mLbl = KILL_LABELS[clamped] || '';
+    const txt = rk >= 5 ? 'ACE' : (mLbl ? (hs ? mLbl + ' · HS' : mLbl) : (hs ? 'HEADSHOT' : ''));
+    ban.textContent = txt;
+    ban.classList.toggle('show', !!txt);
+    ban.classList.toggle('hs', !!hs && rk < 5);
+    ban.classList.toggle('ace', rk >= 5);
+  }
   el.classList.remove('pop'); ring.style.animation = 'none'; void el.offsetWidth; ring.style.animation = ''; el.classList.add('pop');
+}
+function pingSound(x, z, kind = 'watch') {
+  const out = getSfxOut(); if (!out) return;
+  const dx = x - C.position.x, dz = z - C.position.z, d = Math.hypot(dx, dz) || 1;
+  const pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / d));
+  const now = ac.currentTime;
+  const f1 = kind === 'enemy' ? 1180 : kind === 'site' ? 880 : 980;
+  const f2 = kind === 'enemy' ? 1560 : kind === 'site' ? 1175 : 1318;
+  const pips = kind === 'enemy' ? 2 : 1;
+  for (let i = 0; i < pips; i++) {
+    const t = now + i * 0.085, o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(i === 0 ? f1 : f2, t);
+    o.frequency.exponentialRampToValueAtTime(i === 0 ? f2 : f2 * 1.06, t + 0.075);
+    g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.14, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g); const pn = connectStereo(g, pan); wireAudioCleanup(o, [g, pn]);
+    o.start(t); o.stop(t + 0.175);
+  }
+}
+function wallBreakSound(x, y, z) {
+  const out = getSfxOut(); if (!out) return;
+  const dx = x - C.position.x, dz = z - C.position.z, d = Math.hypot(dx, dz);
+  const v = Math.max(0.03, 0.36 - d * 0.008);
+  const pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / (d || 1)));
+  const now = ac.currentTime, n = Math.floor(ac.sampleRate * 0.24), buf = ac.createBuffer(1, n, ac.sampleRate), dat = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.8);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(420, now); f.frequency.exponentialRampToValueAtTime(140, now + 0.22); f.Q.value = 0.85;
+  g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(v, now + 0.006); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  src.connect(f).connect(g); const pn = connectStereo(g, pan); wireAudioCleanup(src, [f, g, pn]); src.start(now);
+  const o = ac.createOscillator(), og = ac.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(165, now); o.frequency.exponentialRampToValueAtTime(52, now + 0.18);
+  og.gain.setValueAtTime(0.001, now); og.gain.linearRampToValueAtTime(v * 0.72, now + 0.005); og.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+  o.connect(og); const pn2 = connectStereo(og, pan); wireAudioCleanup(o, [og, pn2]); o.start(now); o.stop(now + 0.20);
 }
 function gunSound(k, v, pan = 0, occluded = false) {
   const out = getSfxOut(); if (!out) return;
@@ -11996,9 +12348,475 @@ for (let i = 0; i < 6; i++) {
   S.add(grp);
   SMOKE_POOL.push({ g: grp, inUse: false });
 }
-const WALL_GEO = new T.BoxGeometry(4, 2.5, 0.4);
-const WALL_MAT_GHOST = new T.MeshLambertMaterial({ color: 0x2fd0c8, transparent: true, opacity: 0.55 });
-const WALL_MAT_SOLID = new T.MeshLambertMaterial({ color: 0x2fd0c8 });
+// === PASS 3: BREAKABLE 4-SEGMENT TEXTURED FORTIFIED WALLS (ZERO BLINDING, ZERO PER-FRAME ALLOCS) ===
+const WALL_SEG_COUNT = 4;
+const WALL_SEG_W = 1.2, WALL_SEG_H = 2.4, WALL_SEG_D = 0.45;
+const WALL_SEG_HP = 450, WALL_LIFE = 30.0, WALL_STANDOFF = 2.45, WALL_MIN_STANDOFF = 1.85;
+let wallSeq = 1;
+const activeWallSegs = [];
+const _wallSegMap = new Map();
+
+function _makeFortWallTex(trimHex, stage) {
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  // Base matte slate-concrete fortification panel
+  const baseShade = stage === 2 ? '#313a42' : stage === 1 ? '#3c4750' : '#4a5763';
+  ctx.fillStyle = baseShade;
+  ctx.fillRect(0, 0, 128, 256);
+  // Subtle ribbed horizontal concrete courses (no glare)
+  for (let y = 0; y < 256; y += 32) {
+    ctx.fillStyle = (y % 64 === 0) ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.08)';
+    ctx.fillRect(0, y, 128, 16);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(0, y, 128, 2);
+  }
+  // Vertical panel bevel seams & corner steel plates
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.fillRect(0, 0, 5, 256); ctx.fillRect(123, 0, 5, 256);
+  ctx.fillStyle = 'rgba(255,255,255,0.09)';
+  ctx.fillRect(5, 0, 2, 256); ctx.fillRect(121, 0, 2, 256);
+  // Horizontal steel bracing straps + rivets
+  const bands = [26, 120, 214];
+  for (let bi = 0; bi < bands.length; bi++) {
+    const by = bands[bi];
+    ctx.fillStyle = stage === 2 ? '#23292f' : '#2c343c';
+    ctx.fillRect(0, by, 128, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(0, by + 1, 128, 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.36)';
+    ctx.fillRect(0, by + 12, 128, 2);
+    ctx.fillStyle = '#6f7e8a';
+    for (let rx = 14; rx <= 114; rx += 25) {
+      ctx.beginPath(); ctx.arc(rx, by + 7, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Restrained cyan/amber team seam trim strip (low contrast, non-blinding)
+  ctx.fillStyle = trimHex;
+  ctx.globalAlpha = stage === 2 ? 0.42 : 0.72;
+  ctx.fillRect(8, 125, 112, 4);
+  ctx.fillRect(8, 31, 112, 3);
+  ctx.globalAlpha = 1;
+  // Subtle micro noise grain
+  for (let i = 0; i < 220; i++) {
+    const gx = (i * 53) % 128, gy = (i * 97) % 256;
+    ctx.fillStyle = (i & 1) ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.06)';
+    ctx.fillRect(gx, gy, 2, 2);
+  }
+  // Crisp structural fracture cracks at stage 1 (<66% HP) and stage 2 (<33% HP)
+  if (stage >= 1) {
+    ctx.strokeStyle = '#0d1115';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = stage === 2 ? 4.2 : 2.8;
+    const drawCrack = pts => {
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+      ctx.stroke();
+    };
+    drawCrack([[64, 18], [52, 54], [70, 92], [58, 134], [74, 178], [56, 224]]);
+    drawCrack([[52, 54], [24, 78], [10, 108]]);
+    drawCrack([[70, 92], [98, 110], [116, 138]]);
+    if (stage >= 2) {
+      drawCrack([[18, 28], [46, 86], [28, 146], [42, 212]]);
+      drawCrack([[110, 40], [88, 98], [104, 162], [86, 236]]);
+      drawCrack([[28, 146], [62, 164], [94, 192]]);
+      ctx.strokeStyle = trimHex; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.4;
+      drawCrack([[64, 18], [52, 54], [70, 92], [58, 134]]);
+      ctx.globalAlpha = 1;
+    }
+  }
+  const tx = new T.CanvasTexture(cv);
+  tx.encoding = T.sRGBEncoding;
+  tx.needsUpdate = true;
+  return tx;
+}
+
+const WALL_SEG_GEO = new T.BoxGeometry(WALL_SEG_W, WALL_SEG_H, WALL_SEG_D);
+const WALL_MAT_GHOST = new T.MeshStandardMaterial({
+  color: 0x3ad6cc, emissive: 0x165e5a, emissiveIntensity: 0.22,
+  roughness: 0.72, metalness: 0.15, transparent: true, opacity: 0.35, depthWrite: false
+});
+WALL_MAT_GHOST.userData = { shared: true };
+const WALL_MAT_GHOST_WARN = new T.MeshStandardMaterial({
+  color: 0xffb020, emissive: 0x704208, emissiveIntensity: 0.22,
+  roughness: 0.72, metalness: 0.15, transparent: true, opacity: 0.35, depthWrite: false
+});
+WALL_MAT_GHOST_WARN.userData = { shared: true };
+const _WALL_MATS = {
+  ally: [0, 1, 2].map(st => {
+    const mt = new T.MeshStandardMaterial({
+      map: _makeFortWallTex('#36e2d6', st),
+      color: st === 2 ? 0xaab4bd : st === 1 ? 0xcad3da : 0xffffff,
+      emissive: 0x14504e, emissiveIntensity: st === 2 ? 0.08 : 0.16,
+      roughness: 0.86, metalness: 0.18
+    });
+    mt.userData = { shared: true };
+    return mt;
+  }),
+  en: [0, 1, 2].map(st => {
+    const mt = new T.MeshStandardMaterial({
+      map: _makeFortWallTex('#f0a232', st),
+      color: st === 2 ? 0xb5aaa2 : st === 1 ? 0xd4cbc2 : 0xffffff,
+      emissive: 0x4f300c, emissiveIntensity: st === 2 ? 0.08 : 0.16,
+      roughness: 0.86, metalness: 0.18
+    });
+    mt.userData = { shared: true };
+    return mt;
+  })
+};
+// Pre-allocated 4-segment ghost preview group (zero allocation while aiming Wall)
+const WALL_GHOST_GRP = new T.Group();
+WALL_GHOST_GRP.visible = false;
+const _wallGhostMeshes = [];
+for (let k = 0; k < WALL_SEG_COUNT; k++) {
+  const gm = new T.Mesh(WALL_SEG_GEO, WALL_MAT_GHOST);
+  gm.position.set((k - (WALL_SEG_COUNT - 1) * 0.5) * WALL_SEG_W, 0, 0);
+  WALL_GHOST_GRP.add(gm);
+  _wallGhostMeshes.push(gm);
+}
+S.add(WALL_GHOST_GRP);
+
+function _wallMatForSeg(team, stage) {
+  const isAlly = (!isFFA() && team === myTeam);
+  return (isAlly ? _WALL_MATS.ally : _WALL_MATS.en)[Math.max(0, Math.min(2, stage))];
+}
+function _addWallSegSolid(seg, sx, baseY, sz, rot) {
+  const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot));
+  // Keep exact 1.2x0.45 footprint at 0/90 deg; cap oblique diagonal AABB slightly so a broken 1.2m gap stays walkable for RAD=0.36 at all angles
+  const bw = Math.min(0.94 + Math.abs(c - s) * 0.26, c * WALL_SEG_W + s * WALL_SEG_D);
+  const bd = Math.min(0.94 + Math.abs(c - s) * 0.26, s * WALL_SEG_W + c * WALL_SEG_D);
+  const sol = addSolid(sx, baseY + WALL_SEG_H * 0.5, sz, bw, WALL_SEG_H, bd, false, 'metal');
+  sol.noDecal = true;
+  sol.wallSeg = seg;
+  return sol;
+}
+function _shatterWallSeg(seg, playFx = true) {
+  if (!seg || seg.broken) return;
+  seg.broken = true;
+  seg.hp = 0;
+  if (seg.mesh) { S.remove(seg.mesh); seg.mesh = null; }
+  if (seg.solid) {
+    const si = solids.indexOf(seg.solid);
+    if (si >= 0) solids.splice(si, 1);
+    seg.solid = null;
+  }
+  _wallSegMap.delete(seg.segId);
+  const ai = activeWallSegs.indexOf(seg);
+  if (ai >= 0) activeWallSegs.splice(ai, 1);
+  if (playFx) {
+    wallBreakSound(seg.x, seg.y + 1.0, seg.z);
+    for (let i = 0; i < 14; i++) {
+      const ang = Math.random() * Math.PI * 2, spd = 2.4 + Math.random() * 4.4;
+      _emitDebris(
+        seg.x + (Math.random() - 0.5) * 0.9, seg.y + 0.4 + Math.random() * 1.7, seg.z + (Math.random() - 0.5) * 0.4,
+        Math.cos(ang) * spd, 1.8 + Math.random() * 3.8, Math.sin(ang) * spd,
+        0.38 + Math.random() * 0.24, 17.5, 1.8, 1.4, 1.1, 0.9,
+        i % 3 === 0 ? 0x36e2d6 : (i % 2 === 0 ? 0x5c6975 : 0x3a434c), false
+      );
+    }
+    _spawnDustPuff(seg.x, seg.y + 1.1, seg.z, 0, 1, 0, 'stone');
+  }
+  updateFields();
+}
+function spawnSegmentedWall(wallId, x, yCenter, z, rot, team = 0, segIds = null) {
+  const baseY = yCenter - WALL_SEG_H * 0.5;
+  const cosR = Math.cos(rot), sinR = Math.sin(rot);
+  for (let k = 0; k < WALL_SEG_COUNT; k++) {
+    const off = (k - (WALL_SEG_COUNT - 1) * 0.5) * WALL_SEG_W;
+    const sx = x + cosR * off, sz = z - sinR * off;
+    const segId = (Array.isArray(segIds) && segIds[k]) ? String(segIds[k]) : `${wallId}_${k}`;
+    if (_wallSegMap.has(segId)) continue;
+    const m = new T.Mesh(WALL_SEG_GEO, _wallMatForSeg(team, 0));
+    m.position.set(sx, baseY + WALL_SEG_H * 0.5, sz);
+    m.rotation.y = rot;
+    m.castShadow = false; m.receiveShadow = false;
+    S.add(m);
+    const seg = { wallId, segIdx: k, segId, team, mesh: m, solid: null, hp: WALL_SEG_HP, maxHp: WALL_SEG_HP, life: WALL_LIFE, maxLife: WALL_LIFE, stage: 0, broken: false, x: sx, y: baseY, z: sz, rot };
+    seg.solid = _addWallSegSolid(seg, sx, baseY, sz, rot);
+    activeWallSegs.push(seg);
+    _wallSegMap.set(segId, seg);
+  }
+  updateFields();
+}
+function _syncWallSegStage(seg) {
+  if (!seg || seg.broken || !seg.mesh) return;
+  const pct = seg.hp / seg.maxHp;
+  const st = pct < 0.33 ? 2 : pct < 0.66 ? 1 : 0;
+  if (st !== seg.stage) {
+    seg.stage = st;
+    seg.mesh.material = _wallMatForSeg(seg.team, st);
+  }
+}
+function damageWallSegHost(segId, dmg) {
+  const seg = _wallSegMap.get(segId);
+  if (!seg || seg.broken) return;
+  seg.hp = Math.max(0, seg.hp - Math.max(1, dmg));
+  if (seg.hp <= 0) {
+    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'wallDmg', segId, hp: 0, broken: true });
+    _shatterWallSeg(seg, true);
+  } else {
+    _syncWallSegStage(seg);
+    if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'wallDmg', segId, hp: Math.round(seg.hp), broken: false });
+  }
+}
+function applyWallSegDmgLocal(segId, hpVal, broken) {
+  const seg = _wallSegMap.get(segId);
+  if (!seg || seg.broken) return;
+  if (broken || hpVal <= 0) {
+    _shatterWallSeg(seg, true);
+  } else {
+    seg.hp = Math.max(0, Math.min(seg.maxHp, hpVal));
+    _syncWallSegStage(seg);
+  }
+}
+function updateWallSegments(dt) {
+  if (!activeWallSegs.length) return;
+  const decayPerSec = WALL_SEG_HP / WALL_LIFE;
+  let anyBroke = false;
+  for (let i = activeWallSegs.length - 1; i >= 0; i--) {
+    const seg = activeWallSegs[i];
+    if (seg.broken) { activeWallSegs.splice(i, 1); continue; }
+    seg.life -= dt;
+    seg.hp -= decayPerSec * dt;
+    if (seg.life <= 0 || seg.hp <= 0) {
+      if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'wallDmg', segId: seg.segId, hp: 0, broken: true });
+      _shatterWallSeg(seg, true);
+      anyBroke = true;
+    } else {
+      _syncWallSegStage(seg);
+    }
+  }
+  if (anyBroke) updateFields();
+}
+function clearAllWallSegs() {
+  let hadAny = false;
+  for (let i = activeWallSegs.length - 1; i >= 0; i--) {
+    const seg = activeWallSegs[i];
+    seg.broken = true;
+    if (seg.mesh) { S.remove(seg.mesh); seg.mesh = null; }
+    if (seg.solid) {
+      const si = solids.indexOf(seg.solid);
+      if (si >= 0) solids.splice(si, 1);
+      seg.solid = null;
+    }
+    hadAny = true;
+  }
+  activeWallSegs.length = 0;
+  _wallSegMap.clear();
+  if (typeof WALL_GHOST_GRP !== 'undefined') WALL_GHOST_GRP.visible = false;
+  if (hadAny && typeof sites !== 'undefined' && sites.length) updateFields();
+}
+function spawnRemoteWall(x, y, z, rot) {
+  const wid = 'rw_' + (wallSeq++);
+  spawnSegmentedWall(wid, x, y, z, rot, 1 - myTeam, null);
+}
+
+// === PASS 3: PRE-ALLOCATED 1-TAP TACTICAL PING SYSTEM (<= 6 POOLED BEACONS, ZERO PER-FRAME ALLOCS) ===
+const PING_MAX = 6;
+const PING_DUR = 5.0;
+const _PING_COL = { enemy: 0xff6b3d, site: 0xffd24c, watch: 0x38f2ff };
+const _PING_HEX = { enemy: '#ff6b3d', site: '#ffd24c', watch: '#38f2ff' };
+const _pingPillarGeo = new T.CylinderGeometry(0.055, 0.14, 7.2, 8, 1, true);
+const _pingDiamondGeo = new T.OctahedronGeometry(0.28, 0);
+const _pingRingGeo = new T.RingGeometry(0.28, 0.44, 16);
+const _pingProjVec = new T.Vector3();
+const PING_POOL = [];
+const _pingLayer = $('pingLblLayer');
+for (let i = 0; i < PING_MAX; i++) {
+  const g = new T.Group(); g.visible = false;
+  const pm = new T.MeshBasicMaterial({ color: 0x38f2ff, transparent: true, opacity: 0.38, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const dm = new T.MeshBasicMaterial({ color: 0x38f2ff, transparent: true, opacity: 0.92, depthWrite: false, blending: T.AdditiveBlending });
+  const rm = new T.MeshBasicMaterial({ color: 0x38f2ff, transparent: true, opacity: 0.65, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const pillar = new T.Mesh(_pingPillarGeo, pm); pillar.position.y = 3.6; pillar.renderOrder = 3;
+  const diamond = new T.Mesh(_pingDiamondGeo, dm); diamond.position.y = 2.05; diamond.renderOrder = 4;
+  const ring = new T.Mesh(_pingRingGeo, rm); ring.rotation.x = -Math.PI * 0.5; ring.position.y = 0.06; ring.renderOrder = 3;
+  g.add(pillar, diamond, ring); S.add(g);
+  const tag = document.createElement('div');
+  tag.className = 'ping-tag watch';
+  if (_pingLayer) _pingLayer.appendChild(tag);
+  PING_POOL.push({ active: false, x: 0, y: 0, z: 0, t: 0, maxT: PING_DUR, kind: 'watch', label: 'WATCH', sender: '', g, pillar, diamond, ring, pm, dm, rm, tag });
+}
+let _pingSeq = 0;
+function spawnPingBeacon(x, y, z, kind = 'watch', label = 'WATCH', sender = '', playSnd = true) {
+  const k = (kind === 'enemy' || kind === 'site' || kind === 'watch') ? kind : 'watch';
+  let slot = null;
+  for (let i = 0; i < PING_POOL.length; i++) { if (!PING_POOL[i].active) { slot = PING_POOL[i]; break; } }
+  if (!slot) { slot = PING_POOL[_pingSeq % PING_MAX]; _pingSeq++; }
+  slot.active = true; slot.x = x; slot.y = y; slot.z = z; slot.t = PING_DUR; slot.maxT = PING_DUR;
+  slot.kind = k; slot.label = label; slot.sender = sender;
+  const col = _PING_COL[k];
+  slot.pm.color.setHex(col); slot.dm.color.setHex(col); slot.rm.color.setHex(col);
+  slot.g.position.set(x, y, z);
+  slot.g.visible = true;
+  slot.tag.className = 'ping-tag ' + k;
+  slot.tag.textContent = label;
+  slot.tag.style.display = 'none';
+  if (playSnd || typeof pingSound === 'function') pingSound(x, z, k);
+}
+let _lastPingCastT = -99;
+function castLocalPing() {
+  if (menu || hp <= 0 || buyOpen || isAnyModalOpen()) return;
+  if (time - _lastPingCastT < 0.35) return;
+  _lastPingCastT = time;
+  const fwd = _pingProjVec.set(0, 0, -1).applyQuaternion(C.quaternion).normalize();
+  const maxD = 110;
+  const envD = raycastEnv(C.position.x, C.position.y, C.position.z, fwd.x, fwd.y, fwd.z, maxD, false, true);
+  const hitDist = envD >= 0 ? envD : 65;
+  let px = C.position.x + fwd.x * hitDist, py = C.position.y + fwd.y * hitDist, pz = C.position.z + fwd.z * hitDist;
+  let kind = 'watch', label = 'WATCH';
+  // Check visible living enemies near center crosshair cone (~7.5 deg)
+  let bestEn = null, bestDot = 0.991;
+  for (let i = 0; i < activeActors.length; i++) {
+    const a = activeActors[i];
+    if (a.down || (!isFFA() && a.team === myTeam)) continue;
+    const ex = a.g.position.x - C.position.x, ey = (a.g.position.y + 1.25) - C.position.y, ez = a.g.position.z - C.position.z;
+    const d = Math.hypot(ex, ey, ez);
+    if (d < 0.5 || d > maxD) continue;
+    const dot = (ex * fwd.x + ey * fwd.y + ez * fwd.z) / d;
+    if (dot > bestDot && hasLOS(C.position.x, C.position.y, C.position.z, a.g.position.x, a.g.position.y + 1.3, a.g.position.z)) {
+      bestDot = dot; bestEn = a;
+    }
+  }
+  if (bestEn) {
+    px = bestEn.g.position.x; py = bestEn.g.position.y; pz = bestEn.g.position.z;
+    kind = 'enemy'; label = 'ENEMY';
+    if (!isFFA()) bestEn.pingT = Math.max(bestEn.pingT || 0, PING_DUR);
+  } else {
+    const fy = getFloorY(px, pz, py + 0.6);
+    if (Math.abs(py - fy) < 2.2) py = fy;
+    let siteHit = null;
+    if (!isFFA()) {
+      for (let i = 0; i < sites.length; i++) {
+        const q = sites[i], hw = (q[5] || SITE_HALF) + 0.6, hd = (q[6] || SITE_HALF) + 0.6;
+        if (Math.abs(px - q[0]) <= hw && Math.abs(pz - q[1]) <= hd) { siteHit = q; break; }
+      }
+    }
+    if (siteHit) { kind = 'site'; label = 'SITE ' + siteHit[2]; }
+  }
+  spawnPingBeacon(px, py, pz, kind, label, playerName, true);
+  if (!isFFA() && NET.role !== 'offline') {
+    const pkt = { type: 'ping', x: +px.toFixed(2), y: +py.toFixed(2), z: +pz.toFixed(2), kind, label, team: myTeam, sender: playerName || 'Ally' };
+    if (NET.role === 'client') netSendHost(pkt);
+    else if (NET.role === 'host') {
+      NET.conns.forEach((c, cid) => {
+        const pl = NET.players.find(p => p.id === cid);
+        if (pl && pl.team === myTeam) safeSend(c, pkt);
+      });
+    }
+  }
+}
+function updatePings(dt) {
+  const halfW = (typeof vpW === 'number' ? vpW : innerWidth) * 0.5;
+  const halfH = (typeof vpH === 'number' ? vpH : innerHeight) * 0.5;
+  for (let i = 0; i < PING_POOL.length; i++) {
+    const p = PING_POOL[i];
+    if (!p.active) continue;
+    p.t -= dt;
+    if (p.t <= 0) {
+      p.active = false; p.g.visible = false; p.tag.style.display = 'none'; continue;
+    }
+    const u = p.t / p.maxT;
+    const fade = u < 0.25 ? (u / 0.25) : 1.0;
+    const pulse = 1.0 + 0.22 * Math.sin((p.maxT - p.t) * 7.5);
+    p.pm.opacity = 0.34 * fade;
+    p.dm.opacity = 0.92 * fade;
+    p.rm.opacity = 0.62 * fade;
+    p.diamond.rotation.y += dt * 3.0;
+    p.diamond.position.y = 2.0 + Math.sin(time * 5.0 + i) * 0.14;
+    p.ring.scale.setScalar(pulse);
+    if (!menu && p.tag) {
+      _pingProjVec.set(p.x, p.y + 2.55, p.z).project(C);
+      if (_pingProjVec.z > -1 && _pingProjVec.z < 1) {
+        const sx = (_pingProjVec.x * 0.5 + 0.5) * (halfW * 2);
+        const sy = (-_pingProjVec.y * 0.5 + 0.5) * (halfH * 2);
+        p.tag.style.display = 'block';
+        p.tag.style.opacity = fade.toFixed(2);
+        p.tag.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-100%)`;
+      } else {
+        p.tag.style.display = 'none';
+      }
+    }
+  }
+}
+function clearAllPings() {
+  for (let i = 0; i < PING_POOL.length; i++) {
+    const p = PING_POOL[i];
+    p.active = false; p.t = 0; p.g.visible = false;
+    if (p.tag) p.tag.style.display = 'none';
+  }
+}
+
+// === PASS 3: COMPACT DEATH RECAP (COMBAT REPORT LEDGER — ZERO REALLOC) ===
+const roundCombatLog = new Map();
+let _recapDismissed = false, _recapKiller = null, _recapShowRoundEndT = 0;
+function _getCombatRow(id, name, weapon) {
+  let row = roundCombatLog.get(id);
+  if (!row) {
+    row = { id, name: name || 'Enemy', weapon: weapon || '', dmgDealt: 0, dmgTaken: 0, hitsDealt: { h: 0, b: 0, l: 0 }, hitsTaken: { h: 0, b: 0, l: 0 }, killedBy: false, killedHim: false };
+    roundCombatLog.set(id, row);
+  } else {
+    if (name && !row.name) row.name = name;
+    if (weapon && !row.killedBy) row.weapon = weapon;
+  }
+  return row;
+}
+function recordCombatEvent(oppId, oppName, weapon, dmg, zone, isDealt, isKill) {
+  if (!oppId || oppId === myId || !Number.isFinite(dmg) || dmg <= 0) return;
+  const row = _getCombatRow(oppId, oppName, weapon);
+  const zk = (zone === 'head' || zone === true) ? 'h' : (zone === 'legs' || zone === 'leg') ? 'l' : 'b';
+  if (isDealt) {
+    row.dmgDealt += Math.round(dmg);
+    row.hitsDealt[zk]++;
+    if (isKill) row.killedHim = true;
+  } else {
+    row.dmgTaken += Math.round(dmg);
+    row.hitsTaken[zk]++;
+    if (weapon) row.weapon = weapon;
+    if (isKill) {
+      row.killedBy = true;
+      _recapKiller = { id: oppId, name: row.name, weapon: weapon || row.weapon || 'Rifle' };
+      _recapDismissed = false;
+    }
+  }
+  if ((hp <= 0 || _recapShowRoundEndT > 0) && !_recapDismissed) renderCombatRecap();
+}
+function _fmtHits(h) { return `${h.h}H ${h.b}B${h.l > 0 ? ' ' + h.l + 'L' : ''}`; }
+function renderCombatRecap() {
+  const box = $('deathRecap'), kil = $('drKiller'), rowsEl = $('drRows');
+  if (!box || !rowsEl) return;
+  const showNow = !menu && !isFFA() && !buyOpen && !_recapDismissed && (hp <= 0 || _recapShowRoundEndT > 0) && (roundCombatLog.size > 0 || _recapKiller);
+  if (!showNow) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  if (kil) {
+    if (_recapKiller) {
+      kil.style.display = 'block';
+      kil.textContent = `KILLED BY ${_recapKiller.name.toUpperCase()} · ${_recapKiller.weapon.toUpperCase()}`;
+    } else kil.style.display = 'none';
+  }
+  const arr = Array.from(roundCombatLog.values()).sort((a, b) => (b.killedBy ? 10000 : 0) + b.dmgTaken + b.dmgDealt - ((a.killedBy ? 10000 : 0) + a.dmgTaken + a.dmgDealt)).slice(0, 5);
+  rowsEl.innerHTML = arr.map(r =>
+    `<div class="dr-row${r.killedBy ? ' killer' : ''}">` +
+      `<div class="dr-rtop"><span>${escHtml(r.name)}</span><span class="dr-tag">${r.killedBy ? 'KILLER' : r.killedHim ? 'ELIM' : escHtml(r.weapon.toUpperCase())}</span></div>` +
+      `<div class="dr-rstat"><span class="dr-out">OUT: ${r.dmgDealt} (${_fmtHits(r.hitsDealt)})</span><span class="dr-in">IN: ${r.dmgTaken} (${_fmtHits(r.hitsTaken)})</span></div>` +
+    `</div>`
+  ).join('');
+}
+function showCombatRecapRoundEnd() {
+  if (isFFA() || roundCombatLog.size === 0) return;
+  _recapShowRoundEndT = 3.2;
+  renderCombatRecap();
+}
+function dismissCombatRecap() {
+  _recapDismissed = true;
+  const box = $('deathRecap'); if (box) box.style.display = 'none';
+}
+function resetCombatRecap() {
+  roundCombatLog.clear();
+  _recapKiller = null;
+  _recapDismissed = false;
+  _recapShowRoundEndT = 0;
+  const box = $('deathRecap'); if (box) box.style.display = 'none';
+}
 
 function drop(f) {
   if (f.smokeSlot) {
@@ -12023,13 +12841,6 @@ function smoke(x, z, dur = 12) {
   slot.g.visible = true;
   smokes.push(slot.g);
   fx.push({ m: slot.g, smokeSlot: slot, t: dur });
-}
-function spawnRemoteWall(x, y, z, rot) {
-  const m = new T.Mesh(WALL_GEO, WALL_MAT_SOLID);
-  m.position.set(x, y, z); m.rotation.y = rot; S.add(m);
-  const s = [], baseY = y - 1.25;
-  for (let k = 0; k < 8; k++) { const o = (k - 3.5) * 0.5; s.push(addSolid(x + Math.cos(rot) * o, baseY + 1.25, z - Math.sin(rot) * o, 0.55, 2.5, 0.55)); }
-  fx.push({ m, s, t: 12 }); updateFields();
 }
 
 // Equipment Audio (external buffers with Web Audio synth fallback)
@@ -12679,6 +13490,23 @@ function radar(force = false) {
     g2.beginPath(); g2.arc(X(rp.x), Z(rp.z), rp.r * sc, 0, 7); g2.stroke();
     g2.restore();
   }
+  // Pass 3: Pulsing team tactical pings on minimap
+  for (let i = 0; i < PING_POOL.length; i++) {
+    const p = PING_POOL[i];
+    if (!p.active) continue;
+    const u = Math.max(0, p.t / p.maxT);
+    const col = _PING_HEX[p.kind] || '#38f2ff';
+    const px = X(p.x), pz = Z(p.z);
+    const phase = ((p.maxT - p.t) * 1.45) % 1;
+    g2.save();
+    g2.globalAlpha = Math.min(1, u * 3.0) * (1 - phase * 0.75);
+    g2.strokeStyle = col; g2.lineWidth = 2.6;
+    g2.beginPath(); g2.arc(px, pz, (1.1 + phase * 3.2) * sc, 0, 7); g2.stroke();
+    g2.globalAlpha = Math.min(1, u * 3.0);
+    g2.fillStyle = col;
+    g2.beginPath(); g2.moveTo(px, pz - 5); g2.lineTo(px + 5, pz); g2.lineTo(px, pz + 5); g2.lineTo(px - 5, pz); g2.closePath(); g2.fill();
+    g2.restore();
+  }
   const scrambledForMe = blackoutT > 0 && (isFFA() ? (blackoutById !== myId) : (blackoutTeam !== myTeam));
   if (scrambledForMe) {
     // Animated static/noise scramble covering radar during enemy Power Grid Blackout
@@ -13036,31 +13864,48 @@ function updateDeployables(dt) {
 }
 
 let hold = null;
-function cancelWall() { if (hold) { S.remove(hold.m); disposeOwned(hold.m); hold = null; } }
+function cancelWall() {
+  if (hold) { WALL_GHOST_GRP.visible = false; hold = null; }
+}
 function aimWall(dt) {
-  const m = hold.m, kDir = (keys.ArrowUp | 0) - (keys.ArrowDown | 0);
-  if (kDir) hold.a += kDir * 2.2 * dt; else if (Math.abs(hold.dy) > 32) hold.a -= Math.sign(hold.dy) * Math.min(2.2, (Math.abs(hold.dy) - 32) / 30) * dt;
-  const wxp = pos.x - Math.sin(yaw) * 2.8, wzp = pos.z - Math.cos(yaw) * 2.8;
-  m.position.set(wxp, getFloorY(wxp, wzp, pos.y) + 1.25, wzp); m.rotation.y = yaw + hold.a;
+  const kDir = (keys.ArrowUp | 0) - (keys.ArrowDown | 0);
+  if (kDir) hold.a += kDir * 2.2 * dt;
+  else if (Math.abs(hold.dy) > 32) hold.a -= Math.sign(hold.dy) * Math.min(2.2, (Math.abs(hold.dy) - 32) / 30) * dt;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const envD = raycastEnv(pos.x, pos.y + 1.0, pos.z, fx, 0, fz, WALL_STANDOFF + 0.45, false);
+  const dist = envD >= 0 ? Math.max(WALL_MIN_STANDOFF, Math.min(WALL_STANDOFF, envD - 0.5)) : WALL_STANDOFF;
+  const blocked = (envD >= 0 && envD < WALL_MIN_STANDOFF + 0.35);
+  const wxp = pos.x + fx * dist, wzp = pos.z + fz * dist;
+  const wy = getFloorY(wxp, wzp, pos.y);
+  WALL_GHOST_GRP.visible = true;
+  WALL_GHOST_GRP.position.set(wxp, wy + WALL_SEG_H * 0.5, wzp);
+  WALL_GHOST_GRP.rotation.y = yaw + hold.a;
+  const gMat = blocked ? WALL_MAT_GHOST_WARN : WALL_MAT_GHOST;
+  for (let k = 0; k < _wallGhostMeshes.length; k++) _wallGhostMeshes[k].material = gMat;
+  hold.wx = wxp; hold.wy = wy + WALL_SEG_H * 0.5; hold.wz = wzp; hold.rot = yaw + hold.a; hold.blocked = blocked;
 }
 function placeWall() {
-  const { m, i } = hold, r = m.rotation.y, s = []; hold = null;
-  m.material = WALL_MAT_SOLID;
-  const baseY = m.position.y - 1.25;
-  for (let k = 0; k < 8; k++) { const o = (k - 3.5) * 0.5; s.push(addSolid(m.position.x + Math.cos(r) * o, baseY + 1.25, m.position.z - Math.sin(r) * o, 0.55, 2.5, 0.55)); }
-  fx.push({ m, s, t: 12 }); used[i] = 1; updateFields();
-  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'wall', x: m.position.x, y: m.position.y, z: m.position.z, rot: r });
-  else if (NET.role === 'client') netSendHost({ t: 'ab', kind: 'Wall', x: m.position.x, y: m.position.y, z: m.position.z, rot: r });
+  if (!hold) return;
+  const { i, wx, wy, wz, rot } = hold;
+  hold = null; WALL_GHOST_GRP.visible = false;
+  const wid = myId + '_w' + (wallSeq++);
+  const sIds = [wid + '_0', wid + '_1', wid + '_2', wid + '_3'];
+  spawnSegmentedWall(wid, wx, wy, wz, rot, myTeam, sIds);
+  abCharges[i] = Math.max(0, (abCharges[i] | 0) - 1);
+  syncAbilityChargesUI();
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'wall', wallId: wid, x: wx, y: wy, z: wz, rot, team: myTeam, segIds: sIds });
+  else if (NET.role === 'client') netSendHost({ t: 'ab', kind: 'Wall', wallId: wid, x: wx, y: wy, z: wz, rot, segIds: sIds });
 }
 function use(i, id, y0 = 0, el = null) {
-  if (isFFA() || hold || menu || wait > 0 || over > 0 || hp <= 0 || used[i]) return;
+  if (isFFA() || hold || menu || wait > 0 || over > 0 || hp <= 0 || (abCharges[i] | 0) <= 0) return;
   const n = picks[i]; if (!n) return;
   if (n === 'Wall') {
-    const m = new T.Mesh(WALL_GEO, WALL_MAT_GHOST); m.position.set(0, 1.25, 0); S.add(m);
     if (el && typeof id === 'number') el.setPointerCapture?.(id);
-    hold = { i, id, m, a: 0, y0, lastY: y0, dy: 0 }; aimWall(0); return;
+    hold = { i, id, a: 0, y0, lastY: y0, dy: 0, wx: 0, wy: 1.2, wz: 0, rot: yaw, blocked: false };
+    aimWall(0); return;
   }
-  used[i] = 1;
+  abCharges[i] = Math.max(0, (abCharges[i] | 0) - 1);
+  syncAbilityChargesUI();
   const ax = -Math.sin(yaw), az = -Math.cos(yaw);
   const depId = myId + '_d' + (depSeq++);
   if (n === 'Dash') { const l = vel.length(); dash = l > 0.5 ? [vel.x / l, vel.y / l] : [ax, az]; dashT = 0.22; }
@@ -13116,10 +13961,13 @@ let last = performance.now(), time = 0, specIdx = 0, specBot = null, specGun = f
 const _specCamPos = new T.Vector3();
 let _specCamYaw = 0, _specCamInit = false, _specLastBot = null;
 
-// Phase 2 State: Overload Core, Plant/Defuse Mind Games & Status Effects
+// Phase 2 + Pass 3 Reactor Core Constants & State
+const CORE_ARM_TIME = 4.0, CORE_SILENT_ARM_TIME = 6.0;
+const CORE_DEFUSE_TIME = 7.0, CORE_DEFUSE_HALF = 3.5;
+const CORE_FUSE_TIME = 45, CORE_OVERCHARGE_FUSE = 25, CORE_OVERCHARGE_HOLD = 2.0, CORE_OVERCHARGE_BONUS = 200;
 let coreCarrierId = '', coreDropped = null, coreDropCd = {}, droppedCoreField = null;
 let silentArmMode = false, coreSilent = false, coreSilentHideT = 0, coreSilentBannerPending = false;
-let coreOvercharged = false, overcharging = false, overchargeProg = 0;
+let coreOvercharged = false, overcharging = false, overchargeProg = 0, coreWasArmedThisRound = false;
 let defuseProg = 0, defuseHalfLocked = false, isLocalDefusing = false;
 let slowT = 0, myReconT = 0, lastDefSyncT = 0;
 
@@ -13134,9 +13982,44 @@ function pickCoreCarrier() {
 function resetCoreState() {
   coreCarrierId = ''; coreDropped = null; coreDropCd = {}; droppedCoreField = null;
   coreSilent = false; coreSilentHideT = 0; coreSilentBannerPending = false;
-  coreOvercharged = false; overcharging = false; overchargeProg = 0;
+  coreOvercharged = false; overcharging = false; overchargeProg = 0; coreWasArmedThisRound = false;
   defuseProg = 0; defuseHalfLocked = false; isLocalDefusing = false;
   coreDropMesh.visible = false;
+  const cc = $('coreCue'); if (cc) { cc.style.display = 'none'; cc._sig = ''; }
+}
+function updateCoreCue() {
+  const el = $('coreCue'); if (!el) return;
+  if (menu || isFFA() || wait > 0 || over > 0) {
+    if (el.style.display !== 'none') el.style.display = 'none';
+    el._sig = ''; return;
+  }
+  let txt = '', cls = '';
+  if (overcharging) {
+    txt = `OVERCHARGING CORE — FASTER ${CORE_OVERCHARGE_FUSE}s FUSE · +¤${CORE_OVERCHARGE_BONUS} BONUS`;
+    cls = 'oc-active';
+  } else if (armed && isArmedVisibleToMe()) {
+    if (coreOvercharged) {
+      txt = attack
+        ? `OVERCHARGE ACTIVE — ${CORE_OVERCHARGE_FUSE}s FAST FUSE · PROTECT THE CORE`
+        : 'OVERCHARGE ACTIVE — CORE DETONATES FASTER · DEFUSE NOW';
+      cls = 'oc-active';
+    } else if (attack) {
+      txt = `CORE ARMED (${CORE_FUSE_TIME}s) · OVERCHARGE READY — HOLD ARM TO BOOST FUSE`;
+      cls = 'oc-ready';
+    } else {
+      txt = `CORE ARMED — DEFUSE (${CORE_DEFUSE_TIME.toFixed(1)}s · 50% CHECKPOINT${defuseHalfLocked ? ' LOCKED' : ''})`;
+      cls = 'def';
+    }
+  } else if (attack && hp > 0 && coreCarrierId === myId && !armed) {
+    txt = `ARM CORE (${silentArmMode ? '6.0s SILENT' : '4.0s'}) · KEEP HOLDING AFTER ARM TO OVERCHARGE`;
+    cls = 'oc-ready';
+  }
+  const sig = cls + '|' + txt;
+  if (el._sig !== sig) {
+    el._sig = sig;
+    if (!txt) el.style.display = 'none';
+    else { el.textContent = txt; el.className = cls; el.style.display = 'block'; }
+  }
 }
 function computeCoreDropField() {
   droppedCoreField = coreDropped ? field([coreDropped.x, coreDropped.z]) : null;
@@ -13178,24 +14061,30 @@ function toggleSilentArmMode() {
 }
 function armReactorHost(sIdx, silent, planterId) {
   if (!sites[sIdx] || armed) return;
-  armed = sites[sIdx]; clock = 27; bp = 0;
-  coreCarrierId = ''; coreDropped = null; droppedCoreField = null;
+  armed = sites[sIdx]; clock = CORE_FUSE_TIME; bp = 0;
+  coreCarrierId = ''; coreDropped = null; droppedCoreField = null; coreWasArmedThisRound = true;
   coreSilent = !!silent; coreSilentHideT = silent ? 4.0 : 0; coreSilentBannerPending = !!silent;
   coreOvercharged = false; defuseProg = 0; defuseHalfLocked = false;
   activeActors.forEach(b => { if (b.isBot) go(b, sIdx); });
-  if (planterId === myId) addCredits(300);
-  if (attack) showBanner(silent ? `REACTOR ${armed[2]} SILENTLY ARMED!` : `REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
+  if (planterId === myId) { addCredits(300); showBanner(`+¤300 CORE ARMED · REACTOR ${armed[2]}`, 'gold', 2.6); }
+  else if (attack) showBanner(silent ? `REACTOR ${armed[2]} SILENTLY ARMED!` : `REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
   else if (!silent) showBanner(`REACTOR ${armed[2]} ARMED!`, 'red', 2.6);
-  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'coreArm', sIdx, clock: 27, silent: coreSilent, silentHideT: coreSilentHideT, planterId });
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'coreArm', sIdx, clock: CORE_FUSE_TIME, silent: coreSilent, silentHideT: coreSilentHideT, planterId });
   renderTopBar();
+}
+function completeDefuseHost(winTeam, defuserId) {
+  if (!armed) return;
+  if (defuserId === myId) { addCredits(300); showBanner('+¤300 CORE DEFUSED!', 'gold', 2.4); }
+  if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'coreDefuse', defuserId });
+  endRound(winTeam, 'reactor shut down');
 }
 function completeOverchargeHost(planterId) {
   if (!armed || coreOvercharged) return;
   coreOvercharged = true;
-  clock = Math.min(clock, 20);
-  if (planterId === myId) addCredits(200);
+  clock = Math.min(clock, CORE_OVERCHARGE_FUSE);
+  if (planterId === myId) { addCredits(CORE_OVERCHARGE_BONUS); showBanner(`+¤${CORE_OVERCHARGE_BONUS} OVERCHARGED · ${CORE_OVERCHARGE_FUSE}s FUSE!`, 'gold', 2.6); }
+  else showBanner(`REACTOR OVERCHARGED · ${CORE_OVERCHARGE_FUSE}s FUSE!`, 'red', 2.6);
   spawnEqRing(armed[0], armed[4], armed[1], 0xff7b52, 4.5, 0.45);
-  showBanner('REACTOR OVERCHARGED · 20s FUSE!', 'red', 2.6);
   if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'overcharge', clock: +clock.toFixed(1), planterId });
   renderTopBar();
 }
@@ -13351,7 +14240,7 @@ function hostStartOnlineMatch() {
   const spawns = startRoundHost(true);
   const weapons = { [myId]: (W[cur] && W[cur].id) || 'classic' };
   activeActors.forEach(a => { weapons[a.id] = a.w || a.gunId || 'classic'; });
-  netBroadcast(Object.assign({ t: 'startMatch', mode: curMode, roster, attackTeam, spawns, weapons, coreCarrierId }, getNetMapPayload()));
+  netBroadcast(Object.assign({ t: 'startMatch', mode: curMode, botDiff: activeBotDiff, roster, attackTeam, spawns, weapons, coreCarrierId }, getNetMapPayload()));
   radar(true);
 }
 
@@ -13366,15 +14255,27 @@ function initMatchFromRoster(roster, atkT, spawns, ccId = '', weapons = null) {
 
 function runBotBuy(ent, roundIdx, k, isDM = false) {
   if (!ent || !ent.isBot) return;
-  // Reset briefly to classic, then visibly swap to bought/equipped weapon for the round
+  const cfg = getBotDiffCfg();
   ent.w = 'classic';
   setActorHeldWeapon(ent, 'classic');
   let pick = 'classic';
   if (isDM) {
-    const dmGuns = ['vandal', 'spectre', 'marshal', 'operator', 'sheriff'];
+    const dmGuns = cfg.id === 'hard'
+      ? ['vandal', 'vandal', 'operator', 'marshal', 'spectre']
+      : cfg.id === 'easy'
+        ? ['classic', 'spectre', 'sheriff', 'vandal', 'spectre']
+        : ['vandal', 'spectre', 'marshal', 'operator', 'sheriff'];
     pick = dmGuns[k % dmGuns.length];
   } else if (roundIdx === 0 || roundIdx === 3) {
-    pick = (k % 3 === 0) ? 'classic' : 'sheriff';
+    if (cfg.id === 'easy') pick = (k % 2 === 0) ? 'classic' : 'sheriff';
+    else if (cfg.id === 'hard') pick = 'sheriff';
+    else pick = (k % 3 === 0) ? 'classic' : 'sheriff';
+  } else if (cfg.id === 'easy') {
+    const easyGuns = ['classic', 'spectre', 'sheriff', 'spectre', 'marshal'];
+    pick = easyGuns[(k + roundIdx) % easyGuns.length];
+  } else if (cfg.id === 'hard') {
+    const hardGuns = ['vandal', 'vandal', 'operator', 'vandal', 'spectre', 'marshal'];
+    pick = hardGuns[(k + roundIdx) % hardGuns.length];
   } else {
     const fullGuns = ['vandal', 'spectre', 'vandal', 'marshal', 'operator', 'sheriff'];
     pick = fullGuns[(k + roundIdx) % fullGuns.length];
@@ -13408,7 +14309,8 @@ function startRoundHost(skipBroadcast = false) {
   W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
   cancelWall(); clearFxPools(); updateFields();
-  used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; _specCamInit = false; _specLastBot = null; _rebuySnapPending = !m.ffa; feed.length = 0; renderFeed();
+  resetAbilityCharges(); resetCombatRecap();
+  dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; _specCamInit = false; _specLastBot = null; _rebuySnapPending = !m.ffa; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0; blindLight.intensity = 0;
   sites.forEach(s => s[3].visible = false);
   SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
@@ -13426,7 +14328,7 @@ function startRoundHost(skipBroadcast = false) {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = syaw + Math.PI; ent.tyaw = syaw;
         resetActorAlive(ent); ent.g.visible = true;
-        ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null;
+        ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent._reactNeed = 0.4; ent._utilCd = 6;
         if (ent.isBot) runBotBuy(ent, n, i, true);
         else setActorHeldWeapon(ent, ent.w || ent.gunId || 'vandal');
         weapons[ent.id] = ent.w || 'vandal';
@@ -13440,6 +14342,7 @@ function startRoundHost(skipBroadcast = false) {
     const atkPool = isDuel ? DUEL_ATK : ATK_SPAWNS, defPool = isDuel ? DUEL_DEF : DEF_SPAWNS;
     let ai = 0, di = 0;
     const _nSites = Math.max(1, sites.length);
+    const _bCfg = getBotDiffCfg();
     siteIdx = Math.random() * _nSites | 0;
     const allEnts = [myActor, ...activeActors];
     allEnts.forEach((ent, k) => {
@@ -13451,11 +14354,15 @@ function startRoundHost(skipBroadcast = false) {
       else {
         ent.g.position.set(sp[0], sy, sp[1]); ent.tx = sp[0]; ent.ty = sy; ent.tz = sp[1];
         ent.g.rotation.y = isA ? Math.PI : 0; ent.tyaw = syaw;
-        resetActorAlive(ent); ent.shield = (n >= 1 && ent.isBot) ? 25 : 0; ent.g.visible = true;
-        ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent.holdT = 0;
+        resetActorAlive(ent);
+        ent.shield = (n >= 1 && ent.isBot) ? (_bCfg.id === 'hard' ? 50 : (_bCfg.id === 'easy' ? 0 : 25)) : 0;
+        ent.g.visible = true;
+        ent.blind = 0; ent.concuss = 0; ent.slowT = 0; ent.reconT = 0; ent.pingT = 0; ent.sees = false; ent.target = null; ent.holdT = 0; ent._reactNeed = _bCfg.reactMin; ent._utilCd = 5 + (k % 4);
         if (ent.isBot) {
           runBotBuy(ent, n, k, false);
-          ent.eq = n >= 1 ? { smoke: k % 2 === 0 ? 1 : 0, flash: k % 2 === 1 ? 1 : 0, concuss: k % 4 === 3 ? 1 : 0, grenade: k % 3 === 1 ? 1 : 0 } : { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+          if (_bCfg.id === 'hard' && n >= 1) ent.eq = { smoke: 1, flash: 1, concuss: k % 2, grenade: k % 2 === 0 ? 1 : 0 };
+          else if (_bCfg.id === 'easy') ent.eq = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
+          else ent.eq = n >= 1 ? { smoke: k % 2 === 0 ? 1 : 0, flash: k % 2 === 1 ? 1 : 0, concuss: k % 4 === 3 ? 1 : 0, grenade: k % 3 === 1 ? 1 : 0 } : { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
         } else if (n === 0 || n === 3) {
           ent.gunId = ''; ent.w = 'classic'; ent.eqAmmo = 0; ent.eq = { smoke: 0, flash: 0, concuss: 0, grenade: 0 };
           setActorHeldWeapon(ent, 'classic');
@@ -13499,7 +14406,8 @@ function applyClientRound(msg) {
   W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
   cancelWall(); clearFxPools();
-  used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; _specCamInit = false; _specLastBot = null; _rebuySnapPending = !m.ffa; feed.length = 0; renderFeed();
+  resetAbilityCharges(); resetCombatRecap();
+  dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; _specCamInit = false; _specLastBot = null; _rebuySnapPending = !m.ffa; feed.length = 0; renderFeed();
   finisherBeam.visible = false; finisherT = 0;
   sites.forEach(s => s[3].visible = false);
   SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
@@ -13523,9 +14431,12 @@ function endRound(winTeam, why) {
   if (over > 0) return;
   score[winTeam]++; over = 3.2; wasDefusing = false; barriers.forEach(m => m.visible = false);
   const won = (winTeam === myTeam);
+  const coreBonusTeam = coreWasArmedThisRound ? attackTeam : -1;
   if (won) { lossStreak = 0; addCredits(3000); }
   else { addCredits(1900 + Math.min(2, lossStreak) * 500); lossStreak++; }
-  netBroadcast({ t: 'fx', kind: 'roundEnd', winTeam });
+  if (coreBonusTeam === myTeam) addCredits(300);
+  netBroadcast({ t: 'fx', kind: 'roundEnd', winTeam, coreBonusTeam });
+  if (typeof showCombatRecapRoundEnd === 'function') showCombatRecapRoundEnd();
   renderTopBar();
   const target = MODES[curMode].roundsToWin || 4;
   if (score[winTeam] >= target) {
@@ -13551,6 +14462,8 @@ function endDeathmatch(winnerName) {
 
 function clearFxPools() {
   fx.forEach(drop); fx = [];
+  if (typeof clearAllWallSegs === 'function') clearAllWallSegs();
+  if (typeof clearAllPings === 'function') clearAllPings();
   clearAllProjectiles();
   clearAllLoot();
   clearPassBVfx();
@@ -13561,13 +14474,15 @@ function clearFxPools() {
 function returnToLobby(fromDisconnect = false) {
   if (NET.role === 'host' && !fromDisconnect) netBroadcast({ t: 'backLobby' });
   menu = 1; boardOpen = false; buyOpen = false; exitAds(); if (typeof closeHudEditor === 'function') closeHudEditor(false); closeCrosshairEditor(); closeSettings(); resetGyroState(); $('buyModal').style.display = 'none'; cancelWall();
-  clearFxPools(); clearAllDeployables(); resetCoreState(); resetMapSystems();
+  clearFxPools(); clearAllDeployables(); resetCombatRecap(); resetCoreState(); resetMapSystems();
   actorPool.forEach(a => { resetActorAlive(a); a.g.visible = false; });
   hidePassCPools();
   feed.length = 0; renderFeed();
   flashOvT = 0; concussT = 0; shakeT = 0; slowT = 0; myReconT = 0;
   $('eqStrip').style.display = 'none'; $('pickupBtn').style.display = 'none';
   $('dropCoreBtn').style.display = 'none'; $('plantPrompt').style.display = 'none'; $('statusPill').style.display = 'none'; $('coreHud').style.display = 'none';
+  if ($('coreCue')) $('coreCue').style.display = 'none';
+  if (btn.p) btn.p.style.display = 'none';
   $('flashOv').style.opacity = '0'; $('smokeVig').style.opacity = '0'; $('concussVig').style.opacity = '0';
   resetInputs(); document.exitPointerLock?.();
   $('board').style.display = 'none';
@@ -13608,6 +14523,9 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
     hp = nhp; shield = nshd; dmgVigT = 0.30;
     dmgVigPeak = Math.min(0.92, Math.max(dmgVigPeak, 0.36 + dmg * 0.008));
     if (myActor) { myActor.hp = hp; myActor.shield = shield; }
+    if (!isFFA() && !isSelf && typeof recordCombatEvent === 'function') {
+      recordCombatEvent(shooter.id, sName, weapName, dmg, zone, false, hp <= 0);
+    }
     const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : pos.x), sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : pos.z);
     if (hp > 0) pushDmgArc(sx, sz, dmg);
     if (hp <= 0) {
@@ -13630,8 +14548,11 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
         myRespawnT = 1.25;
         showBanner('ELIMINATED · RESPAWNING...', 'red', 1.2);
         if (shooter.kills >= MODES.dm.killTarget) endDeathmatch(sName);
-      }
+      } else if (typeof renderCombatRecap === 'function') renderCombatRecap();
       renderTopBar();
+    }
+    if (!isFFA() && NET.role === 'host' && !shooter.isMe && !shooter.isBot) {
+      safeSend(NET.conns.get(shooter.id), { t: 'fx', kind: 'combatEv', shooterId: shooter.id, shooterName: sName, victimId: myId, victimName: playerName, weap: weapName, dmg: Math.round(dmg), zone, kill: hp <= 0 });
     }
     return;
   }
@@ -13641,6 +14562,14 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
   const isTK = !isFFA() && (shooter.id === victim.id || sTeam === victim.team);
   const [vhp, vshd] = splitShieldDamage(victim.hp, victim.shield || 0, dmg);
   victim.hp = vhp; victim.shield = vshd;
+  if (!isFFA() && shooter.isMe && victim.id !== myId && typeof recordCombatEvent === 'function') {
+    recordCombatEvent(victim.id, victim.name, weapName, dmg, zone, true, victim.hp <= 0);
+  }
+  if (!isFFA() && NET.role === 'host') {
+    const cEv = { t: 'fx', kind: 'combatEv', shooterId: shooter.id, shooterName: sName, victimId: victim.id, victimName: victim.name, weap: weapName, dmg: Math.round(dmg), zone, kill: victim.hp <= 0 };
+    if (!victim.isBot) safeSend(NET.conns.get(victim.id), cEv);
+    if (!shooter.isMe && !shooter.isBot) safeSend(NET.conns.get(shooter.id), cEv);
+  }
   const sx = shooter.isMe ? pos.x : (shooter.g ? shooter.g.position.x : NaN);
   const sz = shooter.isMe ? pos.z : (shooter.g ? shooter.g.position.z : NaN);
   if (victim.hp <= 0) {
@@ -13725,6 +14654,7 @@ function shoot() {
     const envDist = raycastEnv(C.position.x, C.position.y, C.position.z, V1.x, V1.y, V1.z, maxD, false, true);
     const envNx = _lastEnvHit.nx, envNy = _lastEnvHit.ny, envNz = _lastEnvHit.nz;
     const envSurf = _lastEnvHit.surf, envNoDecal = _lastEnvHit.noDecal;
+    const envWallSeg = _lastEnvHit.wallSeg || null;
 
     ray.set(C.position, V1); ray.far = envDist >= 0 ? envDist : maxD;
     const hitList = [];
@@ -13780,7 +14710,13 @@ function shoot() {
       }
     } else if (envDist >= 0) {
       endPt = _vfxTmp.copy(C.position).addScaledVector(V1, envDist);
-      if (cur < 3) spawnWorldImpact(endPt.x, endPt.y, endPt.z, envNx, envNy, envNz, envSurf, envNoDecal, V1.x, V1.y, V1.z);
+      if (envWallSeg && !envWallSeg.broken) {
+        spawnSparks(endPt, 'metal');
+        _spawnDustPuff(endPt.x, endPt.y, endPt.z, envNx, envNy, envNz, 'stone');
+        const wDmg = (w.dmg && w.dmg.body) || 35;
+        if (NET.role === 'client') netSendHost({ t: 'wallHit', segId: envWallSeg.segId, dmg: wDmg });
+        else damageWallSegHost(envWallSeg.segId, wDmg);
+      } else if (cur < 3) spawnWorldImpact(endPt.x, endPt.y, endPt.z, envNx, envNy, envNz, envSurf, envNoDecal, V1.x, V1.y, V1.z);
     } else {
       endPt = _vfxTmp.copy(C.position).addScaledVector(V1, cur < 3 ? 60 : 2.6);
     }
@@ -13932,6 +14868,7 @@ function setHudMode(alive) {
   $('xhair').style.display = showC && !snpScope ? 'block' : 'none';
   $('scopeOv').style.display = snpScope ? 'block' : 'none';
   const showSpec = !alive && !isFFA() && inGame && over <= 0 && activeActors.some(b => b.team === myTeam && !b.down);
+  if (btn.p) btn.p.style.display = showC ? 'flex' : 'none';
   if ($('specRow')) $('specRow').style.display = showSpec ? 'flex' : 'none';
   if (btn.sp) btn.sp.style.display = showSpec ? 'flex' : 'none';
   if (btn.spv) {
@@ -13940,6 +14877,7 @@ function setHudMode(alive) {
   }
   $('specNote').style.display = showSpec ? 'block' : 'none';
   if (!showC) { $('plantPrompt').style.display = 'none'; $('statusPill').style.display = 'none'; }
+  if (typeof renderCombatRecap === 'function') renderCombatRecap();
 }
 
 function step(dt) {
@@ -14083,7 +15021,13 @@ function step(dt) {
     }
   }
 
-  if (wait <= 0) { scanT -= dt; fx = fx.filter(f => (f.t -= dt) > 0 || (drop(f), false)); }
+  if (wait <= 0) { scanT -= dt; fx = fx.filter(f => (f.t -= dt) > 0 || (drop(f), false)); updateWallSegments(dt); }
+  updatePings(dt);
+  updateCoreCue();
+  if (_recapShowRoundEndT > 0) {
+    _recapShowRoundEndT -= dt;
+    if (_recapShowRoundEndT <= 0 && hp > 0 && typeof renderCombatRecap === 'function') renderCombatRecap();
+  }
   updateProjectiles(dt);
   updateDeployables(dt);
   updateLootAndUI(dt);
@@ -14164,7 +15108,7 @@ function step(dt) {
     coreDropMesh.visible = false;
   }
 
-  $('ab0').classList.toggle('used', !!used[0]); $('ab1').classList.toggle('used', !!used[1]);
+  syncAbilityChargesUI();
   if (hp <= 0 || over > 0) cancelWall();
   if (hold) aimWall(dt);
   radarT -= dt; radar();
@@ -14270,18 +15214,19 @@ function step(dt) {
     if (holdingUse && armed && !coreOvercharged && hp > 0 && over <= 0) {
       overchargeProg += dt;
       pp.style.display = 'flex'; ppText.className = 'pp-pill oc';
-      ppText.textContent = `OVERCHARGING · ${Math.min(100, Math.round(overchargeProg / 2 * 100))}% (20s FUSE · +¤200)`;
+      const ocPct = Math.min(100, Math.round(overchargeProg / CORE_OVERCHARGE_HOLD * 100));
+      ppText.textContent = `OVERCHARGING · ${ocPct}% (${CORE_OVERCHARGE_FUSE}s FUSE · +¤${CORE_OVERCHARGE_BONUS})`;
       ppBarWrap.style.display = 'block'; ppMark.style.display = 'none'; ppBar.className = 'pp-bar oc';
-      ppBar.style.width = `${Math.min(100, overchargeProg / 2 * 100)}%`;
+      ppBar.style.width = `${ocPct}%`;
       sBtn.style.display = 'none';
-      if (overchargeProg >= 2.0) {
+      if (overchargeProg >= CORE_OVERCHARGE_HOLD) {
         overcharging = false; overchargeProg = 0;
         if (isClient) netSendHost({ t: 'obj', act: 'overcharge' });
         else completeOverchargeHost(myId);
       }
     } else { overcharging = false; overchargeProg = 0; pp.style.display = 'none'; }
   } else if (inZone) {
-    const needArm = silentArmMode ? 6.0 : 4.0;
+    const needArm = silentArmMode ? CORE_SILENT_ARM_TIME : CORE_ARM_TIME;
     pp.style.display = 'flex'; ppText.className = 'pp-pill';
     sBtn.style.display = 'inline-block';
     sBtn.classList.toggle('on', silentArmMode);
@@ -14311,30 +15256,30 @@ function step(dt) {
     if (holdingUse) {
       isLocalDefusing = true;
       defuseProg += dt;
-      if (defuseProg >= 3.0 && !defuseHalfLocked) {
+      if (defuseProg >= CORE_DEFUSE_HALF && !defuseHalfLocked) {
         defuseHalfLocked = true;
         if (!isClient) {
           showBanner('DEFUSE CHECKPOINT LOCKED (50%)', 'gold', 1.8);
           if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defHalf' });
-        } else netSendHost({ t: 'obj', act: 'defProg', p: 3.0 });
+        } else netSendHost({ t: 'obj', act: 'defProg', p: CORE_DEFUSE_HALF });
       }
       if (isClient) {
         lastDefSyncT -= dt;
         if (lastDefSyncT <= 0) { lastDefSyncT = 0.2; netSendHost({ t: 'obj', act: 'defProg', p: +defuseProg.toFixed(2) }); }
       }
-      const pct = Math.min(100, Math.round(defuseProg / 6.0 * 100));
+      const pct = Math.min(100, Math.round(defuseProg / CORE_DEFUSE_TIME * 100));
       ppText.textContent = `DEFUSING ${nearDef[2]} · ${pct}%${defuseHalfLocked ? ' · 50% LOCKED' : ''}`;
       ppBar.style.width = `${pct}%`;
-      if (defuseProg >= 6.0) {
+      if (defuseProg >= CORE_DEFUSE_TIME) {
         defuseProg = 0; isLocalDefusing = false;
         if (isClient) netSendHost({ t: 'obj', act: 'defuse' });
-        else endRound(myTeam, 'reactor shut down');
+        else completeDefuseHost(myTeam, myId);
       }
     } else {
-      if (defuseHalfLocked) defuseProg = Math.max(3.0, defuseProg > 3.0 ? 3.0 : defuseProg);
+      if (defuseHalfLocked) defuseProg = Math.max(CORE_DEFUSE_HALF, defuseProg > CORE_DEFUSE_HALF ? CORE_DEFUSE_HALF : defuseProg);
       else defuseProg = 0;
-      const pct = Math.round(defuseProg / 6.0 * 100);
-      ppText.textContent = defuseHalfLocked ? `HOLD TO DEFUSE ${nearDef[2]} (50% LOCKED)` : `HOLD TO DEFUSE ${nearDef[2]}`;
+      const pct = Math.round(defuseProg / CORE_DEFUSE_TIME * 100);
+      ppText.textContent = defuseHalfLocked ? `HOLD TO DEFUSE ${nearDef[2]} (50% LOCKED)` : `HOLD TO DEFUSE ${nearDef[2]} (${CORE_DEFUSE_TIME.toFixed(1)}s)`;
       ppBar.style.width = `${pct}%`;
     }
   } else if (nearDoor) {
@@ -14376,7 +15321,7 @@ function step(dt) {
     }
   } else {
     prog = 0; relayHoldT = 0; ppText._pSig = '';
-    if (!attack && defuseHalfLocked && !wasDefusing) defuseProg = 3.0;
+    if (!attack && defuseHalfLocked && !wasDefusing) defuseProg = CORE_DEFUSE_HALF;
     pp.style.display = 'none';
   }
 
@@ -14454,18 +15399,20 @@ function step(dt) {
         }
       }
 
-      // Bot AI Loop
+      // Bot AI Loop (tuned cleanly per EASY / NORMAL / HARD tier; strictly honors walls & active smokes via hasLOS)
+      const _bCfg = getBotDiffCfg();
       activeActors.forEach(a => a.spotted = false);
-      let busy = false, armSiteIdx = -1;
+      let busy = false, armSiteIdx = -1, defuseBotId = '';
       for (const b of activeActors) {
         if (!b.isBot || b.down || over > 0) continue;
         if (b.concuss > 0) b.concuss = Math.max(0, b.concuss - dt);
+        if (b._utilCd > 0) b._utilCd = Math.max(0, b._utilCd - dt);
         const bConc = b.concuss > 0, bSlow = b.slowT > 0 ? 0.5 : 1.0;
         if (b.blind > 0) { b.blind -= dt; b.sees = false; b.legL.rotation.x *= 0.85; b.legR.rotation.x *= 0.85; continue; }
         const g = b.g.position;
         b.losT -= dt;
         if (b.losT <= 0) {
-          b.losT = 0.09 + Math.random() * 0.04;
+          b.losT = 0.08 + Math.random() * 0.04;
           let bestT = null, bestD = 1e9;
           // Check local player
           if (hp > 0 && (isFFA() || b.team !== myTeam)) {
@@ -14482,12 +15429,14 @@ function step(dt) {
                 o.spotted = true;
                 if (time - lastEnemyCall > 8) {
                   lastEnemyCall = time;
-                  const er = Math.floor(o.g.position.z / CS + ROWS / 2), ec = Math.floor(o.g.position.x / CS + COLS / 2);
-                  showBanner(`ENEMY SPOTTED · ${getCalloutAt(en.g.position.x, en.g.position.z)}`, 'red', 2.0);
+                  showBanner(`ENEMY SPOTTED · ${getCalloutAt(o.g.position.x, o.g.position.z)}`, 'red', 2.0);
                 }
               }
               if (d < bestD) { bestD = d; bestT = o; }
             }
+          }
+          if (bestT && !b.sees) {
+            b._reactNeed = _bCfg.reactMin + Math.random() * (_bCfg.reactMax - _bCfg.reactMin);
           }
           b.target = bestT; b.sees = !!bestT;
         } else if (b.target) {
@@ -14514,15 +15463,28 @@ function step(dt) {
           b.spot += dt; b.gap -= dt;
           b.g.rotation.y = Math.atan2(dxT, dzT);
 
-          // Tactical side-strafe in gunfights (40% slower if concussed, 50% if trip-slowed)
+          // HARD bots occasionally toss smoke/flash utility with clear LOS & cooldown
+          if (_bCfg.useUtil && !isFFA() && b.eq && b._utilCd <= 0 && d > 8 && d < 28 && !bConc) {
+            const uType = b.eq.smoke > 0 && Math.random() < 0.45 ? 'smoke' : (b.eq.flash > 0 ? 'flash' : '');
+            if (uType) {
+              b.eq[uType]--; b._utilCd = 9.0 + Math.random() * 5.0;
+              const uId = 'bu_' + (++projSeq);
+              const invD = 1 / d, spdU = uType === 'smoke' ? 14.5 : 13.0;
+              spawnProjectile(uId, uType, b.id, b.team, g.x, g.y + 1.5, g.z, dxT * invD * spdU, 3.6, dzT * invD * spdU);
+              if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'proj', projId: uId, eq: uType, ownerId: b.id, ownerTeam: b.team, x: g.x, y: g.y + 1.5, z: g.z, vx: dxT * invD * spdU, vy: 3.6, vz: dzT * invD * spdU });
+            }
+          }
+
+          // Tactical side-strafe in gunfights (counter-strafes cleanly on HARD before firing)
           b.strafeT -= dt;
-          if (b.strafeT <= 0) { b.strafeDir = -b.strafeDir; b.strafeT = 0.45 + Math.random() * 0.55; }
-          const stSpd = (b.gap > 0.14 ? 2.15 : 0.45) * (bConc ? 0.6 : 1) * bSlow * dt;
+          if (b.strafeT <= 0) { b.strafeDir = -b.strafeDir; b.strafeT = 0.42 + Math.random() * 0.55; }
+          const wantPauseShot = _bCfg.counterStrafe ? (b.gap <= 0.18) : (b.gap <= 0.14);
+          const strafeRate = wantPauseShot ? 0.25 : _bCfg.strafeSpd;
+          const stSpd = strafeRate * (bConc ? 0.6 : 1) * bSlow * dt;
           const sx = (-dzT / d) * b.strafeDir * stSpd, sz = (dxT / d) * b.strafeDir * stSpd;
           if (navFree(g.x + sx, g.z + sz, g.y)) {
             const [nsx, nsz] = moveNavSwept(g.x, g.z, g.y, sx, sz);
             g.x = nsx; g.z = nsz; groundActorY(b, dt);
-            const strafeRate = b.gap > 0.14 ? 2.15 : 0.45;
             b.moving = strafeRate > 0.6 ? 1 : 0;
             b.silent = strafeRate < 1.8;
             b.noisy = !b.silent ? 1 : 0;
@@ -14530,8 +15492,9 @@ function step(dt) {
             tickActorFootstep(b);
           } else { b.strafeDir = -b.strafeDir; b.moving = 0; b.silent = true; b.noisy = 0; b.legL.rotation.x *= 0.8; b.legR.rotation.x *= 0.8; }
 
-          if (b.spot > 0.34 && b.gap <= 0) {
-            b.gap = (0.44 + Math.random() * 0.18) * (bConc ? 1.82 : 1);
+          const reactNeed = b._reactNeed || _bCfg.reactMin;
+          if (b.spot > reactNeed && b.gap <= 0) {
+            b.gap = (_bCfg.gapMin + Math.random() * (_bCfg.gapMax - _bCfg.gapMin)) * (bConc ? 1.82 : 1);
             const bGunId = (b.gunId && GUNS[b.gunId]) ? b.gunId : 'vandal';
             if (b._shownW !== bGunId) setActorHeldWeapon(b, bGunId);
             const nowS = performance.now() * 0.001;
@@ -14541,16 +15504,23 @@ function step(dt) {
             if (bGunId !== 'knife') triggerActorMuzzleFlash(b);
             playGunshot3D(bGunId, V1.x, V1.y, V1.z, false, b._burstN);
             if (b === specBot && hp <= 0 && specViewMode === '1p') { recoilKickZ = 0.055; recoilKickRot = 0.045; triggerMuzzleFlash(bGunId); }
-            const spr = bConc ? 2.3 : 1.0;
-            V2.set(tx + (Math.random() - 0.5) * 0.45 * spr, ty + (Math.random() - 0.5) * 0.3 * spr, tz + (Math.random() - 0.5) * 0.45 * spr);
+            const spr = (bConc ? 2.3 : 1.0) * _bCfg.spreadMult;
+            V2.set(tx + (Math.random() - 0.5) * 0.46 * spr, ty + (Math.random() - 0.5) * 0.30 * spr, tz + (Math.random() - 0.5) * 0.46 * spr);
             addTracer(V1, V2, isFFA() || b.team !== myTeam, bGunId);
             if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'tracer', sid: b.id, from: [V1.x, V1.y, V1.z], to: [V2.x, V2.y, V2.z], w: (GUNS[bGunId]?.snd ?? 1), gunId: bGunId, sn: b._burstN });
-            const baseHit = b.target.isMe ? Math.max(0.2, 0.66 - d * 0.01 - vel.length() * 0.045) : Math.max(0.18, 0.60 - d * 0.01);
-            const hitChance = bConc ? baseHit * 0.52 : baseHit;
-            if (Math.random() < hitChance) {
-              const rZ = Math.random(), bZone = rZ < 0.10 ? 'head' : rZ < 0.78 ? 'body' : 'legs';
-              const bDmg = bZone === 'head' ? 36 : bZone === 'body' ? 22 : 16;
-              applyHostDamage(b, b.target.id, bDmg, GUNS[bGunId]?.n || 'Rifle', bZone, V2);
+            // Double-verify LOS (including wall segments & smokes) so bots NEVER shoot through cover
+            const stillClear = hasLOS(g.x, g.y + CHAR_EYE_STAND, g.z, tx, ty, tz);
+            if (stillClear) {
+              const baseHit = b.target.isMe
+                ? Math.max(0.14, _bCfg.baseHitMe - d * 0.009 - vel.length() * 0.045)
+                : Math.max(0.14, _bCfg.baseHitBot - d * 0.009);
+              const hitChance = bConc ? baseHit * 0.52 : baseHit;
+              if (Math.random() < hitChance) {
+                const rZ = Math.random();
+                const bZone = rZ < _bCfg.hsRate ? 'head' : rZ < (_bCfg.hsRate + 0.68) ? 'body' : 'legs';
+                const bDmg = bZone === 'head' ? (_bCfg.id === 'hard' ? 42 : 36) : bZone === 'body' ? (_bCfg.id === 'easy' ? 18 : 22) : 16;
+                applyHostDamage(b, b.target.id, bDmg, GUNS[bGunId]?.n || 'Rifle', bZone, V2);
+              }
             }
           }
           continue;
@@ -14569,7 +15539,7 @@ function step(dt) {
             if (x >= 0 && x < MAP_W && z >= 0 && z < MAP_D && droppedCoreField[x + MAP_W * z] < best[0]) best = [droppedCoreField[x + MAP_W * z], x, z];
           }
           const dx = MAP_MIN_X + best[1] + 0.5 - g.x, dz = MAP_MIN_Z + best[2] + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
-          const baseSp = 4.3 * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
+          const baseSp = (_bCfg.moveSpd + 0.45) * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
           const dmx = dx / l * m, dmz = dz / l * m;
           const [nx, nz] = moveNavSwept(g.x, g.z, g.y, dmx, dmz);
           if (Math.hypot(nx - g.x, nz - g.z) > 1e-4) {
@@ -14595,7 +15565,7 @@ function step(dt) {
             if (x >= 0 && x < MAP_W && z >= 0 && z < MAP_D && f[x + MAP_W * z] < best[0]) best = [f[x + MAP_W * z], x, z];
           }
           const dx = MAP_MIN_X + best[1] + 0.5 - g.x, dz = MAP_MIN_Z + best[2] + 0.5 - g.z, l = Math.hypot(dx, dz) || 1;
-          const baseSp = (isFFA() ? 4.6 : armed ? 5.0 : (3.8 - (b.slot % 3) * 0.25)) * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
+          const baseSp = (isFFA() ? (_bCfg.moveSpd + 0.6) : armed ? _bCfg.armedSpd : (_bCfg.moveSpd - (b.slot % 3) * 0.22)) * (bConc ? 0.6 : 1) * bSlow, m = Math.min(l, baseSp * dt);
           const dmx = dx / l * m, dmz = dz / l * m;
           const [nx, nz] = moveNavSwept(g.x, g.z, g.y, dmx, dmz);
           if (Math.hypot(nx - g.x, nz - g.z) > 1e-4) {
@@ -14610,20 +15580,20 @@ function step(dt) {
           b.legL.rotation.x *= 0.82; b.legR.rotation.x *= 0.82;
           if (isFFA()) { go(b, (b.sIdx + 1 + Math.floor(Math.random() * Math.max(1, _nS - 1))) % _nS); }
           else if (b.team !== myTeam) {
-            if (isDefBot && armed) busy = 'stop';
+            if (isDefBot && armed) { b.idle += dt; if (b.idle >= _bCfg.defuseDelay) { busy = 'stop'; defuseBotId = b.id; } }
             else if (!isDefBot && !armed && b.id === coreCarrierId && getPlantZoneAt(g.x, g.z, g.y)) { busy = 'arm'; armSiteIdx = b.sIdx; }
-            else { b.idle += dt; if (b.idle > 2.5) { b.holdT = 0.8; go(b, (b.sIdx + 1) % _nS); } }
-          } else if (!armed) { b.idle += dt; if (b.idle > 3.5) { b.holdT = 1.0; go(b, (b.sIdx + 1) % _nS); } }
+            else { b.idle += dt; if (b.idle > _bCfg.idleRot) { b.holdT = _bCfg.holdDur; go(b, (b.sIdx + 1) % _nS); } }
+          } else if (!armed) { b.idle += dt; if (b.idle > _bCfg.idleRot + 1.0) { b.holdT = _bCfg.holdDur + 0.2; go(b, (b.sIdx + 1) % _nS); } }
         }
       }
 
       if (!isFFA()) {
         if (busy === 'arm' && !armed) {
           bp += dt;
-          if (bp >= 4.0) armReactorHost(armSiteIdx >= 0 ? armSiteIdx : siteIdx, false, coreCarrierId);
+          if (bp >= CORE_ARM_TIME) armReactorHost(armSiteIdx >= 0 ? armSiteIdx : siteIdx, false, coreCarrierId);
         } else if (busy === 'stop' && armed) {
           defuseProg += dt;
-          if (defuseProg >= 3.0 && !defuseHalfLocked) {
+          if (defuseProg >= CORE_DEFUSE_HALF && !defuseHalfLocked) {
             defuseHalfLocked = true;
             if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defHalf' });
           }
@@ -14639,10 +15609,10 @@ function step(dt) {
               if (NET.role === 'host') netBroadcast({ t: 'fx', kind: 'defSound', start: false, x: armed[0], z: armed[1] });
             }
           }
-          if (defuseProg >= 6.0) endRound(1 - attackTeam, 'reactor shut down');
+          if (defuseProg >= CORE_DEFUSE_TIME) completeDefuseHost(1 - attackTeam, defuseBotId);
         } else {
           bp = 0; wasDefusing = false; defTick = 0;
-          if (!isLocalDefusing) defuseProg = defuseHalfLocked ? 3.0 : 0;
+          if (!isLocalDefusing) defuseProg = defuseHalfLocked ? CORE_DEFUSE_HALF : 0;
         }
 
         // Check team elimination & clock
@@ -14658,7 +15628,7 @@ function step(dt) {
 
       if (armed && over <= 0 && (attack || coreSilentHideT <= 0)) {
         beep -= dt;
-        if (beep <= 0) { beep = Math.max(0.15, clock / 27); tone(Math.max(0.02, 0.3 - Math.hypot(C.position.x - armed[0], C.position.z - armed[1]) * 0.008)); }
+        if (beep <= 0) { beep = Math.max(0.14, clock / (coreOvercharged ? CORE_OVERCHARGE_FUSE : CORE_FUSE_TIME)); tone(Math.max(0.02, 0.3 - Math.hypot(C.position.x - armed[0], C.position.z - armed[1]) * 0.008)); }
       }
     }
 

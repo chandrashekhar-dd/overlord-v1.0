@@ -767,11 +767,15 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
       </div>
     </div>
     <div class="st-row">
-      <div class="st-lbl"><span>Field of View</span><small>Vertical FOV (50°–70°) · live horizontal readout</small></div>
+      <div class="st-lbl"><span>Field of View</span><small>Vertical FOV (65°–95°) · live horizontal readout</small></div>
       <div class="st-fov">
-        <input type="range" id="stFov" min="50" max="70" step="1" value="60" aria-label="Vertical FOV">
-        <b id="stFovVal">60° V (≈91° H)</b>
+        <input type="range" id="stFov" min="65" max="95" step="1" value="78" aria-label="Vertical FOV">
+        <b id="stFovVal">78° V (≈110° H)</b>
       </div>
+    </div>
+    <div class="st-row">
+      <div class="st-lbl"><span>Dynamic Crosshair</span><small>Expands with movement, jumping &amp; spray; snaps tight on stop</small></div>
+      <button class="st-tgl on" id="stDynXh">ON</button>
     </div>
     <div class="st-row">
       <div class="st-lbl"><span>Enemy Outline (LOS)</span><small>Crimson silhouette rim only when directly visible</small></div>
@@ -808,8 +812,12 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
       </div>
     </div>
     <div class="st-row">
-      <div class="st-lbl"><span>Touch Aim Assist</span><small>Mild slowdown over visible enemies (no auto-lock)</small></div>
-      <button class="st-tgl" id="stAimAssist">ON</button>
+      <div class="st-lbl"><span>Aim Assist</span><small>Gentle slowdown &amp; micro-magnetism over LOS-visible enemies</small></div>
+      <div class="st-seg" id="stAimAssistSeg">
+        <button class="st-opt" data-aa="off">OFF</button>
+        <button class="st-opt" data-aa="mild">MILD</button>
+        <button class="st-opt" data-aa="standard">STANDARD</button>
+      </div>
     </div>
     <div class="st-sec">Gyro Fine Aim</div>
     <div class="st-row">
@@ -953,6 +961,7 @@ body.hud-editing .b:active,body.hud-editing #dropCoreBtn:active,body.hud-editing
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="./weapons.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -1281,11 +1290,13 @@ function _clampNum(v, lo, hi, fallback) {
 }
 const ovlSettings = (() => {
   const def = {
-    fov: 60,
+    fov: 78,
+    dynamicCrosshair: true,
     outline: true,
     sensLook: 1.0,
     sensFire: 0.75,
     sensScoped: 0.55,
+    aimAssistMode: IS_TOUCH_DEVICE ? 'mild' : 'off',
     aimAssist: IS_TOUCH_DEVICE,
     gyroMode: 'off',
     gyroSens: 1.0,
@@ -1297,12 +1308,18 @@ const ovlSettings = (() => {
     const raw = JSON.parse(_readLs('ovl_settings', '{}') || '{}');
     if (raw && typeof raw === 'object') {
       const f = Number(raw.fov);
-      if (Number.isFinite(f)) def.fov = Math.max(50, Math.min(70, Math.round(f)));
+      if (Number.isFinite(f)) def.fov = Math.max(65, Math.min(95, Math.round(f)));
+      if (typeof raw.dynamicCrosshair === 'boolean') def.dynamicCrosshair = raw.dynamicCrosshair;
       if (typeof raw.outline === 'boolean') def.outline = raw.outline;
       if (raw.sensLook !== undefined) def.sensLook = Math.round(_clampNum(raw.sensLook, 0.4, 2.5, 1.0) * 100) / 100;
       if (raw.sensFire !== undefined) def.sensFire = Math.round(_clampNum(raw.sensFire, 0.3, 2.0, 0.75) * 100) / 100;
       if (raw.sensScoped !== undefined) def.sensScoped = Math.round(_clampNum(raw.sensScoped, 0.2, 1.8, 0.55) * 100) / 100;
-      if (typeof raw.aimAssist === 'boolean') def.aimAssist = raw.aimAssist;
+      if (raw.aimAssistMode === 'off' || raw.aimAssistMode === 'mild' || raw.aimAssistMode === 'standard') {
+        def.aimAssistMode = raw.aimAssistMode;
+      } else if (typeof raw.aimAssist === 'boolean') {
+        def.aimAssistMode = raw.aimAssist ? 'mild' : 'off';
+      }
+      def.aimAssist = def.aimAssistMode !== 'off';
       if (raw.gyroMode === 'off' || raw.gyroMode === 'ads' || raw.gyroMode === 'on') def.gyroMode = raw.gyroMode;
       if (raw.gyroSens !== undefined) def.gyroSens = Math.round(_clampNum(raw.gyroSens, 0.2, 2.5, 1.0) * 100) / 100;
       if (typeof raw.gyroInvert === 'boolean') def.gyroInvert = raw.gyroInvert;
@@ -1392,6 +1409,7 @@ function loadCrosshair() {
   }
 }
 const CROSSHAIR = loadCrosshair();
+CROSSHAIR.dynamic = !!ovlSettings.dynamicCrosshair;
 let _xhCurSpread = 0, _xhLastSpread = -999, _xhPreviewBg = 'plaster';
 function saveCrosshair() {
   try { _writeLs(CROSSHAIR_LS_KEY, JSON.stringify(CROSSHAIR)); } catch (_) {}
@@ -1596,7 +1614,12 @@ function closeCrosshairEditor() {
   if ($('xhGap')) $('xhGap').oninput = e => { CROSSHAIR.gap = Math.round(_clampNum(e.target.value, 0, 14, 4)); applyCrosshair(); syncCrosshairUi(); };
   if ($('xhOpacity')) $('xhOpacity').oninput = e => { CROSSHAIR.opacity = Math.round(_clampNum(e.target.value, 0.25, 1, 1) * 100) / 100; applyCrosshair(); syncCrosshairUi(); };
   if ($('xhOutline')) $('xhOutline').onclick = () => { CROSSHAIR.outline = !CROSSHAIR.outline; applyCrosshair(); syncCrosshairUi(); };
-  if ($('xhDynamic')) $('xhDynamic').onclick = () => { CROSSHAIR.dynamic = !CROSSHAIR.dynamic; applyCrosshair(); syncCrosshairUi(); };
+  if ($('xhDynamic')) $('xhDynamic').onclick = () => {
+    CROSSHAIR.dynamic = !CROSSHAIR.dynamic;
+    ovlSettings.dynamicCrosshair = CROSSHAIR.dynamic;
+    _saveOvlSettings();
+    applyCrosshair(); syncCrosshairUi(); syncSettingsUi();
+  };
   if ($('xhDot')) $('xhDot').onclick = () => { CROSSHAIR.dot = !CROSSHAIR.dot; applyCrosshair(); syncCrosshairUi(); };
   if ($('xhReset')) $('xhReset').onclick = () => { Object.assign(CROSSHAIR, sanitizeCrosshairCfg(CROSSHAIR_DEFAULT)); applyCrosshair(); syncCrosshairUi(); };
   if ($('xhClose')) $('xhClose').onclick = closeCrosshairEditor;
@@ -2164,6 +2187,7 @@ function syncSettingsUi() {
     sm.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('act', b.dataset.light === activeLightPreset));
     sm.querySelectorAll('[data-gyro]').forEach(b => b.classList.toggle('act', b.dataset.gyro === ovlSettings.gyroMode));
     sm.querySelectorAll('[data-hudpreset]').forEach(b => b.classList.toggle('act', b.dataset.hudpreset === ovlSettings.hudPreset));
+    sm.querySelectorAll('[data-aa]').forEach(b => b.classList.toggle('act', b.dataset.aa === ovlSettings.aimAssistMode));
   }
   const gfh = $('stGfxHint');
   if (gfh) {
@@ -2181,6 +2205,8 @@ function syncSettingsUi() {
       : 'Preset defaults for all touch controls (tap Edit to customize)';
   }
   syncFovReadout();
+  const dx = $('stDynXh');
+  if (dx) { const on = !!(ovlSettings.dynamicCrosshair && CROSSHAIR.dynamic); dx.textContent = on ? 'ON' : 'OFF'; dx.classList.toggle('on', on); }
   const ol = $('stOutline');
   if (ol) { ol.textContent = ovlSettings.outline ? 'ON' : 'OFF'; ol.classList.toggle('on', !!ovlSettings.outline); }
   const ad = $('stAutoDg');
@@ -2198,8 +2224,6 @@ function syncSettingsUi() {
   const ss = $('stSensScoped'), ssv = $('stSensScopedVal');
   if (ss) ss.value = String(ovlSettings.sensScoped);
   if (ssv) ssv.textContent = ovlSettings.sensScoped.toFixed(2) + '×';
-  const aa = $('stAimAssist');
-  if (aa) { aa.textContent = ovlSettings.aimAssist ? 'ON' : 'OFF'; aa.classList.toggle('on', !!ovlSettings.aimAssist); }
   const gs = $('stGyroSens'), gsv = $('stGyroSensVal');
   if (gs) gs.value = String(ovlSettings.gyroSens);
   if (gsv) gsv.textContent = ovlSettings.gyroSens.toFixed(2) + '×';
@@ -2465,10 +2489,19 @@ if ($('settingsModal')) {
   $('settingsModal').querySelectorAll('[data-hudpreset]').forEach(b => {
     b.onclick = () => { if (typeof setHudPreset === 'function') setHudPreset(b.dataset.hudpreset); };
   });
+  $('settingsModal').querySelectorAll('[data-aa]').forEach(b => {
+    b.onclick = () => {
+      const m = b.dataset.aa;
+      ovlSettings.aimAssistMode = (m === 'mild' || m === 'standard') ? m : 'off';
+      ovlSettings.aimAssist = ovlSettings.aimAssistMode !== 'off';
+      _saveOvlSettings();
+      syncSettingsUi();
+    };
+  });
 }
 if ($('stEditHud')) $('stEditHud').onclick = () => { if (typeof openHudEditor === 'function') openHudEditor(true); };
 if ($('stFov')) $('stFov').oninput = e => {
-  const v = Math.max(50, Math.min(70, Math.round(Number(e.target.value) || 60)));
+  const v = Math.max(65, Math.min(95, Math.round(Number(e.target.value) || 78)));
   ovlSettings.fov = v;
   _saveOvlSettings();
   const zoomed = typeof isAdsActive === 'function' ? isAdsActive() : false;
@@ -2476,6 +2509,16 @@ if ($('stFov')) $('stFov').oninput = e => {
     C.fov = v; C.updateProjectionMatrix();
   }
   syncFovReadout();
+};
+if ($('stDynXh')) $('stDynXh').onclick = () => {
+  const next = !(ovlSettings.dynamicCrosshair && CROSSHAIR.dynamic);
+  ovlSettings.dynamicCrosshair = next;
+  CROSSHAIR.dynamic = next;
+  _saveOvlSettings();
+  if (typeof applyCrosshair === 'function') applyCrosshair();
+  if (typeof syncCrosshairUi === 'function') syncCrosshairUi();
+  if (!next) { _xhCurSpread = 0; _xhLastSpread = 0; updateCrosshairSpread($('xhair'), CROSSHAIR, 0); }
+  syncSettingsUi();
 };
 if ($('stOutline')) $('stOutline').onclick = () => {
   ovlSettings.outline = !ovlSettings.outline;
@@ -2501,11 +2544,6 @@ if ($('stSensScoped')) $('stSensScoped').oninput = e => {
   ovlSettings.sensScoped = Math.round(_clampNum(e.target.value, 0.2, 1.8, 0.55) * 100) / 100;
   _saveOvlSettings();
   const v = $('stSensScopedVal'); if (v) v.textContent = ovlSettings.sensScoped.toFixed(2) + '×';
-};
-if ($('stAimAssist')) $('stAimAssist').onclick = () => {
-  ovlSettings.aimAssist = !ovlSettings.aimAssist;
-  _saveOvlSettings();
-  syncSettingsUi();
 };
 if ($('stGyroEnable')) $('stGyroEnable').onclick = () => {
   requestGyroPermission(ovlSettings.gyroMode === 'off' ? 'ads' : ovlSettings.gyroMode);
@@ -3481,7 +3519,7 @@ function frameWoodCrate(x, y, z, w, h, d, battenMat = 'woodBeam') {
   }
 }
 function addSolid(x, y, z, w, h, d, foundation = false, mat = 'stoneBase') { const s = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y1: y - h / 2, y2: y + h / 2, mat }; if (foundation) s.foundation = true; solids.push(s); return s; }
-function addFloor(x, z, w, d, y0, y1 = y0, axis = 'flat') { floors.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, y0, y1, axis }); }
+function addFloor(x, z, w, d, y0, y1 = y0, axis = 'flat', surf = '') { floors.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, y0, y1, axis, surf }); }
 function solidBox(mat, x, y, z, w, h, d, tile = 2.4, ry = 0) {
   B.box(mat, x, y, z, w, h, d, tile, ry);
   if (mat === 'woodCrate' && ry === 0) frameWoodCrate(x, y, z, w, h, d);
@@ -5342,7 +5380,7 @@ function _pushRampWedge(matKey, x, z, w, d, y0, y1, dir) {
   g.dispose();
   const axis = (dir === '+x' || dir === '-x') ? 'x' : 'z';
   const rev = (dir === '-x' || dir === '-z');
-  addFloor(x + w * 0.5, z + d * 0.5, w + 0.14, d + 0.14, rev ? y1 : y0, rev ? y0 : y1, axis);
+  addFloor(x + w * 0.5, z + d * 0.5, w + 0.14, d + 0.14, rev ? y1 : y0, rev ? y0 : y1, axis, mat);
 }
 
 function _addJsonWindow(cx, cy, cz, nx, nz, w = 1.18, h = 1.28, trimMat = 'woodBeam') {
@@ -5455,7 +5493,7 @@ function buildMapFromJson(mapData, opts = {}) {
     const fx = Number(f.x) + fw * 0.5, fz = Number(f.z) + fd * 0.5;
     const fMat = MAT[f.mat] ? f.mat : 'stoneFloor';
     B.box(fMat, fx, fy - fh * 0.5, fz, fw, fh, fd, 3.0);
-    addFloor(fx, fz, fw + 0.08, fd + 0.08, fy);
+    addFloor(fx, fz, fw + 0.08, fd + 0.08, fy, fy, 'flat', fMat);
     if (fy > 0.05 && f.solidBase !== false) {
       B.box('stoneBase', fx, fy * 0.5 - 0.02, fz, fw - 0.02, fy, fd - 0.02, 2.2);
       addSolid(fx, fy * 0.5, fz, fw, fy, fd, true, fMat);
@@ -6806,21 +6844,65 @@ const GUN_GLB_TUNING = {
   operator: { len: 1.16, scale: 1.0, pos: [0.20, -0.192, -0.68], rot: [0,  Math.PI / 2, 0] },
   knife:    { len: 0.32, scale: 1.0, pos: [0.19, -0.200, -0.42], rot: [-0.25, Math.PI / 2 + 0.35, 0.15] }
 };
-// Full Valorant-Style Weapon Armory with Distinct Head / Body / Legs Damage & Credit Costs
-const GUNS = {
-  classic:  { id: 'classic',  slot: 0, n: 'Classic',  cost: 0,    dmg: { head: 78,  body: 26,  legs: 22  }, r: 0.18, m: 12, rl: 1.35, sp: 5.4, snd: 0, col: 0x3dffb8, k: i => [0.016, (i % 2 ? 1 : -1) * 0.004] },
-  sheriff:  { id: 'sheriff',  slot: 0, n: 'Sheriff',  cost: 800,  dmg: { head: 159, body: 55,  legs: 46  }, r: 0.36, m: 6,  rl: 1.75, sp: 5.2, snd: 0, col: 0xffb84d, k: () => [0.036, 0] },
-  spectre:  { id: 'spectre',  slot: 1, n: 'Spectre',  cost: 1600, dmg: { head: 78,  body: 26,  legs: 22  }, r: 0.078,m: 30, rl: 1.85, sp: 5.1, auto: 1, snd: 1, col: 0x38e8ff, k: i => [i < 8 ? 0.009 + i * 0.0008 : 0.003, i < 8 ? 0.001 : (Math.floor((i - 8) / 5) % 2 ? 0.012 : -0.012)] },
-  vandal:   { id: 'vandal',   slot: 1, n: 'Vandal',   cost: 2900, dmg: { head: 160, body: 40,  legs: 34  }, r: 0.102,m: 25, rl: 2.15, sp: 4.85,auto: 1, snd: 1, col: 0xff3b30, k: i => [i < 7 ? 0.013 + i * 0.001 : 0.004, i < 7 ? 0.001 : (Math.floor((i - 7) / 5) % 2 ? 0.015 : -0.015)] },
-  marshal:  { id: 'marshal',  slot: 2, n: 'Marshal',  cost: 950,  dmg: { head: 202, body: 101, legs: 85  }, r: 0.92, m: 5,  rl: 2.1,  sp: 4.7, snd: 2, col: 0xffd24c, k: () => [0.042, 0] },
-  operator: { id: 'operator', slot: 2, n: 'Operator', cost: 4700, dmg: { head: 255, body: 150, legs: 120 }, r: 1.42, m: 5,  rl: 2.9,  sp: 4.15,snd: 2, col: 0x38f2e6, k: () => [0.064, 0] },
-  knife:    { id: 'knife',    slot: 3, n: 'Knife',    cost: 0,    dmg: { head: 100, body: 55,  legs: 45  }, r: 0.44, m: 0,  rl: 0,    sp: 6.0, snd: 3, col: 0xff4d5a, k: () => [0, 0] }
-};
+// Centralized weapon config sourced exclusively from ./weapons.js (window.OVERLOAD_WEAPONS)
+const BASE_MOVE_SPEED = Number(window.OVERLOAD_BASE_MOVE_SPEED) || 6.0;
+const _RAW_WEAPONS = window.OVERLOAD_WEAPONS || {};
+if (!Object.keys(_RAW_WEAPONS).length) {
+  console.error('[OVERLOAD] weapons.js failed to load (window.OVERLOAD_WEAPONS missing)');
+}
+function _buildGunDef(def) {
+  const rc = def.recoil || { pitch: 0.01, yawPattern: [0], maxPitch: 0.06, recoveryRate: 8, burstResetDelay: 0.28 };
+  const legDmg = (def.dmg && (def.dmg.leg != null ? def.dmg.leg : def.dmg.legs)) || 0;
+  return {
+    id: def.id,
+    slot: def.slot,
+    name: def.name,
+    n: def.name,
+    cost: def.cost || 0,
+    mag: def.mag || 0,
+    m: def.mag || 0,
+    reserve: def.reserve || 0,
+    rate: def.rate || 0.1,
+    r: def.rate || 0.1,
+    auto: def.auto ? 1 : 0,
+    reload: def.reload || 0,
+    rl: def.reload || 0,
+    moveSpeedMult: Number.isFinite(def.moveSpeedMult) ? def.moveSpeedMult : 0.9,
+    sp: BASE_MOVE_SPEED * (Number.isFinite(def.moveSpeedMult) ? def.moveSpeedMult : 0.9),
+    baseSpread: Number(def.baseSpread) || 0,
+    moveSpread: Number(def.moveSpread) || 0,
+    jumpSpread: Number(def.jumpSpread) || 0,
+    crouchSpreadMult: Number.isFinite(def.crouchSpreadMult) ? def.crouchSpreadMult : 0.72,
+    adsSpreadMult: Number.isFinite(def.adsSpreadMult) ? def.adsSpreadMult : 1.0,
+    scopeZoom: Number(def.scopeZoom) || 0,
+    recoil: rc,
+    dmg: {
+      head: (def.dmg && def.dmg.head) || 0,
+      body: (def.dmg && def.dmg.body) || 0,
+      leg: legDmg,
+      legs: legDmg
+    },
+    snd: def.snd != null ? def.snd : 1,
+    col: def.col != null ? def.col : 0xffffff,
+    k: i => {
+      const yp = rc.yawPattern && rc.yawPattern.length ? rc.yawPattern : [0];
+      const yawStep = yp[Math.min(Math.max(0, i | 0), yp.length - 1)] || 0;
+      const pitchStep = i < 5 ? (rc.pitch || 0) : (rc.pitch || 0) * 0.45;
+      return [pitchStep, yawStep];
+    }
+  };
+}
+const GUNS = {};
+for (const _wk in _RAW_WEAPONS) {
+  if (Object.prototype.hasOwnProperty.call(_RAW_WEAPONS, _wk)) {
+    GUNS[_wk] = _buildGunDef(_RAW_WEAPONS[_wk]);
+  }
+}
 const W = [
-  Object.assign({}, GUNS.classic,  { a: GUNS.classic.m }),
-  Object.assign({}, GUNS.vandal,   { a: GUNS.vandal.m }),
-  Object.assign({}, GUNS.operator, { a: GUNS.operator.m }),
-  Object.assign({}, GUNS.knife,    { a: 0 })
+  Object.assign({}, GUNS.classic,  { a: GUNS.classic.m,  res: GUNS.classic.reserve }),
+  Object.assign({}, GUNS.vandal,   { a: GUNS.vandal.m,   res: GUNS.vandal.reserve }),
+  Object.assign({}, GUNS.operator, { a: GUNS.operator.m, res: GUNS.operator.reserve }),
+  Object.assign({}, GUNS.knife,    { a: 0,               res: 0 })
 ];
 const EQ_LIST = ['smoke', 'flash', 'concuss', 'grenade'];
 const EQ_DEFS = {
@@ -6890,7 +6972,10 @@ function renderEqStrip() {
 }
 function setSlotWeapon(slotIdx, gunId, unlock = true, ammoOverride = null) {
   const def = GUNS[gunId]; if (!def) return;
-  W[slotIdx] = Object.assign({}, def, { a: ammoOverride != null ? Math.max(0, Math.min(def.m, ammoOverride)) : def.m });
+  W[slotIdx] = Object.assign({}, def, {
+    a: ammoOverride != null ? Math.max(0, Math.min(def.m, ammoOverride)) : def.m,
+    res: def.reserve || 0
+  });
   ownedSlot[slotIdx] = !!unlock;
   if (typeof cur !== 'undefined' && cur === slotIdx && typeof exitAds === 'function') exitAds();
   if (typeof wwOpts !== 'undefined' && wwOpts[slotIdx]) wwOpts[slotIdx].textContent = ownedSlot[slotIdx] ? def.n.toUpperCase() : 'LOCKED';
@@ -7083,7 +7168,31 @@ $('buyModal').onpointerdown = e => { if (e.target === $('buyModal')) { e.prevent
 function addCredits(amt) { credits = Math.max(0, Math.min(9000, credits + amt)); }
 
 let cur = 0, lastGun = 0, cd = 0, re = 0, shot = 0, idle = 9, fire = false, fresh = true;
+let recoilIndex = 0, recoilPitch = 0, recoilYaw = 0, lastShotTime = -99;
 let yaw = 0, pitch = 0, ry = 0, rx = 0, crouch = 0, walkToggle = 0, isLocalNoisy = false, isLocalSilent = false, stepTimer = 0, lastBobHalf = 0, scope = 0, adsBlend = 0, kills = 0, roundKills = 0;
+let _localStepDist = 0, _prevOnGround = true, _prevVy = 0, _localLandFlag = 0, _localJumpFlag = 0;
+function getLiveWeaponSpread(w, horizSpeed, grounded, isCrouch, isScoped, sprayIdx = 0) {
+  if (!w || w.id === 'knife') return 0;
+  const isSniper = (w.id === 'marshal' || w.id === 'operator');
+  const maxSpd = Math.max(1, w.sp || (BASE_MOVE_SPEED * (w.moveSpeedMult || 0.9)));
+  // Instant stop accuracy: <= 0.65 m/s (0.75 m/s for scoped snipers) zeroes moveSpreadFactor cleanly
+  const stopThresh = isSniper ? 0.75 : 0.65;
+  const moveFrac = horizSpeed <= stopThresh ? 0 : Math.min(1.25, (horizSpeed - stopThresh) / Math.max(1, maxSpd - stopThresh));
+  const moveSpreadFactor = moveFrac * (w.moveSpread || 0);
+  const jumpSpreadFactor = grounded ? 0 : (w.jumpSpread || 0);
+  const spraySlope = w.id === 'spectre' ? 0.0020 : (w.id === 'vandal' ? 0.0036 : (w.id === 'sheriff' ? 0.0042 : 0.0018));
+  const sprayFactor = sprayIdx > 0 ? Math.min(0.028, sprayIdx * spraySlope) : 0;
+  const crouchMult = isCrouch ? (w.crouchSpreadMult || 1) : 1;
+  // Snipers are pinpoint ONLY when scoped AND nearly still AND grounded
+  if (isSniper) {
+    if (isScoped && grounded && horizSpeed <= 0.75) {
+      return (w.baseSpread || 0) * (w.adsSpreadMult || 0.01);
+    }
+    return ((w.baseSpread || 0.045) + moveSpreadFactor + jumpSpreadFactor + sprayFactor) * crouchMult;
+  }
+  const adsMult = isScoped ? (w.adsSpreadMult || 1) : 1;
+  return ((w.baseSpread || 0) + moveSpreadFactor + jumpSpreadFactor + sprayFactor) * crouchMult * adsMult;
+}
 let hitFlash = 0, hitZoneLast = 'body', hitPopT = 0, dmgVigT = 0, dmgVigPeak = 0, mFlashT = 0, bob = 0, boardOpen = false, bannerT = 0;
 // Pre-allocated 4-slot Valorant-style directional damage arc pool (zero per-frame DOM or Vector3 allocations)
 const DMG_ARC_MAX = 4;
@@ -7235,26 +7344,65 @@ function getActiveTouchSens() {
   return ovlSettings.sensLook;
 }
 const _aaTmpVec = new T.Vector3();
-const AA_CONE_NDC = 0.11;
-const AA_MIN_MULT = 0.66;
-function getTouchAimAssistScale() {
-  if (!ovlSettings.aimAssist || menu || buyOpen || boardOpen || isAnyModalOpen() || hp <= 0) return 1.0;
-  if (typeof activeActors === 'undefined' || !activeActors.length) return 1.0;
+const _aaBestPos = { x: 0, y: 0, d: 1 };
+function _isAimLineInSmoke(ax, ay, az) {
+  if (typeof smokes === 'undefined' || !smokes.length) return false;
+  const cx = C.position.x, cy = C.position.y, cz = C.position.z;
+  const dx = ax - cx, dy = ay - cy, dz = az - cz;
+  const l2 = dx * dx + dy * dy + dz * dz || 1;
+  for (let i = 0; i < smokes.length; i++) {
+    const sm = smokes[i];
+    if (!sm || !sm.position) continue;
+    const t = Math.max(0, Math.min(1, ((sm.position.x - cx) * dx + (sm.position.y - cy) * dy + (sm.position.z - cz) * dz) / l2));
+    const px = cx + dx * t - sm.position.x, py = cy + dy * t - sm.position.y, pz = cz + dz * t - sm.position.z;
+    if (px * px + py * py + pz * pz < 2.95 * 2.95) return true;
+  }
+  return false;
+}
+function _queryAimAssistTarget() {
+  const mode = ovlSettings.aimAssistMode || (ovlSettings.aimAssist ? 'mild' : 'off');
+  if (mode === 'off' || menu || buyOpen || boardOpen || isAnyModalOpen() || hp <= 0) return null;
+  if (typeof activeActors === 'undefined' || !activeActors.length) return null;
+  const cone = mode === 'standard' ? 0.13 : 0.095;
   C.updateMatrixWorld();
-  let bestD = AA_CONE_NDC;
+  let bestD = cone, bx = 0, by = 0;
   for (let i = 0; i < activeActors.length; i++) {
     const a = activeActors[i];
-    if (!a || a.down || !a.inLOS) continue;
+    // Strictly ignore dead / collapsing / non-LOS actors and teammates
+    if (!a || a.down || (a.fallT && a.fallT > 0) || !a.inLOS) continue;
     if (!isFFA() && a.team === myTeam) continue;
-    _aaTmpVec.set(a.g.position.x, a.g.position.y + 1.35, a.g.position.z).project(C);
+    const ty = a.g.position.y + (a.crouch ? 0.95 : 1.35);
+    _aaTmpVec.set(a.g.position.x, ty, a.g.position.z).project(C);
     if (_aaTmpVec.z < -1 || _aaTmpVec.z > 1) continue;
     const d = Math.hypot(_aaTmpVec.x, _aaTmpVec.y);
-    if (d < bestD) bestD = d;
+    if (d < bestD) {
+      if (_isAimLineInSmoke(a.g.position.x, ty, a.g.position.z)) continue;
+      bestD = d; bx = _aaTmpVec.x; by = _aaTmpVec.y;
+    }
   }
-  if (bestD >= AA_CONE_NDC) return 1.0;
-  const t = bestD / AA_CONE_NDC;
-  const smooth = t * t * (3 - 2 * t);
-  return AA_MIN_MULT + (1.0 - AA_MIN_MULT) * smooth;
+  if (bestD >= cone) return null;
+  _aaBestPos.x = bx; _aaBestPos.y = by; _aaBestPos.d = bestD;
+  return { mode, cone, d: bestD, nx: bx, ny: by };
+}
+function getTouchAimAssistScale() {
+  const t = _queryAimAssistTarget();
+  if (!t) return 1.0;
+  const minMult = t.mode === 'standard' ? 0.56 : 0.72;
+  const u = t.d / t.cone;
+  const smooth = u * u * (3 - 2 * u);
+  return minMult + (1.0 - minMult) * smooth;
+}
+function applyAimAssistMagnet(dxPx, dyPx, isTouch) {
+  const mode = ovlSettings.aimAssistMode || (ovlSettings.aimAssist ? 'mild' : 'off');
+  if (mode === 'off') return;
+  const spdPx = Math.hypot(dxPx, dyPx);
+  // Strictly disabled during fast flicks or when player is completely stationary with zero look input
+  if (spdPx < 0.15 || spdPx > (isTouch ? 24 : 18)) return;
+  const t = _queryAimAssistTarget();
+  if (!t) return;
+  const pull = (mode === 'standard' ? 0.020 : 0.011) * (1 - t.d / t.cone);
+  yaw -= t.nx * pull;
+  pitch = Math.max(-1.4, Math.min(1.4, pitch + t.ny * pull * 0.75));
 }
 
 // Viewmodel group attached to vmCam (second-pass depth-cleared render prevents ALL wall clipping)
@@ -8957,11 +9105,11 @@ function equip(i) {
   }
   const changed = cur !== i;
   if (changed && cur !== 3) lastGun = cur;
-  cur = i; re = 0; cd = 0.26; shot = 0; exitAds(); equipAnim = 1.0; model();
+  cur = i; re = 0; cd = 0.26; shot = 0; recoilIndex = 0; recoilPitch = 0; recoilYaw = 0; rx = 0; ry = 0; exitAds(); equipAnim = 1.0; model();
   if (changed && !menu) { playEquipSound(); if (typeof sendImmediateWeaponSync === 'function') sendImmediateWeaponSync(); }
   $('whLbl').textContent = W[cur].n.toUpperCase();
 }
-function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m) { re = w.rl; exitAds(); playReloadSound(); } }
+function reload() { const w = W[cur]; if (cur < 3 && !re && w.a < w.m && (w.res === undefined || w.res > 0)) { re = w.rl; exitAds(); playReloadSound(); } }
 
 const btn = {}, look = {};
 function button(id, label, iconKey, css, fn, extraCls = '') {
@@ -9079,15 +9227,18 @@ addEventListener('pointerdown', e => {
 });
 R.domElement.addEventListener('lostpointercapture', e => { if (e.pointerId === joyId) { joyId = null; joy.x = 0; joy.y = 0; J.style.display = 'none'; } });
 function turn(dx, dy, s, isTouch = false) {
+  const aaOn = ovlSettings.aimAssistMode && ovlSettings.aimAssistMode !== 'off';
   if (isTouch) {
     const sniperScale = isSniperScopeActive() ? 0.62 : 1.0;
     s *= getActiveTouchSens() * sniperScale;
-    if (ovlSettings.aimAssist) s *= getTouchAimAssistScale();
+    if (aaOn) s *= getTouchAimAssistScale();
   } else {
     s *= isAdsActive() ? (isSniperScopeActive() ? 0.34 : 0.72) : 1;
+    if (aaOn) s *= getTouchAimAssistScale();
   }
   const rxD = dx * s, ryD = dy * s;
   yaw -= rxD; pitch = Math.max(-1.4, Math.min(1.4, pitch - ryD));
+  if (aaOn) applyAimAssistMagnet(dx, dy, isTouch);
   swayX = Math.max(-0.045, Math.min(0.045, swayX + rxD * 0.25));
   swayY = Math.max(-0.035, Math.min(0.035, swayY + ryD * 0.22));
 }
@@ -9945,7 +10096,9 @@ function handleHostMsg(pid, msg) {
       a.tx = dx; a.ty = dy; a.tz = dz; a.tyaw = msg.yaw; a.moving = msg.moving ? 1 : 0;
       a.crouch = msg.crouch ? 1 : 0;
       a.silent = msg.silent !== undefined ? !!msg.silent : !msg.noisy;
-      a.noisy = msg.noisy ? 1 : (!a.silent && a.moving ? 1 : 0);
+      a.noisy = (msg.noisy && !a.silent && !a.crouch) ? 1 : 0;
+      if (msg.jump) { a._netJump = 1; playJumpCue(dx, dy, dz, false, isFFA() || a.team !== myTeam); }
+      if (msg.land > 0) { a._netLand = msg.land; playLandCue(dx, dy, dz, msg.land, false, isFFA() || a.team !== myTeam); }
       a.g.position.set(dx, dy, dz); a.g.rotation.y = msg.yaw + Math.PI;
       if (msg.w && GUNS[msg.w]) {
         a.w = msg.w;
@@ -10112,7 +10265,7 @@ function handleClientMsg(msg) {
     if (msg.gb !== undefined) garageBreached = !!msg.gb;
     if (msg.gc !== undefined) garageCdT = msg.gc;
     for (const row of msg.e) {
-      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE, wE, crouchE] = row;
+      const [id, x, y, z, yawE, hpE, downE, teamE, killsE, blindE, movE, shdE, concE, noisyE, silentE, wE, crouchE, jmpE, lndE] = row;
       if (id === myId) {
         const wasAlive = hp > 0;
         if (hpE < hp || (shdE != null && shdE < shield)) {
@@ -10136,10 +10289,16 @@ function handleClientMsg(msg) {
           const sfy = getFloorY(sx, sz, (Number.isFinite(y) ? y : a.g.position.y) + 0.5);
           const sy = Number.isFinite(y) ? Math.max(sfy - 0.1, Math.min(sfy + 4.5, y)) : sfy;
           a.tx = sx; a.ty = sy; a.tz = sz; a.tyaw = yawE; a.hp = hpE; if (shdE != null) a.shield = shdE;
-          a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE; a.noisy = noisyE ? 1 : 0;
-          a.silent = silentE !== undefined ? !!silentE : !noisyE;
+          a.team = teamE; a.kills = killsE; a.blind = blindE; a.moving = movE;
           if (crouchE !== undefined) a.crouch = crouchE ? 1 : 0;
+          a.silent = silentE !== undefined ? !!silentE : !noisyE;
+          a.noisy = (noisyE && !a.silent && !a.crouch) ? 1 : 0;
           if (concE != null) a.concuss = concE;
+          if (!downE && !a.down) {
+            const isEn = isFFA() || a.team !== myTeam;
+            if (jmpE) playJumpCue(sx, sy, sz, false, isEn);
+            if (lndE > 0) playLandCue(sx, sy, sz, lndE, false, isEn);
+          }
           if (wE && GUNS[wE]) {
             a.w = wE;
             if (a._shownW !== wE) setActorHeldWeapon(a, wE);
@@ -10154,7 +10313,7 @@ function handleClientMsg(msg) {
     }
     renderTopBar();
   } else if (msg.t === 'respawn' && msg.id === myId) {
-    pos.set(msg.x, msg.y, msg.z); yaw = msg.yaw; pitch = 0; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); W.forEach(w => w.a = w.m);
+    pos.set(msg.x, msg.y, msg.z); yaw = msg.yaw; pitch = 0; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
     if (myActor) { myActor.hp = 100; myActor.down = 0; }
     showBanner('RESPAWNED', 'teal', 1.1);
   } else if (msg.t === 'fx') {
@@ -10679,7 +10838,7 @@ function wireAudioCleanup(src, nodes) {
 }
 let ac, sfxGain = null;
 const MAX_GUN_DIST = 46;
-const MAX_STEP_DIST = 19;
+const MAX_STEP_DIST = 24;
 let sfxVol = 1.0, sfxMute = false;
 try {
   const sv = parseFloat(localStorage.getItem('ovl_sfx_vol'));
@@ -10866,7 +11025,25 @@ function connectStereo(node, pan) {
     return null;
   }
 }
-function getFootstepSurface(x, z) {
+function getFootstepSurface(x, z, footY = 99) {
+  if (activeMapMeta && !activeMapMeta.gridBased) {
+    let bestY = -999, bestSurf = '';
+    for (let i = 0; i < floors.length; i++) {
+      const f = floors[i];
+      if (!f.surf) continue;
+      if (x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ) {
+        let y = f.y0;
+        if (f.axis === 'x') y = f.y0 + (f.y1 - f.y0) * Math.max(0, Math.min(1, (x - f.minX) / (f.maxX - f.minX)));
+        else if (f.axis === 'z') y = f.y0 + (f.y1 - f.y0) * Math.max(0, Math.min(1, (z - f.minZ) / (f.maxZ - f.minZ)));
+        if (y <= footY + STEP_H && y > bestY) { bestY = y; bestSurf = f.surf; }
+      }
+    }
+    if (bestSurf === 'grassFloor') return 'grass';
+    if (bestSurf === 'dirtFloor') return 'dirt';
+    if (bestSurf === 'woodFloor' || bestSurf === 'woodBeam' || bestSurf === 'woodCrate') return 'wood';
+    if (bestSurf === 'kingdomMetal' || bestSurf === 'cyanDoor' || bestSurf === 'metal') return 'metal';
+    return 'stone';
+  }
   const gr = Math.floor(z / CS + ROWS / 2), gc = Math.floor(x / CS + COLS / 2);
   const ch = cell(gr, gc);
   const mat = cellFloorMat(ch);
@@ -11186,22 +11363,52 @@ function _getStepNoiseBuf() {
   }
   return _stepNoiseBuf;
 }
-function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false) {
+const MAX_STEP_VOICES = 6;
+let _activeStepVoices = 0;
+const _audCamRight = new T.Vector3();
+const _audToSrc = new T.Vector3();
+function _computeStereoPan(x, y, z) {
+  _audCamRight.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+  const dx = x - C.position.x, dz = z - C.position.z;
+  const hd = Math.hypot(dx, dz) || 1;
+  _audToSrc.set(dx / hd, 0, dz / hd);
+  return Math.max(-0.95, Math.min(0.95, _audToSrc.dot(_audCamRight)));
+}
+function _trackStepVoice(src, nodes) {
+  _activeStepVoices++;
+  let done = false;
+  const release = () => {
+    if (done) return;
+    done = true;
+    _activeStepVoices = Math.max(0, _activeStepVoices - 1);
+    try { src.disconnect(); } catch (_) {}
+    if (nodes) {
+      for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i] && typeof nodes[i].disconnect === 'function') {
+          try { nodes[i].disconnect(); } catch (_) {}
+        }
+      }
+    }
+  };
+  src.onended = release;
+}
+function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false, isEnemy = true) {
   const out = getSfxOut(); if (!out) return;
-  if (isCrouchOrWalk) return; // Silent-walk / crouch suppression
+  if (isCrouchOrWalk) return; // Strict silent-walk / crouch suppression
+  if (_activeStepVoices >= MAX_STEP_VOICES) return; // iOS Safari crackle guard
   let d = 0, att = 1.0, pan = 0, behind = false, occluded = false;
   if (!isLocal) {
     const dx = x - C.position.x, dy = (y - C.position.y) * 0.7, dz = z - C.position.z;
     d = Math.hypot(dx, dy, dz);
     if (d >= MAX_STEP_DIST) return;
-    att = Math.pow(1 - d / MAX_STEP_DIST, 1.85);
-    const hd = Math.hypot(dx, dz) || 1;
-    pan = Math.max(-1, Math.min(1, (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / hd));
+    att = Math.pow(1 - d / MAX_STEP_DIST, 1.65);
+    pan = _computeStereoPan(x, y, z);
     // Rear check: camera looks along (-sin(camYaw), -cos(camYaw))
     behind = (-dx * Math.sin(camYaw) - dz * Math.cos(camYaw)) < 0;
     occluded = isAudioOccluded(x, y + 0.6, z);
   }
-  const vol = (isLocal ? 0.12 : 0.28 * att) * (occluded ? 0.56 : 1.0);
+  const teamMult = isLocal ? 1.0 : (isEnemy ? 1.05 : 0.62);
+  const vol = (isLocal ? 0.12 : 0.30 * att) * teamMult * (occluded ? 0.56 : 1.0);
   if (vol < 0.008) return;
 
   const surfKey = surface || getFootstepSurface(x, z);
@@ -11217,13 +11424,13 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
     if (occluded || behind) {
       lpf = ac.createBiquadFilter();
       lpf.type = 'lowpass';
-      lpf.frequency.value = occluded ? Math.max(460, 1220 - d * 24) : 1850;
+      lpf.frequency.value = occluded ? 1100 : 1850;
       src.connect(lpf).connect(g);
     } else {
       src.connect(g);
     }
     const pn = connectStereo(g, pan);
-    wireAudioCleanup(src, [lpf, g, pn]);
+    _trackStepVoice(src, [lpf, g, pn]);
     src.start(t0);
     return;
   }
@@ -11239,7 +11446,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
   if (occluded) {
     occLpf = ac.createBiquadFilter();
     occLpf.type = 'lowpass';
-    occLpf.frequency.value = Math.max(460, 1220 - d * 24);
+    occLpf.frequency.value = 1100;
     occLpf.connect(master);
     target = occLpf;
   }
@@ -11263,7 +11470,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.08);
     } else if (isWood) {
-      // Crisp tap component for wood / indoor floor knock
+      // Warm thump / knock for wood floors
       f.type = 'bandpass';
       f.frequency.value = (820 + Math.random() * 220) * rearMul;
       f.Q.value = 1.6;
@@ -11273,7 +11480,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.05);
     } else if (isMetal) {
-      // Sharp metallic clink tap
+      // Faint metallic clank
       f.type = 'bandpass';
       f.frequency.value = (2100 + Math.random() * 480) * rearMul;
       f.Q.value = 3.2;
@@ -11283,7 +11490,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       wireAudioCleanup(src, [f, g]);
       src.start(t0); src.stop(t0 + 0.06);
     } else {
-      // Crisp stone tap
+      // Crisp stone / plaster tap
       f.type = 'bandpass';
       f.frequency.value = (1180 + Math.random() * 340) * rearMul;
       f.Q.value = 2.1;
@@ -11294,7 +11501,7 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
       src.start(t0); src.stop(t0 + 0.048);
     }
   }
-  // Low impact body / hollow knock oscillator
+  // Low impact body / hollow knock oscillator (single voice-tracked handle)
   const o = ac.createOscillator(), og = ac.createGain();
   if (isWood) {
     o.type = 'triangle';
@@ -11316,16 +11523,78 @@ function playFootstep(x, y, z, surface, isLocal = false, isCrouchOrWalk = false)
     og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
   }
   o.connect(og).connect(target);
-  wireAudioCleanup(o, [og, occLpf, master, masterPan]);
+  _trackStepVoice(o, [og, occLpf, master, masterPan]);
   o.start(t0); o.stop(t0 + 0.068);
+}
+function playJumpCue(x, y, z, isLocal = false, isEnemy = true) {
+  const out = getSfxOut(); if (!out || _activeStepVoices >= MAX_STEP_VOICES) return;
+  let att = 1.0, pan = 0, occluded = false;
+  if (!isLocal) {
+    const dx = x - C.position.x, dy = (y - C.position.y) * 0.7, dz = z - C.position.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d >= MAX_STEP_DIST) return;
+    att = Math.pow(1 - d / MAX_STEP_DIST, 1.65);
+    pan = _computeStereoPan(x, y, z);
+    occluded = isAudioOccluded(x, y + 0.6, z);
+  }
+  const vol = (isLocal ? 0.08 : 0.18 * att) * (isLocal ? 1.0 : (isEnemy ? 1.05 : 0.62)) * (occluded ? 0.56 : 1.0);
+  if (vol < 0.008) return;
+  const buf = _getStepNoiseBuf(); if (!buf) return;
+  const t0 = ac.currentTime;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = occluded ? 620 : 920; f.Q.value = 1.2;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.065);
+  src.connect(f).connect(g);
+  const pn = connectStereo(g, pan);
+  _trackStepVoice(src, [f, g, pn]);
+  src.start(t0); src.stop(t0 + 0.07);
+}
+function playLandCue(x, y, z, impactSpeed = 5.5, isLocal = false, isEnemy = true) {
+  const out = getSfxOut(); if (!out || _activeStepVoices >= MAX_STEP_VOICES) return;
+  let att = 1.0, pan = 0, occluded = false;
+  if (!isLocal) {
+    const dx = x - C.position.x, dy = (y - C.position.y) * 0.7, dz = z - C.position.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d >= MAX_STEP_DIST) return;
+    att = Math.pow(1 - d / MAX_STEP_DIST, 1.6);
+    pan = _computeStereoPan(x, y, z);
+    occluded = isAudioOccluded(x, y + 0.6, z);
+  }
+  const scale = Math.max(0.55, Math.min(1.65, Math.abs(impactSpeed) / 6.0));
+  const vol = (isLocal ? 0.14 : 0.30 * att) * scale * (isLocal ? 1.0 : (isEnemy ? 1.05 : 0.62)) * (occluded ? 0.56 : 1.0);
+  if (vol < 0.008) return;
+  const t0 = ac.currentTime;
+  const master = ac.createGain(); master.gain.setValueAtTime(1.0, t0);
+  let target = master, lpf = null;
+  if (occluded) { lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 1100; lpf.connect(master); target = lpf; }
+  const pn = connectStereo(master, pan);
+  const buf = _getStepNoiseBuf();
+  if (buf) {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = occluded ? 680 : 1200;
+    g.gain.setValueAtTime(vol * 0.75, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09);
+    src.connect(f).connect(g).connect(target); wireAudioCleanup(src, [f, g]);
+    src.start(t0); src.stop(t0 + 0.095);
+  }
+  const o = ac.createOscillator(), og = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(118 + Math.min(40, scale * 15), t0);
+  o.frequency.exponentialRampToValueAtTime(40, t0 + 0.09);
+  og.gain.setValueAtTime(vol * 0.75, t0);
+  og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.10);
+  o.connect(og).connect(target);
+  _trackStepVoice(o, [og, lpf, master, pn]);
+  o.start(t0); o.stop(t0 + 0.11);
 }
 function tickActorFootstep(a) {
   const stepIdx = Math.floor(a.stride / Math.PI);
   if (a._lastStepIdx === undefined) { a._lastStepIdx = stepIdx; return; }
   if (stepIdx !== a._lastStepIdx) {
     a._lastStepIdx = stepIdx;
-    if (!a.down && !a.silent && (a.noisy || a.moving)) {
-      playFootstep(a.g.position.x, a.g.position.y, a.g.position.z, getFootstepSurface(a.g.position.x, a.g.position.z), false, !!a.silent);
+    // Strict silence if actor is crouching or silent-walking
+    if (!a.down && !a.silent && !a.crouch && a.noisy) {
+      const isEn = isFFA() || a.team !== myTeam;
+      playFootstep(a.g.position.x, a.g.position.y, a.g.position.z, getFootstepSurface(a.g.position.x, a.g.position.z), false, false, isEn);
     }
   }
 }
@@ -12927,7 +13196,7 @@ function startRoundHost(skipBroadcast = false) {
   if (m.ffa) unlockAllForDM();
   else if (n === 0 || n === 3) resetLoadoutForNewHalf();
   else if (wasDead) resetLoadoutOnDeath();
-  W.forEach(w => w.a = w.m);
+  W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
   cancelWall(); clearFxPools(); updateFields();
   used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; specIdx = 0; feed.length = 0; renderFeed();
@@ -12994,7 +13263,7 @@ function startRoundHost(skipBroadcast = false) {
     const coreNote = (attack && coreCarrierId === myId) ? ' · YOU HAVE THE CORE' : '';
     showBanner((n === 3 ? 'SIDE SWAP (¤800) · ' : '') + '30s BUY PHASE · ' + (attack ? 'ATTACK' : 'DEFEND') + coreNote, coreNote ? 'gold' : 'teal', 3.4);
   }
-  vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = 0;
+  vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = recoilPitch = recoilYaw = 0; recoilIndex = shot = 0; _localStepDist = 1.15;
   if (myActor) { myActor.hp = 100; myActor.down = 0; }
   renderTopBar();
   if (!skipBroadcast && NET.role === 'host') netBroadcast({ t: 'round', score, attackTeam, spawns, weapons, dm: m.ffa, coreCarrierId });
@@ -13015,7 +13284,7 @@ function applyClientRound(msg) {
   if (m.ffa) unlockAllForDM();
   else if (n === 0 || n === 3) resetLoadoutForNewHalf();
   else if (wasDead) resetLoadoutOnDeath();
-  W.forEach(w => w.a = w.m);
+  W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
   if (myActor) { myActor.hp = 100; myActor.shield = shield; myActor.down = 0; }
   cancelWall(); clearFxPools();
   used = [0, 0]; dashT = scanT = 0; flashOvT = 0; concussT = 0; shakeT = 0; specBot = null; feed.length = 0; renderFeed();
@@ -13023,7 +13292,7 @@ function applyClientRound(msg) {
   sites.forEach(s => s[3].visible = false);
   SITE_ZONES.forEach(z0 => { if (z0.grp) z0.grp.visible = !m.ffa; });
   if (msg.spawns && msg.spawns[myId]) { const [sx, sy, sz, syaw] = msg.spawns[myId]; pos.set(sx, sy, sz); yaw = syaw; }
-  vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = 0;
+  vel.set(0, 0); vy = 0; onGround = true; pitch = rx = ry = recoilPitch = recoilYaw = 0; recoilIndex = shot = 0; _localStepDist = 1.15;
   activeActors.forEach(a => {
     const sp = msg.spawns && msg.spawns[a.id];
     if (sp) { a.g.position.set(sp[0], sp[1], sp[2]); a.tx = sp[0]; a.ty = sp[1]; a.tz = sp[2]; a.tyaw = sp[3]; a.g.rotation.y = sp[3] + Math.PI; }
@@ -13235,10 +13504,9 @@ function shoot() {
 
     let err = 0;
     if (cur < 3) {
-      const runMult = w.id === 'spectre' ? 0.55 : 1.0;
-      err = speed > 1.8 ? (0.025 + speed * 0.0055) * runMult : crouch ? 0.0008 : 0.002;
-      if (sniperW && !isSniperScopeActive()) err += (w.id === 'marshal' ? 0.015 : 0.055);
-      else if (rifleAds) err *= 0.82;
+      const isLow = !!(crouch || keys.KeyC);
+      const isScoped = sniperW ? isSniperScopeActive() : rifleAds;
+      err = getLiveWeaponSpread(w, speed, onGround, isLow, isScoped, recoilIndex);
     }
     V1.set((Math.random() - 0.5) * err * 2, (Math.random() - 0.5) * err * 2, -1).normalize().applyQuaternion(C.quaternion);
     const maxD = cur < 3 ? 110 : 2.6;
@@ -13325,9 +13593,17 @@ function shoot() {
       else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
       else if (hitGLock) damageDoorLockHost(dmgOut);
     }
-    const k = w.k(shot++);
-    const recAdsMult = isRifleAdsActive() ? 0.85 : 1;
-    rx += k[0] * (crouch ? 0.7 : 1) * recAdsMult; ry += k[1] * recAdsMult;
+    const rc = w.recoil || { pitch: 0.01, yawPattern: [0], maxPitch: 0.08 };
+    const k = w.k(recoilIndex);
+    const recAdsMult = isRifleAdsActive() ? 0.82 : 1.0;
+    const recCrouchMult = (crouch || keys.KeyC) ? 0.78 : 1.0;
+    const maxP = (rc.maxPitch || 0.09) * recCrouchMult;
+    recoilPitch = Math.min(maxP, recoilPitch + k[0] * recCrouchMult * recAdsMult);
+    recoilYaw = Math.max(-0.06, Math.min(0.06, recoilYaw + k[1] * recCrouchMult * recAdsMult));
+    rx = recoilPitch; ry = recoilYaw;
+    recoilIndex++;
+    shot = recoilIndex;
+    lastShotTime = time;
     if (getAdsMode(w.id) === 'sniper') exitAds();
   } catch (err) {
     if (_shootErrCount < 10) {
@@ -13882,7 +14158,8 @@ function step(dt) {
     NET.inT -= dt;
     if (NET.inT <= 0) {
       NET.inT = 0.062;
-      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch: (crouch || keys.KeyC) ? 1 : 0, cur, w: (W[cur] && W[cur].id) || 'classic', moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent }, true);
+      netSendHost({ t: 'in', x: pos.x, y: pos.y, z: pos.z, yaw, pitch, crouch: (crouch || keys.KeyC) ? 1 : 0, cur, w: (W[cur] && W[cur].id) || 'classic', moving: vel.length() > 0.4 ? 1 : 0, noisy: isLocalNoisy ? 1 : 0, silent: !!isLocalSilent, jump: _localJumpFlag ? 1 : 0, land: _localLandFlag > 0 ? +_localLandFlag.toFixed(1) : 0 }, true);
+      _localJumpFlag = 0; _localLandFlag = 0;
     }
     NET.pingT -= dt;
     if (NET.pingT <= 0) { NET.pingT = 2.5; netSendHost({ t: 'ping' }); }
@@ -13927,7 +14204,7 @@ function step(dt) {
           myRespawnT -= dt;
           if (myRespawnT <= 0) {
             const sp = pickFarthestDMSpawn(myId), sy = getFloorY(sp[0], sp[1], 99);
-            pos.set(sp[0], sy, sp[1]); yaw = Math.random() * Math.PI * 2; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); W.forEach(w => w.a = w.m);
+            pos.set(sp[0], sy, sp[1]); yaw = Math.random() * Math.PI * 2; hp = 100; dmgVigT = 0; dmgVigPeak = 0; const dv = $('dmgVig'); if (dv) dv.style.opacity = '0'; clearDmgArcs(); W.forEach(w => { w.a = w.m; w.res = w.reserve || 0; });
             if (myActor) { myActor.hp = 100; myActor.down = 0; }
             showBanner('RESPAWNED', 'teal', 1.0);
           }
@@ -14163,9 +14440,11 @@ function step(dt) {
       NET.snapT -= dt;
       if (NET.snapT <= 0) {
         NET.snapT = 0.066;
-        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0, (W[cur] && W[cur].id) || 'classic', (crouch || keys.KeyC) ? 1 : 0]];
+        const ents = [[myId, +pos.x.toFixed(2), +pos.y.toFixed(2), +pos.z.toFixed(2), +yaw.toFixed(2), hp, hp <= 0 ? 1 : 0, myTeam, kills, 0, vel.length() > 0.4 ? 1 : 0, shield, concussT > 0 ? 1 : 0, isLocalNoisy ? 1 : 0, isLocalSilent ? 1 : 0, (W[cur] && W[cur].id) || 'classic', (crouch || keys.KeyC) ? 1 : 0, _localJumpFlag ? 1 : 0, _localLandFlag > 0 ? +_localLandFlag.toFixed(1) : 0]];
+        _localJumpFlag = 0; _localLandFlag = 0;
         for (const a of activeActors) {
-          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0, a.w || a.gunId || 'classic', a.crouch ? 1 : 0]);
+          ents.push([a.id, +a.g.position.x.toFixed(2), +a.g.position.y.toFixed(2), +a.g.position.z.toFixed(2), +(a.g.rotation.y - Math.PI).toFixed(2), a.hp, a.down, a.team, a.kills, a.blind > 0 ? 1 : 0, a.moving ? 1 : 0, a.shield || 0, a.concuss > 0 ? 1 : 0, a.noisy ? 1 : 0, a.silent ? 1 : 0, a.w || a.gunId || 'classic', a.crouch ? 1 : 0, a._netJump ? 1 : 0, a._netLand > 0 ? +a._netLand.toFixed(1) : 0]);
+          a._netJump = 0; a._netLand = 0;
         }
         netBroadcast({
           t: 'snap', clock: +clock.toFixed(1), wait: +wait.toFixed(1), over: +over.toFixed(1), score,
@@ -14293,16 +14572,25 @@ function simulateFixed(dt) {
   const joyWalk = (joyId !== null && len >= 0.12 && len < 0.55);
   const silentWalk = !!(walkToggle || keys.ShiftLeft || joyWalk);
   const adsSpdMult = isSniperScopeActive() ? 0.42 : (isRifleAdsActive() ? 0.72 : 1);
-  const sp = W[cur].sp * (low ? 0.46 : silentWalk ? 0.56 : adsSpdMult) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || isAnyModalOpen() || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
+  const wMaxSpd = BASE_MOVE_SPEED * (Number.isFinite(W[cur].moveSpeedMult) ? W[cur].moveSpeedMult : 0.9);
+  const sp = wMaxSpd * (low ? 0.48 : silentWalk ? 0.56 : adsSpdMult) * (concussT > 0 ? 0.6 : 1) * (slowT > 0 ? 0.5 : 1) * (buyOpen || isAnyModalOpen() || useId !== null || keys.KeyE || hp <= 0 ? 0 : 1);
   const tx = (mx * Math.cos(yaw) + mz * Math.sin(yaw)) * sp, tz = (mz * Math.cos(yaw) - mx * Math.sin(yaw)) * sp;
-  const a = (tx * vel.x + tz * vel.y < 0 ? 64 : 38) * dt, dx = tx - vel.x, dz = tz - vel.y, dl = Math.hypot(dx, dz);
+  // Snappy ~0.10 s start/stop & crisp counter-strafe reversal (zero ice-skating)
+  const wantStop = (mx === 0 && mz === 0) || sp <= 0.01;
+  const reversing = !wantStop && (tx * vel.x + tz * vel.y < -0.05);
+  const accelBase = Math.max(54, wMaxSpd * 10.5);
+  const stopRate = Math.max(62, wMaxSpd * 11.2);
+  const revRate = Math.max(96, wMaxSpd * 16.0);
+  const a = (reversing ? revRate : (wantStop ? stopRate : accelBase)) * dt;
+  const dx = tx - vel.x, dz = tz - vel.y, dl = Math.hypot(dx, dz);
   if (dl <= a) vel.set(tx, tz); else { vel.x += dx / dl * a; vel.y += dz / dl * a; }
   if (dashT > 0 && hp > 0) { dashT -= dt; vel.set(dash[0] * 22, dash[1] * 22); if (dashT <= 0) vel.set(0, 0); }
 
   const moveSpdNow = vel.length();
   isLocalSilent = !!(low || silentWalk);
-  isLocalNoisy = (hp > 0 && onGround && !isLocalSilent && moveSpdNow > 3.2);
+  isLocalNoisy = (hp > 0 && onGround && !isLocalSilent && moveSpdNow > (wMaxSpd * 0.58));
 
+  const prevX = pos.x, prevZ = pos.z;
   if (hp > 0) {
     let mdx = vel.x * dt, mdz = vel.y * dt;
     let nx = pos.x + mdx, nz = pos.z + mdz;
@@ -14316,16 +14604,50 @@ function simulateFixed(dt) {
     }
     const [mxOut, mzOut] = movePlayerSwept(pos.x, pos.z, pos.y, mdx, mdz);
     pos.x = mxOut; pos.z = mzOut;
-    if (jumpQ && onGround) { vy = 6.2; onGround = false; }
+    if (jumpQ && onGround) {
+      vy = 6.2; onGround = false; _localJumpFlag = 1;
+      playJumpCue(pos.x, pos.y, pos.z, true, true);
+    }
     jumpQ = false;
+    _prevOnGround = onGround; _prevVy = vy;
     vy -= 15.5 * dt; pos.y += vy * dt;
     const fy = getFloorY(pos.x, pos.z, pos.y);
-    if (pos.y <= fy) { if (!onGround && vy < -3.5) landDip = -0.14; pos.y = fy; vy = 0; onGround = true; }
+    if (pos.y <= fy) {
+      if (!_prevOnGround && _prevVy < -2.2) {
+        if (_prevVy < -3.5) landDip = Math.max(-0.22, -0.09 - Math.abs(_prevVy) * 0.012);
+        _localLandFlag = Math.abs(_prevVy);
+        playLandCue(pos.x, pos.y, pos.z, Math.abs(_prevVy), true, true);
+      }
+      pos.y = fy; vy = 0; onGround = true;
+    }
   } else jumpQ = false;
 
   cd -= dt; idle += dt;
-  if (re) { re -= dt; if (re <= 0) { re = 0; W[cur].a = W[cur].m; } }
-  if (idle > 0.28) { shot = 0; const f = Math.exp(-8 * dt); rx *= f; ry *= f; }
+  if (re) {
+    re -= dt;
+    if (re <= 0) {
+      re = 0;
+      const wNow = W[cur];
+      if (wNow.res === undefined) {
+        wNow.a = wNow.m;
+      } else {
+        const need = Math.max(0, wNow.m - wNow.a);
+        const take = Math.min(need, wNow.res);
+        wNow.a += take;
+        wNow.res -= take;
+      }
+    }
+  }
+  const rcNow = W[cur].recoil || { recoveryRate: 8, burstResetDelay: 0.28 };
+  const sinceShot = time - lastShotTime;
+  if (sinceShot >= (rcNow.burstResetDelay || 0.28)) {
+    const f = Math.exp(-(rcNow.recoveryRate || 8) * dt);
+    recoilPitch *= f; recoilYaw *= f;
+    if (Math.abs(recoilPitch) < 0.0003) recoilPitch = 0;
+    if (Math.abs(recoilYaw) < 0.0003) recoilYaw = 0;
+    rx = recoilPitch; ry = recoilYaw;
+    if (recoilIndex > 0) { recoilIndex = 0; shot = 0; }
+  }
 
   landDip *= Math.exp(-12 * dt);
   const targetRoll = hp > 0 ? (-mx * 0.018) : 0;
@@ -14343,12 +14665,22 @@ function simulateFixed(dt) {
   const spd = hp > 0 ? vel.length() : (sb && !sb.sees ? 3.2 : 0);
   if (spd > 0.4 && onGround) {
     bob += dt * spd * 2.15;
-    const bobHalf = Math.floor(bob / Math.PI);
-    if (bobHalf !== lastBobHalf) {
-      lastBobHalf = bobHalf;
-      if (isLocalNoisy) playFootstep(pos.x, pos.y, pos.z, getFootstepSurface(pos.x, pos.z), true, isLocalSilent);
+    if (hp > 0) {
+      const movedD = Math.hypot(pos.x - prevX, pos.z - prevZ);
+      if (isLocalNoisy) {
+        _localStepDist += movedD;
+        if (_localStepDist >= 1.85) {
+          _localStepDist -= 1.85;
+          playFootstep(pos.x, pos.y, pos.z, getFootstepSurface(pos.x, pos.z, pos.y), true, false, true);
+        }
+      } else {
+        _localStepDist = 0.85; // Silent walk/crouch never triggers steps
+      }
     }
-  } else lastBobHalf = Math.floor(bob / Math.PI);
+  } else {
+    lastBobHalf = Math.floor(bob / Math.PI);
+    if (spd <= 0.4) _localStepDist = 1.15;
+  }
   swayX *= Math.exp(-12 * dt); swayY *= Math.exp(-12 * dt);
   if (equipAnim > 0) equipAnim = Math.max(0, equipAnim - dt * 4.2);
   if (knifeSlashT > 0) knifeSlashT = Math.max(0, knifeSlashT - dt * 4.2);
@@ -14461,11 +14793,12 @@ function loop(now) {
     const baseFov = ovlSettings.fov;
     const sniperZoom = isSniperScopeActive();
     const rifleZoom = isRifleAdsActive();
+    const wz = Number(W[cur].scopeZoom) || 0;
     const targetFov = sniperZoom
-      ? (W[cur].id === 'operator' ? 20 : 22)
+      ? (wz > 1 ? wz : (W[cur].id === 'operator' ? 20 : 22))
       : rifleZoom
-        ? Math.max(38, baseFov * 0.74)
-        : (dashT > 0 ? Math.min(82, baseFov + 8) : baseFov);
+        ? Math.max(42, baseFov * (wz > 0 && wz <= 1 ? wz : 0.74))
+        : (dashT > 0 ? Math.min(102, baseFov + 8) : baseFov);
     if (Math.abs(C.fov - targetFov) > 0.1) { C.fov += (targetFov - C.fov) * (1 - Math.exp(-16 * rawDt)); C.updateProjectionMatrix(); }
     adsBlend += ((rifleZoom ? 1 : 0) - adsBlend) * (1 - Math.exp(-15 * rawDt));
     if (Math.abs(adsBlend) < 0.002) adsBlend = 0;
@@ -14555,10 +14888,16 @@ function loop(now) {
     }
 
     setHudMode(hp > 0);
-    if (CROSSHAIR.dynamic) {
-      const targetSpread = Math.min(14, spd * 1.45 + recoilKickZ * 90) * (1 - adsBlend * 0.28);
-      _xhCurSpread += (targetSpread - _xhCurSpread) * Math.min(1, rawDt * 18);
-      if (Math.abs(_xhCurSpread - _xhLastSpread) > 0.15) {
+    if (ovlSettings.dynamicCrosshair && CROSSHAIR.dynamic) {
+      const liveSpr = (hp > 0 && cur < 3)
+        ? getLiveWeaponSpread(W[cur], spd, onGround, !!low, isAdsActive(), recoilIndex)
+        : 0;
+      // Scale angular spread into crisp crosshair pixels; snap tight fast when stopped (<= 0.65 m/s)
+      const targetSpread = Math.min(20, liveSpr * 210 + recoilKickZ * 55);
+      const snapRate = targetSpread < _xhCurSpread ? 28 : 20;
+      _xhCurSpread += (targetSpread - _xhCurSpread) * (1 - Math.exp(-snapRate * rawDt));
+      if (_xhCurSpread < 0.12) _xhCurSpread = 0;
+      if (Math.abs(_xhCurSpread - _xhLastSpread) > 0.10) {
         _xhLastSpread = _xhCurSpread;
         updateCrosshairSpread($('xhair'), CROSSHAIR, _xhCurSpread);
       }
@@ -14583,7 +14922,7 @@ function loop(now) {
     $('credHud').style.display = isFFA() ? 'none' : 'inline';
     $('credHud').textContent = '¤' + credits;
     $('amCur').textContent = cur === 3 ? '—' : re ? 'RLD' : W[cur].a;
-    $('amMax').textContent = cur === 3 ? 'KNIFE' : `/ ${W[cur].m}`;
+    $('amMax').textContent = cur === 3 ? 'KNIFE' : `/ ${W[cur].res !== undefined ? W[cur].res : W[cur].m}`;
 
     updateSmokeCloudBillboards();
     // Zero wall-clipping dual-pass render (accurate R.info totals via autoReset = false)

@@ -2130,7 +2130,6 @@ function addHavenLights() {
   addEmergStrip(wx(17.5), 4.95, wz(14.0), 2.8, 0.09, 0.18, true);  // B Site north strip
   addEmergStrip(wx(17.5), 4.95, wz(17.6), 2.6, 0.09, 0.18, false); // B Site south strip
 }
-addHavenLights();
 
 function computeHFovDeg(vFovDeg, aspect) {
   const a = (Number.isFinite(aspect) && aspect > 0.1) ? aspect : ((typeof C !== 'undefined' && C.aspect > 0.1) ? C.aspect : (innerWidth / Math.max(1, innerHeight)));
@@ -3175,14 +3174,21 @@ class GeoBatcher {
     if (m4) g.applyMatrix4(m4);
     const b = this._get(k), p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array;
     const c = g.attributes.color ? g.attributes.color.array : null;
-    for (let i = 0; i < p.length; i++) {
-      b.pos.push(p[i]); b.nor.push(n[i]);
-      b.col.push(c ? c[i] : 1.0);
+    for (let i = 0; i < p.length; i += 3) {
+      if (!Number.isFinite(p[i]) || !Number.isFinite(p[i + 1]) || !Number.isFinite(p[i + 2])) { g.dispose(); return; }
     }
-    for (let i = 0; i < u.length; i++) b.uv.push(u[i]);
+    for (let i = 0; i < p.length; i++) {
+      b.pos.push(p[i]);
+      b.nor.push(Number.isFinite(n[i]) ? n[i] : (i % 3 === 1 ? 1.0 : 0.0));
+      b.col.push(c && Number.isFinite(c[i]) ? c[i] : 1.0);
+    }
+    for (let i = 0; i < u.length; i++) b.uv.push(Number.isFinite(u[i]) ? u[i] : 0.0);
     g.dispose();
   }
   box(k, x, y, z, w, h, d, tile = 2.4, ry = 0, rx = 0, rz = 0) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) ||
+        !Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(d) ||
+        !Number.isFinite(tile) || tile === 0 || w <= 0 || h <= 0 || d <= 0) return;
     const geo = new T.BoxGeometry(w, h, d).toNonIndexed();
     const uv = geo.attributes.uv, posAttr = geo.attributes.position, norAttr = geo.attributes.normal;
     const scales = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
@@ -3397,6 +3403,12 @@ class GeoBatcher {
       if (mat && mat.vertexColors) {
         this._bakeWorldAO(k, b, cellSolidMaxY);
         g.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
+      }
+      g.computeBoundingSphere();
+      if (!g.boundingSphere || !Number.isFinite(g.boundingSphere.radius) || g.boundingSphere.radius <= 0) {
+        console.warn('[GeoBatcher] Skipping invalid bucket mesh:', k, g.boundingSphere);
+        g.dispose();
+        continue;
       }
       const m = new T.Mesh(g, mat);
       m.castShadow = !noShad.has(k);
@@ -5359,6 +5371,7 @@ function buildHavenMap(opts = {}) {
   _buildHavenWindows();
   _buildHavenGarageAndMid();
   _buildHavenLandmarksAndBatch();
+  _buildHavenTuftsLanternsAndFlush();
   buildPassA(null);
   buildInstancedGrass(null, 'alpine');
   _spawnBarriers(HAVEN_BARRIERS);
@@ -13043,115 +13056,132 @@ function applyHostDamage(shooter, targetId, dmg, weapName, zone, impactPt) {
   }
 }
 
+let _shootErrCount = 0;
 function shoot() {
-  const w = W[cur], speed = vel.length(), sniperW = getAdsMode(w.id) === 'sniper', rifleAds = isRifleAdsActive();
+  const w = W[cur];
+  if (!w) return;
+  const speed = vel.length(), sniperW = getAdsMode(w.id) === 'sniper', rifleAds = isRifleAdsActive();
   if (cur < 3) {
     if (!w.a) { reload(); return; }
     w.a--;
-    triggerMuzzleFlash(w.id);
-    ejectShellCasing(w.id);
-    recoilKickZ = sniperW ? 0.125 : (rifleAds ? 0.044 : 0.062);
-    recoilKickRot = sniperW ? 0.145 : (rifleAds ? 0.046 : 0.060);
-    recoilKickRoll = (Math.random() - 0.5) * (sniperW ? 0.055 : (rifleAds ? 0.020 : 0.036));
   }
-  else { knifeSlashT = 1.0; }
-  playGunshot3D(w.id, pos.x, pos.y + 1.4, pos.z, true, shot + 1);
-
-  let err = 0;
-  if (cur < 3) {
-    const runMult = w.id === 'spectre' ? 0.55 : 1.0;
-    err = speed > 1.8 ? (0.025 + speed * 0.0055) * runMult : crouch ? 0.0008 : 0.002;
-    if (sniperW && !isSniperScopeActive()) err += (w.id === 'marshal' ? 0.015 : 0.055);
-    else if (rifleAds) err *= 0.82;
-  }
-  V1.set((Math.random() - 0.5) * err * 2, (Math.random() - 0.5) * err * 2, -1).normalize().applyQuaternion(C.quaternion);
-  const maxD = cur < 3 ? 110 : 2.6;
-  const envDist = raycastEnv(C.position.x, C.position.y, C.position.z, V1.x, V1.y, V1.z, maxD, false, true);
-  const envNx = _lastEnvHit.nx, envNy = _lastEnvHit.ny, envNz = _lastEnvHit.nz;
-  const envSurf = _lastEnvHit.surf, envNoDecal = _lastEnvHit.noDecal;
-
-  ray.set(C.position, V1); ray.far = envDist >= 0 ? envDist : maxD;
-  const hitList = [];
-  for (const a of activeActors) {
-    if (a.down) continue;
-    if (!isFFA() && a.team === myTeam) continue;
-    a.g.updateMatrixWorld(true); hitList.push(a.parts[0], a.parts[1], a.parts[2]);
-  }
-  if (!isFFA()) {
-    for (const dp of deployables) {
-      if (!dp.active || !dp.hitMesh || dp.team === myTeam) continue;
-      dp.g.updateMatrixWorld(true); hitList.push(dp.hitMesh);
+  // Set fire cooldown & idle IMMEDIATELY before raycast/VFX so no mid-shot error can ever leave cd <= 0
+  cd = Math.max(0.05, Number(w.r) || 0.1) * (concussT > 0 ? 1.82 : 1);
+  idle = 0;
+  try {
+    if (cur < 3) {
+      triggerMuzzleFlash(w.id);
+      ejectShellCasing(w.id);
+      recoilKickZ = sniperW ? 0.125 : (rifleAds ? 0.044 : 0.062);
+      recoilKickRot = sniperW ? 0.145 : (rifleAds ? 0.046 : 0.060);
+      recoilKickRoll = (Math.random() - 0.5) * (sniperW ? 0.055 : (rifleAds ? 0.020 : 0.036));
+    } else {
+      knifeSlashT = 1.0;
     }
-  }
-  if (!blackoutUsed && blackoutT <= 0 && relayHP > 0 && wait <= 0) {
-    MAP_SYS.relayHitMesh.parent.updateMatrixWorld(true);
-    hitList.push(MAP_SYS.relayHitMesh);
-  }
-  if (garageDoorClosed && garageLockHP > 0 && wait <= 0) {
-    MAP_SYS.gLockMesh.updateMatrixWorld(true);
-    hitList.push(MAP_SYS.gLockMesh);
-  }
-  const h = ray.intersectObjects(hitList, false)[0];
+    playGunshot3D(w.id, pos.x, pos.y + 1.4, pos.z, true, shot + 1);
 
-  let endPt, hitId = null, hitDep = null, hitRelay = false, hitGLock = false, zone = 'body', dmgOut = 0;
-  if (h) {
-    endPt = h.point;
-    const u = h.object.userData;
-    if (u.t) {
-      hitId = u.t.id; zone = u.zone || 'body';
-      dmgOut = w.dmg[zone] || w.dmg.body;
-      hitFlash = 0.16; hitZoneLast = zone;
-      hitTick(zone === 'head');
-      showHitZonePop(zone, dmgOut);
-    } else if (u.dep) {
-      hitDep = u.dep;
-      dmgOut = w.dmg.body || 35;
-      hitFlash = 0.14;
-      hitTick(false);
-    } else if (u.relay) {
-      hitRelay = true;
-      dmgOut = w.dmg.body || 35;
-      hitFlash = 0.14;
-      hitTick(false);
-      showHitZonePop('relay', dmgOut);
-    } else if (u.gLock) {
-      hitGLock = true;
-      dmgOut = w.dmg.body || 35;
-      hitFlash = 0.14;
-      hitTick(false);
-      showHitZonePop('lock', dmgOut);
+    let err = 0;
+    if (cur < 3) {
+      const runMult = w.id === 'spectre' ? 0.55 : 1.0;
+      err = speed > 1.8 ? (0.025 + speed * 0.0055) * runMult : crouch ? 0.0008 : 0.002;
+      if (sniperW && !isSniperScopeActive()) err += (w.id === 'marshal' ? 0.015 : 0.055);
+      else if (rifleAds) err *= 0.82;
     }
-  } else if (envDist >= 0) {
-    endPt = _vfxTmp.copy(C.position).addScaledVector(V1, envDist);
-    if (cur < 3) spawnWorldImpact(endPt.x, endPt.y, endPt.z, envNx, envNy, envNz, envSurf, envNoDecal, V1.x, V1.y, V1.z);
-  } else {
-    endPt = _vfxTmp.copy(C.position).addScaledVector(V1, cur < 3 ? 60 : 2.6);
-  }
+    V1.set((Math.random() - 0.5) * err * 2, (Math.random() - 0.5) * err * 2, -1).normalize().applyQuaternion(C.quaternion);
+    const maxD = cur < 3 ? 110 : 2.6;
+    const envDist = raycastEnv(C.position.x, C.position.y, C.position.z, V1.x, V1.y, V1.z, maxD, false, true);
+    const envNx = _lastEnvHit.nx, envNy = _lastEnvHit.ny, envNz = _lastEnvHit.nz;
+    const envSurf = _lastEnvHit.surf, envNoDecal = _lastEnvHit.noDecal;
 
-  // Offset first-person tracer origin safely past camera near plane (never clips camera)
-  const muzzle = _vfxTmp2.set(0.14, -0.10, -0.78).applyQuaternion(C.quaternion).add(C.position);
-  if (cur < 3) addTracer(muzzle, endPt, false, w.id);
+    ray.set(C.position, V1); ray.far = envDist >= 0 ? envDist : maxD;
+    const hitList = [];
+    for (const a of activeActors) {
+      if (a.down) continue;
+      if (!isFFA() && a.team === myTeam) continue;
+      a.g.updateMatrixWorld(true);
+      for (let pi = 0; pi < 3; pi++) { if (a.parts && a.parts[pi]) hitList.push(a.parts[pi]); }
+    }
+    if (!isFFA()) {
+      for (const dp of deployables) {
+        if (!dp.active || !dp.hitMesh || dp.team === myTeam) continue;
+        dp.g.updateMatrixWorld(true); hitList.push(dp.hitMesh);
+      }
+    }
+    if (MAP_SYS && MAP_SYS.hasRelay && MAP_SYS.relayHitMesh && MAP_SYS.relayHitMesh.parent && !blackoutUsed && blackoutT <= 0 && relayHP > 0 && wait <= 0) {
+      MAP_SYS.relayHitMesh.parent.updateMatrixWorld(true);
+      hitList.push(MAP_SYS.relayHitMesh);
+    }
+    if (MAP_SYS && MAP_SYS.gLockMesh && garageDoorClosed && garageLockHP > 0 && wait <= 0) {
+      MAP_SYS.gLockMesh.updateMatrixWorld(true);
+      hitList.push(MAP_SYS.gLockMesh);
+    }
+    const h = ray.intersectObjects(hitList, false)[0];
 
-  if (NET.role === 'client') {
+    let endPt, hitId = null, hitDep = null, hitRelay = false, hitGLock = false, zone = 'body', dmgOut = 0;
     if (h) {
-      spawnSparks(endPt, (hitRelay || hitGLock || hitDep) ? 'metal' : zone);
-      if (hitId && h.object && h.object.userData && h.object.userData.t) triggerActorFlinch(h.object.userData.t, zone === 'head');
+      endPt = h.point;
+      const u = h.object.userData;
+      if (u.t) {
+        hitId = u.t.id; zone = u.zone || 'body';
+        dmgOut = w.dmg[zone] || w.dmg.body;
+        hitFlash = 0.16; hitZoneLast = zone;
+        hitTick(zone === 'head');
+        showHitZonePop(zone, dmgOut);
+      } else if (u.dep) {
+        hitDep = u.dep;
+        dmgOut = w.dmg.body || 35;
+        hitFlash = 0.14;
+        hitTick(false);
+      } else if (u.relay) {
+        hitRelay = true;
+        dmgOut = w.dmg.body || 35;
+        hitFlash = 0.14;
+        hitTick(false);
+        showHitZonePop('relay', dmgOut);
+      } else if (u.gLock) {
+        hitGLock = true;
+        dmgOut = w.dmg.body || 35;
+        hitFlash = 0.14;
+        hitTick(false);
+        showHitZonePop('lock', dmgOut);
+      }
+    } else if (envDist >= 0) {
+      endPt = _vfxTmp.copy(C.position).addScaledVector(V1, envDist);
+      if (cur < 3) spawnWorldImpact(endPt.x, endPt.y, endPt.z, envNx, envNy, envNz, envSurf, envNoDecal, V1.x, V1.y, V1.z);
+    } else {
+      endPt = _vfxTmp.copy(C.position).addScaledVector(V1, cur < 3 ? 60 : 2.6);
     }
-    if (hitDep) netSendHost({ t: 'depHit', id: hitDep.id, dmg: dmgOut });
-    else if (hitRelay) netSendHost({ t: 'relayHit', dmg: dmgOut });
-    else if (hitGLock) netSendHost({ t: 'doorLockHit', dmg: dmgOut });
-    netSendHost({ t: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, dx: V1.x, dy: V1.y, dz: V1.z, w: cur, gunId: w.id, hitId, zone, head: zone === 'head', end: [endPt.x, endPt.y, endPt.z] });
-  } else {
-    if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', sid: myId, from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur, gunId: w.id, sn: shot + 1 }, null, true);
-    if (hitId) applyHostDamage(myActor, hitId, dmgOut, w.n, zone, endPt);
-    else if (hitDep) { spawnSparks(endPt, 'metal'); damageDeployableHost(myActor, hitDep.id, dmgOut); }
-    else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
-    else if (hitGLock) damageDoorLockHost(dmgOut);
+
+    // Offset first-person tracer origin safely past camera near plane (never clips camera)
+    const muzzle = _vfxTmp2.set(0.14, -0.10, -0.78).applyQuaternion(C.quaternion).add(C.position);
+    if (cur < 3) addTracer(muzzle, endPt, false, w.id);
+
+    if (NET.role === 'client') {
+      if (h) {
+        spawnSparks(endPt, (hitRelay || hitGLock || hitDep) ? 'metal' : zone);
+        if (hitId && h.object && h.object.userData && h.object.userData.t) triggerActorFlinch(h.object.userData.t, zone === 'head');
+      }
+      if (hitDep) netSendHost({ t: 'depHit', id: hitDep.id, dmg: dmgOut });
+      else if (hitRelay) netSendHost({ t: 'relayHit', dmg: dmgOut });
+      else if (hitGLock) netSendHost({ t: 'doorLockHit', dmg: dmgOut });
+      netSendHost({ t: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, dx: V1.x, dy: V1.y, dz: V1.z, w: cur, gunId: w.id, hitId, zone, head: zone === 'head', end: [endPt.x, endPt.y, endPt.z] });
+    } else {
+      if (NET.role === 'host' && cur < 3) netBroadcast({ t: 'fx', kind: 'tracer', sid: myId, from: [muzzle.x, muzzle.y, muzzle.z], to: [endPt.x, endPt.y, endPt.z], w: w.snd ?? cur, gunId: w.id, sn: shot + 1 }, null, true);
+      if (hitId) applyHostDamage(myActor, hitId, dmgOut, w.n, zone, endPt);
+      else if (hitDep) { spawnSparks(endPt, 'metal'); damageDeployableHost(myActor, hitDep.id, dmgOut); }
+      else if (hitRelay) damageRelayHost(myTeam, myId, dmgOut);
+      else if (hitGLock) damageDoorLockHost(dmgOut);
+    }
+    const k = w.k(shot++);
+    const recAdsMult = isRifleAdsActive() ? 0.85 : 1;
+    rx += k[0] * (crouch ? 0.7 : 1) * recAdsMult; ry += k[1] * recAdsMult;
+    if (getAdsMode(w.id) === 'sniper') exitAds();
+  } catch (err) {
+    if (_shootErrCount < 10) {
+      _shootErrCount++;
+      console.error('[OVERLOAD shoot error]', err);
+    }
   }
-  const k = w.k(shot++);
-  const recAdsMult = isRifleAdsActive() ? 0.85 : 1;
-  rx += k[0] * (crouch ? 0.7 : 1) * recAdsMult; ry += k[1] * recAdsMult; idle = 0; cd = w.r * (concussT > 0 ? 1.82 : 1);
-  if (getAdsMode(w.id) === 'sniper') exitAds();
 }
 
 let vpW = Math.max(1, Math.round(innerWidth || 1));
@@ -14148,8 +14178,6 @@ function simulateFixed(dt) {
   const targetRoll = hp > 0 ? (-mx * 0.018) : 0;
   camRoll += (targetRoll - camRoll) * Math.min(1, dt * 10);
 
-  if (fire && cd <= 0 && !re && !buyOpen && !isAnyModalOpen() && wait <= 0 && over <= 0 && hp > 0 && (W[cur].auto || fresh)) { fresh = false; shoot(); }
-
   updatePassBVfx(dt);
   if (finisherT > 0) {
     finisherT -= dt; finisherBeam.rotation.y += dt * 3.2;
@@ -14190,7 +14218,7 @@ function loop(now) {
   }
   const tStart = performance.now();
   try {
-    const rawDt = Math.min(Math.max(0, (now - last) / 1000), 0.1);
+    const rawDt = Math.min(Math.max(0, (now - last) / 1000), 0.05);
     last = now;
     _lastRenderTs = now;
     time += rawDt;
@@ -14240,7 +14268,7 @@ function loop(now) {
       gyroPendingYaw = 0; gyroPendingPitch = 0;
     }
 
-    // Fixed-timestep simulation accumulator (clamped rawDt <= 0.1s, max 4 substeps per frame)
+    // Fixed-timestep simulation accumulator (clamped rawDt <= 0.05s, max 4 substeps per frame)
     _simAccum = Math.min(_simAccum + rawDt, FIXED_DT * (MAX_SUBSTEPS + 1));
     let substeps = 0;
     while (_simAccum >= FIXED_DT && substeps < MAX_SUBSTEPS) {
@@ -14249,6 +14277,12 @@ function loop(now) {
       substeps++;
     }
     if (substeps === MAX_SUBSTEPS) _simAccum = Math.min(_simAccum, FIXED_DT);
+
+    // Weapon firing ticks strictly once per animation frame (never inside multi-substep loop)
+    if (fire && cd <= 0 && !re && !buyOpen && !isAnyModalOpen() && wait <= 0 && over <= 0 && hp > 0 && (W[cur].auto || fresh)) {
+      fresh = false;
+      shoot();
+    }
 
     const low = crouch || keys.KeyC;
     const sb = getSpec();
